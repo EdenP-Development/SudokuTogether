@@ -1,4 +1,8 @@
 
+## STAB-10.26 — First physical Beta 3 upgrade accepted (2026-11-28)
+Owner reports successful actual phone update from Beta2 to Beta3 with no progress lost. Screenshot shows Home, badger companion, Medium saved puzzle 1 of 52 filled, 00:00:33, Daily ready. Physical upgrade acceptance reported by owner; other features and multiplayer still require feedback, not blanket acceptance. Owner finds top header/title visually mismatched, possibly launcher icon; defer to Beta4: explore dedicated in-app wordmark or simplified brand symbol, retain launcher identity unless separately approved. Nonblocking visual refinement; no Beta3 code changes or public publication. Continue casual family playtesting.
+
+
 ## STAB-10.25 — Downloadable owner playtest READY (2026-11-28)
 Run 46129668921 job140931843794 SUCCESS, all steps passed including actual signed Solo continuity and restart. Owner artifact 15257039340 (expires 2026-12-12 09:23:59 UTC), archive SHA256 1e3974955392b8c04e3a9649a539e3b693a2cde4a9b4f83d844e4f875567b0f4 independently matched downloaded ZIP, ZIP integrity passed, extracted APK 54775325 bytes SHA256 e1d231606dbf809cef67c3082e39390081c5eb66f8cafd08597bb5a411dae08d matched bundled receipt. Source b61d464. e544b7d retires temporary owner distribution trigger; manual rehearsal no upload. Provide owner direct APK and GitHub artifact link. Physical acceptance pending; backup important progress, install over Beta2, never uninstall/clear on failure. No official itch/Play publication. Next prioritize user feedback, no additional automated gates absent defect.
 
