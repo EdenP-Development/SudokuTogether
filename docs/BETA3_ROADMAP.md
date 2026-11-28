@@ -1,4 +1,8 @@
 
+## Beta 4 candidate — Difficulty calibration (2026-11-28)
+Owner reports Medium feels very difficult; spouse with more Sudoku experience also found it difficult. Prioritize a bounded difficulty audit early in Beta4. Existing PuzzleSupply.nextRated uses minimum clue floors 36/29/24 and exact HumanSudoku grade; solver explicitly documents provisional technique ceilings. Audit generated batches for technique mix, clue distribution, forced-move availability, bottlenecks and generation cost; compare human play feedback. Consider calibrated within-tier bands, not just clue count. Keep Easy/Medium/Hard IDs, unique solutions, no guessing, deterministic Daily identities, existing boards, records, achievements, unlock thresholds, multiplayer protocol and signing intact; changes apply to newly generated puzzles only unless separately approved. No runtime changes yet. Time-box research and use small playable candidate rather than prolonged release infrastructure work.
+
+
 ## STAB-10.26 — First physical Beta 3 upgrade accepted (2026-11-28)
 Owner reports successful actual phone update from Beta2 to Beta3 with no progress lost. Screenshot shows Home, badger companion, Medium saved puzzle 1 of 52 filled, 00:00:33, Daily ready. Physical upgrade acceptance reported by owner; other features and multiplayer still require feedback, not blanket acceptance. Owner finds top header/title visually mismatched, possibly launcher icon; defer to Beta4: explore dedicated in-app wordmark or simplified brand symbol, retain launcher identity unless separately approved. Nonblocking visual refinement; no Beta3 code changes or public publication. Continue casual family playtesting.
 
