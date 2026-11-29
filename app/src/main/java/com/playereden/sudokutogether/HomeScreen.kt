@@ -50,7 +50,7 @@ import com.playereden.sudokutogether.core.SoloProgress
         horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            HomeHeader(state, help, profile, markStyle)
+            HomeHeader(state, help, profile)
             (state.message ?: state.saveIssue)?.let {
                 Notice(it, success = state.saveIssue == null && !state.localSaveBlocked &&
                     state.message != null && state.message == state.backupSuccessMessage)
@@ -360,19 +360,18 @@ import com.playereden.sudokutogether.core.SoloProgress
 }
 
 @Composable private fun HomeHeader(state: GameUiState, help: () -> Unit,
-    profile: () -> Unit, markStyle: GridMatesMarkStyle) {
+    profile: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val reflow = LocalDensity.current.fontScale > 1.3f || maxWidth < 280.dp
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val reflow = LocalDensity.current.fontScale > 1.3f || maxWidth < 300.dp
+        Column(Modifier.testTag("home_header"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                GridMatesMark(Modifier.size(35.dp), markStyle)
-                Column(Modifier.weight(1f)) {
-                    Text("GridMates", color = Forest, fontSize = 19.sp,
-                        lineHeight = 21.sp, fontFamily = FontFamily.Serif,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f).testTag("home_wordmark")) {
+                    Text("GridMates", color = Forest, fontSize = 23.sp,
+                        lineHeight = 27.sp, fontFamily = FontFamily.Serif,
                         fontWeight = FontWeight.Bold)
-                    Text("SUDOKU", color = Gold, fontSize = 10.sp,
-                        lineHeight = 14.sp, letterSpacing = 1.5.sp)
+                    Text("SUDOKU", color = Gold, fontSize = 11.sp,
+                        lineHeight = 15.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Medium)
                 }
                 if (!reflow) HomeHeaderActions(state, help, profile)
             }
