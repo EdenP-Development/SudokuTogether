@@ -7,3 +7,18 @@
 |24|168|51|9|106|
 Exact target matches 330/334 (98.8%), 18/334 (5.4%), 9/334 (2.7%). Raw sample, not actual supplier attempts or phone timing. Matched Easy: 36 clues, 45 placements, zero eliminations, 277 naked-single-only, 53 hidden-single highest. Matched Medium: 29 clues, 52 placements, 1–6 elimination steps, upper middle 2, all locked candidate highest. Matched Hard: 24–28 clues, 53–57 placements, 3–12 eliminations, median 7, all naked pair highest. Example Medium seed10242 floor29 six locked steps; Hard seed10095 floor24 twelve eliminations. No observed advanced-technique misclassification among these matched samples; source limitation remains. Beyond means supported trace did not finish, not invalid.
 Hypothesis: Medium requires elimination technique even for casual players; explore challenging singles-only and gentle locked-candidate bands. Need actual supplier sample, bottleneck analysis and playtest; no arbitrary thresholds adopted. No production changes.
+
+## B4-DIFF-01C — Accepted supplier results
+Run 46211278732 job 141185332984 SUCCESS at 4685a710db5a18637fe5ab94c6a9d429c2ea383b. Artifact 15289482878 (19009 bytes, ZIP digest ce2fd4353ef7952b194e1d6758309d218b2b6572639b8a92922dcfdb41408d6e; expires 2026-12-13T01:28:47Z); metadata checked, archive not rehashed. Parsed all 300 job-log rows. All 100 requests per tier succeeded and trace replay passed. Deterministic Random(82417+grade.ordinal), recent ID retention enabled.
+| Metric | Easy | Medium | Hard |
+|---|---:|---:|---:|
+| mean attempts | 1.01 | 21.87 | 38.02 |
+| max attempts | 2 | 102 | 158 |
+| median duration us | 2366 | 22137 | 40843 |
+| p90 duration us | 4655 | 67117 | 211635 |
+| mean available singles (mean per puzzle) | 11.7902 | 5.9790 | 5.6001 |
+| mean one-single states | 1 | 3.93 | 5.27 |
+| mean zero-single states / elimination steps | 0 | 2.18 | 5.78 |
+| max consecutive eliminations | 0 | 7 | 12 |
+| clue range | 36 | 29 | 24–27 |
+Findings: Medium roughly halves available singles vs Easy; Hard has more elimination bottlenecks, but mean singles similar to Medium. Terminal one-single state included. Zero-single states are measured per solver iteration, not distinct human stuck episodes. Measurements depend on deterministic trace and solver-maintained candidates; not human time or calibrated perception. CI timing not phone latency. No production change. Next experimental audit of raw singles-only at intermediate clue floors with same trace metrics, then compare limited locked-candidate alternatives. Preserve existing tier IDs, saves, Daily, scoring and signing.
