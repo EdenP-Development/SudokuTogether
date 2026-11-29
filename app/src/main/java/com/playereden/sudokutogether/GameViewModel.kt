@@ -470,7 +470,7 @@ class GameViewModel @JvmOverloads constructor(
             }
         }
     }
-    @Synchronized private fun nextPuzzle(level: String, token: Long): Puzzle {
+    @Synchronized private fun nextPuzzle(level: String, token: Long, soloPreview: Boolean = false): Puzzle {
         // History is deliberately independent of saved solo/host/guest sessions:
         // installing this update doesn't modify or invalidate unfinished games.
         val recent = preferences.getString("recentPuzzleIds", "")
@@ -481,7 +481,9 @@ class GameViewModel @JvmOverloads constructor(
             "HARD" -> HumanSudoku.Grade.HARD
             else -> error("Choose Easy, Medium or Hard before starting a new puzzle.")
         }
-        val puzzle = PuzzleSupply.nextRated(grade, recent, puzzleRandom::nextLong).puzzle
+        val puzzle = if (BuildConfig.BETA4_MEDIUM_PREVIEW && soloPreview && grade == HumanSudoku.Grade.MEDIUM)
+            ExperimentalMediumSupply.next(recent, puzzleRandom::nextLong)
+        else PuzzleSupply.nextRated(grade, recent, puzzleRandom::nextLong).puzzle
         val updated = PuzzleSupply.remember(recent, puzzle.id).joinToString("|")
         synchronized(localStartLock) {
             if (generation.get() == token && !backupLocked) {
@@ -534,7 +536,7 @@ class GameViewModel @JvmOverloads constructor(
                 if (generation.get() != current) return@launch
                 val existing = localPlayer.current().activeSolo
                 val prepared = if (resume && existing != null) existing
-                    else PersonalPlay.newSolo(nextPuzzle(difficulty, current), System.currentTimeMillis())
+                    else PersonalPlay.newSolo(nextPuzzle(difficulty, current, soloPreview = true), System.currentTimeMillis())
                 synchronized(localStartLock) {
                     if (generation.get() != current) return@launch
                     val saved = localPlayer.update { data ->
