@@ -26,15 +26,14 @@ class WoodlandUiTest {
             }
         } } }
         compose.onNodeWithTag("nav_collection").performClick()
+        compose.onNodeWithTag("collection_album_WOODLAND").performScrollTo().performClick()
         compose.onNodeWithTag("portrait_woodland_cat").performScrollTo().performClick()
         compose.onNodeWithText("Complete 15 puzzles").assertIsDisplayed()
         compose.onNodeWithText("1 of 15 completed").assertIsDisplayed()
         compose.onNodeWithText("Use icon").assertDoesNotExist()
         compose.onNodeWithText("Close").performClick()
-        // Bring the set picker back into view before scrolling within it.
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))
-            .performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Basic").performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
+        compose.onNodeWithTag("collection_album_back").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_album_BASIC").performScrollTo().performClick()
         compose.onNodeWithTag("portrait_woodland_cat").assertDoesNotExist()
         compose.onNodeWithTag("cosmetic_emblem_tile").performScrollTo().performClick()
         compose.onNodeWithText("Use icon").performClick()
@@ -44,6 +43,7 @@ class WoodlandUiTest {
         var selected: String? = null
         compose.setContent { SudokuTogetherTheme { SudokuApp(GameUiState(page = Page.PROFILE), polishActions(cosmetic = { group, id -> selected = "$group:$id" }), {}) } }
         compose.onNodeWithTag("nav_collection").performClick()
+        compose.onNodeWithTag("collection_album_WOODLAND").performScrollTo().performClick()
         compose.onNodeWithTag("portrait_woodland_owl").performScrollTo().performClick()
         compose.runOnIdle { assertNull(selected) }
         compose.onNodeWithText("Use icon").assertIsDisplayed().performClick()
@@ -54,9 +54,12 @@ class WoodlandUiTest {
         var selected: String? = null
         compose.setContent { SudokuTogetherTheme { SudokuApp(GameUiState(page = Page.PROFILE,profile = data),polishActions(cosmetic = { group,id -> selected = "$group:$id" }),{}) } }
         compose.onNodeWithTag("nav_collection").performClick()
+        compose.onNodeWithTag("collection_album_WOODLAND").performScrollTo().performClick()
         compose.onNodeWithTag("portrait_woodland_rabbit").performScrollTo().performClick()
         compose.onNodeWithText("Use icon").performClick()
         compose.runOnIdle { assertEquals("portrait:woodland_rabbit", selected) }
+        compose.onNodeWithTag("collection_album_back").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_album_BASIC").performScrollTo().performClick()
         compose.onNodeWithTag("cosmetic_emblem_leaf").performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         compose.onNodeWithText("Use icon").performClick()
         compose.runOnIdle { assertEquals("emblem:leaf", selected) }
