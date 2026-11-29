@@ -22,3 +22,13 @@ Run 46211278732 job 141185332984 SUCCESS at 4685a710db5a18637fe5ab94c6a9d429c2ea
 | max consecutive eliminations | 0 | 7 | 12 |
 | clue range | 36 | 29 | 24–27 |
 Findings: Medium roughly halves available singles vs Easy; Hard has more elimination bottlenecks, but mean singles similar to Medium. Terminal one-single state included. Zero-single states are measured per solver iteration, not distinct human stuck episodes. Measurements depend on deterministic trace and solver-maintained candidates; not human time or calibrated perception. CI timing not phone latency. No production change. Next experimental audit of raw singles-only at intermediate clue floors with same trace metrics, then compare limited locked-candidate alternatives. Preserve existing tier IDs, saves, Daily, scoring and signing.
+
+## B4-DIFF-02A/B — Experimental bands and isolated supplier
+Run 46216913551 job 141202982450 SUCCESS at 16e8f6c. Parsed 1200 rows; 300 paired seeds per floor. Artifact 15291973210 digest 9cae91fdf76f875d7b8f1b75984f5ef99d16af2025c20709b82774d24fe9bf64, expires Dec13 UTC; metadata only.
+|Floor|Relaxed|Challenging|Low-choice|Light locked|Sustained locked|Pairs|Unsolved|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|34|247|41|3|1|1|0|7|
+|32|201|78|2|1|3|2|13|
+|30|136|116|9|1|7|2|29|
+|29|100|134|17|0|11|3|35|
+Choose experimental Medium floor30, singles-only with mean available singles 6–9 inclusive; 116/300 observed yield. Light locked only 3/1200; defer. Isolated ExperimentalMediumSupply 3f279e7, tests 4ed6d1f for known candidate, repeat rejection, 100 independent requests. Not wired into UI, Daily, multiplayer or production selection. Core verification pending. Next verify tests then offer isolated playable comparison with explicit rating metadata/record handling, no public release or save changes. Thresholds provisional, no human validation.
