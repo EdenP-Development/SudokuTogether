@@ -1,3 +1,6 @@
+## B4-04F — Owl automated build acceptance (2026-11-29)
+Run 46241730825, job 141279825840, source dc1da98 SUCCESS. Logs confirm independent verification of all 24 artwork files, prepareOwlEmotes, core tests, Android unit tests, instrumentation compilation, debug assembly and lint; BUILD SUCCESSFUL in 4m 3s. Emulator picker/chat and physical visual acceptance remain unexecuted; do not claim end-to-end acceptance. Continue with targeted Android coverage and Octopus reference preparation without modifying saves, signing or protocol.
+
 ## B4-04E — Owl runtime activation (2026-11-29)
 Repository canonical owner EdenP-Development (old PlayerEden URL redirects). Resumed verified branch feat/beta4-calibration at 228b2fa. Added checksum-pinned Gradle import of existing Owl ZIP, all twelve drawable mappings, portrait routing and unit coverage of Owl vs Fox fallback and unchanged wire IDs. Companion workflow now checks archive and assembles debug APK in addition to existing regression checks. No save, signing, protocol or release changes. CI pending; inspect run before claiming acceptance. Next B4-04F verify compilation and actual Android picker/chat visuals, then Octopus, Honeybee, Cow. Rabbit deferred. Keep handoff current.
 
