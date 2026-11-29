@@ -17,6 +17,7 @@ class InsigniaConceptUiTest {
             SudokuTogetherTheme { SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {}) }
         }
         compose.onNodeWithTag("nav_collection").performClick()
+        compose.onNodeWithTag("collection_album_BASIC").performScrollTo().performClick()
         val ids = listOf("constellation","sunrise","focus","compass","moonlight","grid_master")
         ids.forEach { id ->
             compose.onNodeWithTag("cosmetic_emblem_$id")
