@@ -1,3 +1,7 @@
+
+## Current checkpoint — Beta 3 owner acceptance and near-term Amazon pilot (2026-11-28)
+Supersedes earlier build status: production version32 / 1.0.0-beta.3 source b61d464; signed candidate run 46129668921 SUCCESS, original signer, production assets/dependency/permission screening, actual install-over and 81-cell Solo resume/restart passed. Owner reports physical phone update with no progress lost. AMZ-03 itch continuity substantially demonstrated, not complete Amazon-delivered migration; broader physical feature checks remain. AMZ-04 packaged screening passed, actual traffic/wrapper review remains. Preset communication and curated identity implemented; AMZ-05/07 actual policy review still open. AMZ-01 Fire/tablet compatibility, AMZ-02 delivered signing, AMZ-06 approved public privacy URL/contact, AMZ-08 icon validation, AMZ-09 real tablet screenshots, AMZ-10 LAT and soundtrack/art commercial rights remain. Owner reports Amazon account/listing metadata configured; console unverified. Owner wants near-term Amazon pilot independently of Beta4 (see BETA4_ROADMAP.md). Prioritize actual required submission blockers, no redundant regression program. No upload, LAT or publication executed or authorized by this planning checkpoint. Check current official rules before submission; do not claim compliance. Google Play long-term priority.
+
 # B3-AMZ — Amazon Appstore readiness
 
 ## Current authoritative checkpoint — Beta 3 stabilization (2026-11-26)
