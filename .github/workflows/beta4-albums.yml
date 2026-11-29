@@ -2,7 +2,7 @@ name: Beta 4 album verification
 on:
   push:
     branches: [feat/beta4-calibration]
-    paths: ['.github/workflows/beta4-albums.yml']
+    paths: ['.github/workflows/beta4-albums.yml', 'app/src/androidTest/**', 'app/src/main/java/com/playereden/sudokutogether/CosmeticUi.kt']
   workflow_dispatch:
 permissions:
   contents: read
