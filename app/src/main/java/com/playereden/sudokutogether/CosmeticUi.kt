@@ -119,6 +119,7 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     var ownership by rememberSaveable { mutableStateOf(OwnershipFilter.ALL) }
     var stylePreviewOpen by rememberSaveable { mutableStateOf(false) }
     var previewId by rememberSaveable { mutableStateOf<String?>(null) }
+    var albumSearch by rememberSaveable { mutableStateOf("") }
     val familyScroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val records = state.profile.records
@@ -242,17 +243,29 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     }
     CollectionChoices(OwnershipFilter.entries, ownership, { it.label }, Role.RadioButton,
         tagPrefix = "collection_ownership") { ownership = it }
+    if (category == CollectionCategory.ICONS) {
+        OutlinedTextField(value = albumSearch, onValueChange = { albumSearch = it.take(64) },
+            modifier = Modifier.fillMaxWidth().testTag("collection_icon_search"),
+            label = { Text("Find an icon") }, singleLine = true,
+            trailingIcon = if (albumSearch.isNotEmpty()) {{
+                TextButton(onClick = { albumSearch = "" }, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
+                    Text("Clear")
+                }
+            }} else null)
+    }
+    val query = if (category == CollectionCategory.ICONS) albumSearch.trim() else ""
     val visibleItems = when (ownership) {
         OwnershipFilter.ALL -> items
         OwnershipFilter.AVAILABLE -> available
         OwnershipFilter.LOCKED -> locked
-    }
-    if (ownership != OwnershipFilter.ALL) {
+    }.filter { query.isEmpty() || it.cosmetic.name.contains(query, ignoreCase = true) }
+    if (ownership != OwnershipFilter.ALL || query.isNotEmpty()) {
         Text("Showing ${visibleItems.size} of ${items.size} items", color = Muted,
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("collection_filtered_count"))
     }
     if (visibleItems.isEmpty()) {
-        Text(if (ownership == OwnershipFilter.LOCKED) "Everything in this set is available."
+        Text(if (query.isNotEmpty()) "No matching icons in this view."
+            else if (ownership == OwnershipFilter.LOCKED) "Everything in this set is available."
             else "No available items in this set yet.", color = Ink,
             modifier = Modifier.testTag("collection_empty_filter"))
     }
@@ -266,8 +279,9 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     } else if (category == CollectionCategory.ICONS && family == IconFamily.ALL) {
         items.groupBy { it.family }.entries.forEachIndexed { chapterIndex, (chapter, chapterItems) ->
             val owned = chapterItems.count { it.isEquipped(look) || progress.getValue(it.id).unlocked }
-            CollectionChapterHeading(chapter?.label ?: "Basic", chapterIndex + 1, owned, chapterItems.size)
             val visibleChapter = chapterItems.filter { it in visibleItems }
+            if (query.isEmpty() || visibleChapter.isNotEmpty())
+                CollectionChapterHeading(chapter?.label ?: "Basic", chapterIndex + 1, owned, chapterItems.size)
             if (visibleChapter.isNotEmpty()) CosmeticGrid(visibleChapter, progress, look, !state.busy, iconGallery = true, open = open)
         }
     } else {
