@@ -193,6 +193,13 @@ val beta3FullQa3 = providers.gradleProperty("gridmatesBeta3FullQa3").orNull?.let
 if (beta3FullQa3) require(beta3FullQa && !beta3FullQa2 && !beta3StableFullQa) {
     "FullQA3 requires complete assets and its own isolated temporary identity"
 }
+val beta4MediumPreview = providers.gradleProperty("gridmatesBeta4MediumPreview").orNull?.let {
+    require(it == "true")
+    true
+} ?: false
+if (beta4MediumPreview) require(beta3FullQa3 && !signedBeta && !permanentIdentityStaging && signingFile == null) {
+    "Beta 4 Medium preview requires isolated full QA assets and debug signing"
+}
 val qaUpdateFlag = providers.gradleProperty("gridmatesQaUpdate").orNull
 if (beta3StableFullQa) require(beta3FullQa && qaUpdateFlag == "true") {
     "Stable full QA requires the complete asset build and persistent QA signer"
@@ -312,6 +319,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "BETA3_AUDIO_CANDIDATE", beta3AudioCandidate.toString())
         buildConfigField("boolean", "BETA3_FULL_QA", beta3FullQa.toString())
+        buildConfigField("boolean", "BETA4_MEDIUM_PREVIEW", "false")
         resValue("bool", "gridmates_insignia_preview_enabled",
             (beta2VisualRc2Preview || beta2IntegratedRc3Preview).toString())
         resValue("bool", "gridmates_insignia_art_enabled",
@@ -334,9 +342,12 @@ android {
     }
     buildTypes {
         debug {
+            buildConfigField("boolean", "BETA4_MEDIUM_PREVIEW", beta4MediumPreview.toString())
+            if (beta4MediumPreview) resValue("string", "app_name", "GridMates Medium Test")
             // QA uses a separate install so updating a test APK never
             // threatens the existing signed app's offline records.
             applicationIdSuffix = when {
+                beta4MediumPreview -> ".qa.beta4medium1"
                 beta3StableFullQa -> ".qa.beta3fullstable"
                 beta3FullQa3 -> ".qa.beta3full3"
                 beta3FullQa2 -> ".qa.beta3full2"
@@ -362,6 +373,7 @@ android {
                 else -> ".qa"
             }
             versionNameSuffix = when {
+                beta4MediumPreview -> "-qa.beta4medium1"
                 beta3StableFullQa -> "-qa.beta3fullstable.$qaVersion"
                 beta3FullQa3 -> "-qa.beta3full3"
                 beta3FullQa2 -> "-qa.beta3full2"
