@@ -1,4 +1,8 @@
 
+## Beta 4 / Amazon parallel-track handoff (2026-11-28)
+Owner endorses Beta4 direction, high-priority difficulty calibration and near-term Amazon Beta3 pilot. Canonical new roadmap docs/BETA4_ROADMAP.md created b90bab6. Resume by reading it and BETA3_AMAZON_READINESS.md; prior Sudoku research dated Nov6 remains reference. Beta3 physical update preserved progress; owner reports itch page updates complete, live APK/devlog not independently verified. Keep released runtime b61d464, signing identity and saves intact; archive expiring artifact. Next reconcile Amazon submission requirements and baseline difficulty audit on dedicated reviewed Beta4 branch. No new runtime or storefront actions authorized by this checkpoint.
+
+
 ## STAB-10.26 — First physical Beta 3 upgrade accepted (2026-11-28)
 Owner reports successful actual phone update from Beta2 to Beta3 with no progress lost. Screenshot shows Home, badger companion, Medium saved puzzle 1 of 52 filled, 00:00:33, Daily ready. Physical upgrade acceptance reported by owner; other features and multiplayer still require feedback, not blanket acceptance. Owner finds top header/title visually mismatched, possibly launcher icon; defer to Beta4: explore dedicated in-app wordmark or simplified brand symbol, retain launcher identity unless separately approved. Nonblocking visual refinement; no Beta3 code changes or public publication. Continue casual family playtesting.
 
