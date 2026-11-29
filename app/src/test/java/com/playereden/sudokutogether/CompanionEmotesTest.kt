@@ -34,4 +34,18 @@ class CompanionEmotesTest {
         assertEquals(12, drawables.distinct().size)
         assertTrue(drawables.all { it != 0 })
     }
+    @Test fun octopusRoutesAllTwelveDistinctExpressions() {
+        val look = Appearance(portrait="ocean_octopus")
+        assertEquals(CompanionEmotePack.OCTOPUS_V1, companionEmotePack(look))
+        val drawables = GridMatesEmote.entries.map { emote ->
+            assertEquals(emote, GridMatesEmote.fromWire(emote.wireValue))
+            val drawable = companionEmoteDrawable(look, emote)
+            assertEquals(octopusEmoteDrawable(emote), drawable)
+            assertNotEquals(foxEmoteDrawable(emote), drawable)
+            assertNotEquals(owlEmoteDrawable(emote), drawable)
+            drawable
+        }
+        assertEquals(12, drawables.distinct().size)
+        assertTrue(drawables.all { it != 0 })
+    }
 }

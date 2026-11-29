@@ -1,3 +1,6 @@
+## B4-05C — Octopus runtime activation (2026-11-29)
+Recovered branch 308f1c4. GitHub run 46246196787 confirms Octopus archive verification success; Owl run 46241730825 independently confirmed successful. Added checksum-pinned Gradle extraction, twelve Octopus drawable mappings for ocean_octopus, distinct-resource and stable-wire regression tests, and cumulative Owl/Octopus CI verification. CI for this integration not yet observed; next B4-05D inspect results, then Honeybee. Both packs still need actual Android picker/chat visual acceptance. No saves, signing, unlock costs, multiplayer protocol or public release changed.
+
 ## B4-05B — Octopus V1 approved asset preparation (2026-11-29)
 Owner approved 4x3 expression sheet. Twelve 512px PNG masters and 192px lossless WebP runtime assets prepared, transparent margins, manifest with per-image SHA256. Original portrait blob 7b76762a6eb2a208697ce468f9b364fef583d847. ZIP 1926089 bytes, SHA256 29113f8de88de5bff50b31eec042e08195d1fc9983057521e31bb3b865c9354c, Drive backup 1MTD8Rc8lzmWrJikPIpfxH7Q8oalxoqhg. Archive committed with independent verification workflow; CI pending. Next verify archive then register runtime pack. Owl visual QA still pending. No runtime/save/signing/protocol changes.
 

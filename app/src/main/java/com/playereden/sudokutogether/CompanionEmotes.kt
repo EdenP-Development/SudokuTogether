@@ -8,12 +8,13 @@ import com.playereden.sudokutogether.core.GridMatesEmote
  * Register a companion only after its complete twelve-expression set is approved.
  * Missing/unsupported companions use the original Fox set on every device.
  */
-internal enum class CompanionEmotePack { FOX_V1, OWL_V1 }
+internal enum class CompanionEmotePack { FOX_V1, OWL_V1, OCTOPUS_V1 }
 
 internal fun companionEmotePack(appearance: Appearance): CompanionEmotePack =
     when (appearance.portrait) {
         "woodland_fox" -> CompanionEmotePack.FOX_V1
         "woodland_owl" -> CompanionEmotePack.OWL_V1
+        "ocean_octopus" -> CompanionEmotePack.OCTOPUS_V1
         else -> CompanionEmotePack.FOX_V1
     }
 
@@ -21,6 +22,7 @@ internal fun companionEmoteDrawable(appearance: Appearance, emote: GridMatesEmot
     when (companionEmotePack(appearance)) {
         CompanionEmotePack.FOX_V1 -> foxEmoteDrawable(emote)
         CompanionEmotePack.OWL_V1 -> owlEmoteDrawable(emote)
+        CompanionEmotePack.OCTOPUS_V1 -> octopusEmoteDrawable(emote)
     }
 
 /** Stable wire IDs map to the approved, bundled Fox V1 stickers. */
@@ -56,3 +58,22 @@ internal fun owlEmoteDrawable(emote: GridMatesEmote): Int = when (emote.id) {
     "ready" -> R.drawable.gm_emote_owl_ready
     else -> error("Unmapped GridMates emote")
 }
+
+
+/** Approved Octopus V1 artwork; stable wire IDs are unchanged. */
+internal fun octopusEmoteDrawable(emote: GridMatesEmote): Int = when (emote.id) {
+    "happy" -> R.drawable.gm_emote_octopus_happy
+    "approve" -> R.drawable.gm_emote_octopus_approve
+    "disapprove" -> R.drawable.gm_emote_octopus_disapprove
+    "appreciation" -> R.drawable.gm_emote_octopus_appreciation
+    "thinking" -> R.drawable.gm_emote_octopus_thinking
+    "celebration" -> R.drawable.gm_emote_octopus_celebration
+    "oops" -> R.drawable.gm_emote_octopus_oops
+    "greeting" -> R.drawable.gm_emote_octopus_greeting
+    "confused" -> R.drawable.gm_emote_octopus_confused
+    "applause" -> R.drawable.gm_emote_octopus_applause
+    "break" -> R.drawable.gm_emote_octopus_break
+    "ready" -> R.drawable.gm_emote_octopus_ready
+    else -> error("Unmapped GridMates emote")
+}
+
