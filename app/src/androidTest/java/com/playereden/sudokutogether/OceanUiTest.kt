@@ -24,7 +24,7 @@ class OceanUiTest {
             }
         }
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText("Ocean").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_album_OCEAN").performScrollTo().performClick()
         compose.onNodeWithText("1 of 6 available").assertIsDisplayed()
         compose.onNodeWithTag("portrait_woodland_owl").assertDoesNotExist()
         compose.onNodeWithTag("cosmetic_emblem_tile").assertDoesNotExist()
