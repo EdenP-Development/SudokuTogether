@@ -25,6 +25,23 @@ import org.junit.Test
 class CollectionPolishUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun iconSearchComposesWithFamilyAndOwnershipWithoutChangingTotals() {
+        compose.setContent { SudokuTogetherTheme { SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {}) } }
+        compose.onNodeWithTag("nav_collection").performClick()
+        val search = compose.onNodeWithTag("collection_icon_search")
+        search.performScrollTo().performTextInput("oCtOpUs")
+        compose.onNodeWithTag("portrait_ocean_octopus").assertExists()
+        compose.onNodeWithTag("portrait_farm_cow").assertDoesNotExist()
+        compose.onNodeWithText("6 of 55 available").assertExists()
+        compose.onNodeWithTag("collection_filtered_count").assertTextEquals("Showing 1 of 55 items")
+        compose.onNodeWithTag("collection_ownership_LOCKED").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_empty_filter").assertTextEquals("No matching icons in this view.")
+        compose.onNodeWithTag("collection_ownership_ALL").performScrollTo().performClick()
+        compose.onNodeWithText("Clear").performScrollTo().performClick()
+        compose.onNodeWithTag("portrait_farm_cow").assertExists()
+        compose.onNodeWithTag("collection_filtered_count").assertDoesNotExist()
+    }
+
     @Test fun defaultProfileGuidanceIncludesEveryStarterAnimal() {
         compose.setContent {
             SudokuTogetherTheme { SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {}) }
