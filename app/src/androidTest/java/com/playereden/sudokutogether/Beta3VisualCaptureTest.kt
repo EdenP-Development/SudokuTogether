@@ -46,7 +46,7 @@ class Beta3VisualCaptureTest {
 
     @Test fun home() {
         compose.setContent { SudokuTogetherTheme { SudokuApp(GameUiState(), polishActions(), {}) } }
-        compose.onNodeWithTag("gridmates_approved_header_mark").assertIsDisplayed()
+        compose.onNodeWithTag("home_wordmark").assertIsDisplayed()
         capture("01-home")
     }
 
@@ -72,6 +72,12 @@ class Beta3VisualCaptureTest {
             SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {})
         } }
         compose.onNodeWithTag("nav_collection").performClick()
+        compose.onNodeWithTag("collection_album_WOODLAND").performScrollTo().assertIsDisplayed()
+        capture("06a-albums")
+        compose.onNodeWithTag("collection_album_WOODLAND").performClick()
+        compose.onNodeWithTag("portrait_woodland_fox").performScrollTo().assertIsDisplayed()
+        capture("06b-woodland-album")
+        compose.onNodeWithTag("collection_album_back").performScrollTo().performClick()
         compose.onNodeWithTag("collection_ownership_AVAILABLE").performScrollTo().performClick()
         compose.onNodeWithTag("collection_available_gallery").performScrollTo().assertIsDisplayed()
         capture("06-available-icons")
