@@ -25,21 +25,17 @@ import org.junit.Test
 class CollectionPolishUiTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun iconSearchComposesWithFamilyAndOwnershipWithoutChangingTotals() {
+    @Test fun albumNavigationPreservesTotalsAndDoesNotExposeSearch() {
         compose.setContent { SudokuTogetherTheme { SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {}) } }
         compose.onNodeWithTag("nav_collection").performClick()
-        val search = compose.onNodeWithTag("collection_icon_search")
-        search.performScrollTo().performTextInput("oCtOpUs")
+        compose.onNodeWithTag("collection_icon_search").assertDoesNotExist()
+        compose.onNodeWithText("6 of 55 available").assertExists()
+        compose.onNodeWithTag("collection_album_OCEAN").performScrollTo().performClick()
         compose.onNodeWithTag("portrait_ocean_octopus").assertExists()
         compose.onNodeWithTag("portrait_farm_cow").assertDoesNotExist()
+        compose.onNodeWithTag("collection_album_back").performScrollTo().performClick()
         compose.onNodeWithText("6 of 55 available").assertExists()
-        compose.onNodeWithTag("collection_filtered_count").assertTextEquals("Showing 1 of 55 items")
-        compose.onNodeWithTag("collection_ownership_LOCKED").performScrollTo().performClick()
-        compose.onNodeWithTag("collection_empty_filter").assertTextEquals("No matching icons in this view.")
-        compose.onNodeWithTag("collection_ownership_ALL").performScrollTo().performClick()
-        compose.onNodeWithText("Clear").performScrollTo().performClick()
-        compose.onNodeWithTag("portrait_farm_cow").assertExists()
-        compose.onNodeWithTag("collection_filtered_count").assertDoesNotExist()
+        compose.onNodeWithTag("collection_album_FARM").assertExists()
     }
 
     @Test fun defaultProfileGuidanceIncludesEveryStarterAnimal() {
@@ -79,33 +75,28 @@ class CollectionPolishUiTest {
         compose.onNodeWithText("Change icon").performScrollTo().performClick()
         compose.onNodeWithTag("nav_collection").assertIsSelected()
         compose.onNodeWithText("Player icons").assertIsSelected()
+        compose.onNodeWithTag("collection_album_BASIC").performScrollTo().performClick()
         compose.onNodeWithTag("cosmetic_emblem_tile").performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun themedChaptersKeepStarterEquippedAndLockedItemsTogetherWithoutDuplication() {
+    @Test fun albumsKeepEquippedAndLockedItemsTogetherWithoutDuplication() {
         val data = LocalPlayerData(records = listOf(GameRecord("race", VERSUS, "WIN", "p", 1000, 1, 1000)))
         val state = mutableStateOf(GameUiState(page = Page.PROFILE, profile = data,
             appearance = Appearance(portrait = "woodland_rabbit")))
         compose.setContent { SudokuTogetherTheme { SudokuApp(state.value, polishActions(), {}) } }
-
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText("8 of 55 available").assertIsDisplayed()
-        for (chapter in 1..5) compose.onNodeWithTag("collection_chapter_$chapter").assertExists()
-        for (starter in listOf("woodland_owl", "woodland_fox", "ocean_octopus",
-            "garden_honeybee", "farm_cow")) {
-            compose.onAllNodesWithTag("portrait_$starter").assertCountEquals(1)
-        }
+        compose.onNodeWithText("8 of 55 available").assertExists()
+        for (album in listOf("BASIC","WOODLAND","OCEAN","GARDEN","FARM"))
+            compose.onNodeWithTag("collection_album_$album").assertExists()
+        compose.onNodeWithTag("collection_album_WOODLAND").performScrollTo().performClick()
         compose.onNodeWithTag("portrait_woodland_rabbit").assertIsSelected()
         compose.onAllNodesWithTag("portrait_woodland_rabbit").assertCountEquals(1)
         compose.onNodeWithTag("portrait_woodland_skunk").assertExists()
-        compose.onNodeWithTag("portrait_farm_chicken").assertExists()
-
-        compose.runOnIdle {
-            state.value = state.value.copy(profile = data.copy(records = emptyList()))
-        }
-        compose.onNodeWithText("7 of 55 available").assertIsDisplayed()
+        compose.onNodeWithTag("portrait_farm_chicken").assertDoesNotExist()
+        compose.runOnIdle { state.value = state.value.copy(profile = data.copy(records = emptyList())) }
         compose.onNodeWithTag("portrait_woodland_rabbit").assertIsSelected()
-        compose.onAllNodesWithTag("portrait_farm_cow").assertCountEquals(1)
+        compose.onNodeWithTag("collection_album_back").performScrollTo().performClick()
+        compose.onNodeWithText("7 of 55 available").assertExists()
     }
 
     @Test fun ownershipFilterKeepsChapterTotalsAndDoesNotChangeUnlocks() {
@@ -113,7 +104,7 @@ class CollectionPolishUiTest {
             SudokuTogetherTheme { SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {}) }
         }
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText("Farm").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_album_FARM").performScrollTo().performClick()
         compose.onNodeWithText("1 of 6 available").assertExists()
         compose.onNodeWithTag("collection_ownership_AVAILABLE").performScrollTo().performClick().assertIsSelected()
         compose.onNodeWithTag("portrait_farm_cow").assertExists()
@@ -136,7 +127,7 @@ class CollectionPolishUiTest {
         compose.onNodeWithTag("collection_ownership_AVAILABLE").performScrollTo().performClick()
         compose.onNodeWithTag("collection_available_gallery").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("collection_filtered_count").assertTextEquals("Showing 6 of 55 items")
-        for (chapter in 1..5) compose.onNodeWithTag("collection_chapter_$chapter").assertDoesNotExist()
+        for (album in listOf("BASIC","WOODLAND","OCEAN","GARDEN","FARM")) compose.onNodeWithTag("collection_album_$album").assertDoesNotExist()
         for (starter in listOf("woodland_owl", "woodland_fox", "ocean_octopus",
             "garden_honeybee", "farm_cow")) {
             compose.onAllNodesWithTag("portrait_$starter").assertCountEquals(1)
@@ -145,8 +136,8 @@ class CollectionPolishUiTest {
         compose.onNodeWithTag("portrait_farm_chicken").assertDoesNotExist()
         compose.onNodeWithTag("collection_ownership_ALL").performScrollTo().performClick()
         compose.onNodeWithTag("collection_available_gallery").assertDoesNotExist()
-        for (chapter in 1..5) compose.onNodeWithTag("collection_chapter_$chapter").assertExists()
-        compose.onNodeWithTag("portrait_farm_chicken").assertExists()
+        for (album in listOf("BASIC","WOODLAND","OCEAN","GARDEN","FARM")) compose.onNodeWithTag("collection_album_$album").assertExists()
+        compose.onNodeWithTag("portrait_farm_chicken").assertDoesNotExist()
     }
 
     @Test fun newFarmFamilyCanBeBrowsedWithCowStarterAndLockedChicken() {
@@ -156,7 +147,7 @@ class CollectionPolishUiTest {
             }
         }
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText("Farm").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_album_FARM").performScrollTo().performClick()
         compose.onNodeWithTag("portrait_farm_cow").assertExists()
         compose.onNodeWithTag("portrait_farm_chicken").assertExists()
         compose.onNodeWithTag("portrait_ocean_sea_turtle").assertDoesNotExist()
@@ -202,65 +193,29 @@ class CollectionPolishUiTest {
         compose.onNodeWithText("Forest · Clear").assertIsDisplayed()
     }
 
-    @Test fun iconFamiliesStayOnOneRowAndCanBeSwipedBothWays() {
-        compose.setContent {
-            SudokuTogetherTheme {
-                Box(Modifier.width(320.dp).fillMaxHeight()) {
-                    SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {})
-                }
-            }
-        }
-
+    @Test fun albumsAreReachableOnNarrowScreenWithoutHorizontalSwipe() {
+        compose.setContent { SudokuTogetherTheme {
+            Box(Modifier.width(320.dp).fillMaxHeight()) { SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {}) }
+        } }
         compose.onNodeWithTag("nav_collection").performClick()
-        val all = compose.onNodeWithText("All").assertIsSelected()
-        val garden = compose.onNodeWithText("Garden")
-        val farm = compose.onNodeWithText("Farm")
-        assertEquals(
-            "The last icon set belongs in the same row as the first",
-            all.getUnclippedBoundsInRoot().top,
-            farm.getUnclippedBoundsInRoot().top
-        )
-
-        val picker = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))
-        compose.onNodeWithTag("collection_family_scroll_hint").assertIsDisplayed()
-        val viewport = picker.getUnclippedBoundsInRoot()
-        assertTrue(farm.getUnclippedBoundsInRoot().right > viewport.right)
-        picker.performTouchInput { swipeLeft() }
-        farm.performScrollTo()
-        assertTrue(farm.getUnclippedBoundsInRoot().right <= viewport.right)
-        all.assertIsSelected()
-        garden.performScrollTo().performClick().assertIsSelected()
-        compose.onNodeWithText("1 of 9 available").assertIsDisplayed()
-        compose.onNodeWithTag("portrait_garden_honeybee").assertIsDisplayed()
-        compose.onNodeWithTag("portrait_ocean_octopus").assertDoesNotExist()
-
-        compose.onNodeWithText("Boards").performClick()
-        compose.onNodeWithText("Player icons").performClick()
-        garden.performScrollTo().assertIsSelected()
-
-        picker.performTouchInput { swipeRight() }
-        assertTrue(all.getUnclippedBoundsInRoot().left >= viewport.left)
-        all.assertIsDisplayed().performClick().assertIsSelected()
-        compose.onNodeWithTag("cosmetic_emblem_tile").assertIsDisplayed()
-        compose.onNodeWithTag("portrait_ocean_octopus").assertExists()
+        compose.onNodeWithTag("collection_album_GARDEN").performScrollTo().performClick()
+        compose.onNodeWithTag("portrait_garden_honeybee").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("collection_album_back").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_album_FARM").performScrollTo().performClick()
+        compose.onNodeWithTag("portrait_farm_cow").performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun iconFamilyHintAppearsWhenParentConstrainsTheRequestedWideLayout() {
-        // A requested 820dp child cannot force a phone-width parent to become
-        // 820dp wide. The extra Farm tab still overflows on the emulator.
-        // Verify the hint reflects actual constraints, not requested width.
-        compose.setContent {
-            SudokuTogetherTheme {
-                Box(Modifier.width(820.dp).fillMaxHeight()) {
-                    SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {})
-                }
+    @Test fun albumsRemainReachableAtLargeText() {
+        compose.setContent { SudokuTogetherTheme {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                Box(Modifier.width(320.dp).fillMaxHeight()) { SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {}) }
             }
-        }
+        } }
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText("All").assertIsSelected()
-        compose.onNodeWithTag("collection_family_scroll_hint").assertIsDisplayed()
-        compose.onNodeWithText("Farm").performScrollTo().performClick().assertIsSelected()
-        compose.onNodeWithTag("portrait_farm_cow").assertExists()
+        compose.onNodeWithTag("collection_album_FARM").performScrollTo().performClick()
+        compose.onNodeWithTag("portrait_farm_cow").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("collection_album_back").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_album_BASIC").assertExists()
     }
 
     @Test fun gardenFilterShowsExistingProgressAndEquipsTheHoneybee() {
@@ -274,7 +229,7 @@ class CollectionPolishUiTest {
         compose.setContent { SudokuTogetherTheme { SudokuApp(state.value, actions, {}) } }
 
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText("Garden").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_album_GARDEN").performScrollTo().performClick()
         compose.onNodeWithText("1 of 9 available").assertIsDisplayed()
         compose.onNodeWithTag("portrait_ocean_octopus").assertDoesNotExist()
         compose.onNodeWithTag("portrait_garden_ladybug").performScrollTo().performClick()
@@ -299,6 +254,7 @@ class CollectionPolishUiTest {
             }
         }
         compose.onNodeWithTag("nav_collection").performClick()
+        compose.onNodeWithTag("collection_album_BASIC").performScrollTo().performClick()
         val starter = compose.onNodeWithTag("cosmetic_emblem_tile")
         val leaf = compose.onNodeWithTag("cosmetic_emblem_leaf")
         val duo = compose.onNodeWithTag("cosmetic_emblem_duo")
@@ -323,11 +279,11 @@ class CollectionPolishUiTest {
         compose.onNodeWithTag("nav_collection").performClick()
         val next = compose.onNodeWithTag("collection_next_unlock").performScrollTo().assertIsDisplayed()
         // Organizing the album never hides an item or changes its durable unlock.
-        compose.onNodeWithTag("collection_chapter_1").assertExists()
-        compose.onNodeWithTag("collection_chapter_2").assertExists()
-        compose.onNodeWithTag("collection_chapter_3").assertExists()
-        compose.onNodeWithTag("collection_chapter_4").assertExists()
-        compose.onNodeWithTag("portrait_ocean_octopus").assertExists()
+        compose.onNodeWithTag("collection_album_undefined").assertExists()
+        compose.onNodeWithTag("collection_album_undefined").assertExists()
+        compose.onNodeWithTag("collection_album_undefined").assertExists()
+        compose.onNodeWithTag("collection_album_undefined").assertExists()
+        compose.onNodeWithTag("portrait_ocean_octopus").assertDoesNotExist()
         compose.onNodeWithText("NEXT TO UNLOCK").assertIsDisplayed()
         compose.onNodeWithText("0 of 1 completed").assertIsDisplayed()
         next.performClick()
@@ -344,7 +300,7 @@ class CollectionPolishUiTest {
             }
         }
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText("Garden").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("collection_album_GARDEN").performScrollTo().performClick()
         compose.onNodeWithText("1 of 9 available").assertIsDisplayed()
         compose.onNodeWithTag("portrait_garden_honeybee").assertExists()
         compose.onNodeWithTag("portrait_garden_sunflower").assertExists()
@@ -372,7 +328,7 @@ class CollectionPolishUiTest {
             }
         }
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText("Farm").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("collection_album_FARM").performScrollTo().performClick()
         compose.onNodeWithText("1 of 6 available").assertIsDisplayed()
         compose.onNodeWithTag("portrait_farm_cow").assertExists()
         compose.onNodeWithTag("portrait_farm_chicken").assertExists()
