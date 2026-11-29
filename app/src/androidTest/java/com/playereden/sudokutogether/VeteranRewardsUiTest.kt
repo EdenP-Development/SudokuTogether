@@ -21,7 +21,7 @@ class VeteranRewardsUiTest {
             }
         }
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText("Basic").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_album_BASIC").performScrollTo().performClick()
         compose.onNodeWithText("1 of 12 available").assertIsDisplayed()
         compose.onNodeWithTag("cosmetic_emblem_constellation").performScrollTo().performClick()
         compose.onNodeWithText("Complete 135 puzzles or solve 15 Hard solo puzzles")
