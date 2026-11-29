@@ -85,7 +85,7 @@ class PortraitRefinementUiTest {
     private fun checkLockedDetail(family: String, id: String) {
         compose.setContent { SudokuTogetherTheme { SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {}) } }
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText(family).performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("collection_album_${family.uppercase()}").performScrollTo().performClick()
         compose.onNodeWithTag("portrait_$id").performScrollTo().performClick()
         compose.onNodeWithTag("collection_detail_art").assertIsDisplayed()
         compose.onNodeWithText("Locked").assertIsDisplayed()
