@@ -1,0 +1,39 @@
+package com.playereden.sudokutogether
+
+import com.playereden.sudokutogether.core.Appearance
+import com.playereden.sudokutogether.core.GridMatesEmote
+
+/**
+ * Presentation-only routing. Keep wire IDs and chat validation independent of art.
+ * Register a companion only after its complete twelve-expression set is approved.
+ * Missing/unsupported companions use the original Fox set on every device.
+ */
+internal enum class CompanionEmotePack { FOX_V1 }
+
+internal fun companionEmotePack(appearance: Appearance): CompanionEmotePack =
+    when (appearance.portrait) {
+        "woodland_fox" -> CompanionEmotePack.FOX_V1
+        else -> CompanionEmotePack.FOX_V1
+    }
+
+internal fun companionEmoteDrawable(appearance: Appearance, emote: GridMatesEmote): Int =
+    when (companionEmotePack(appearance)) {
+        CompanionEmotePack.FOX_V1 -> foxEmoteDrawable(emote)
+    }
+
+/** Stable wire IDs map to the approved, bundled Fox V1 stickers. */
+internal fun foxEmoteDrawable(emote: GridMatesEmote): Int = when (emote.id) {
+    "happy" -> R.drawable.gm_emote_fox_happy
+    "approve" -> R.drawable.gm_emote_fox_approve
+    "disapprove" -> R.drawable.gm_emote_fox_disapprove
+    "appreciation" -> R.drawable.gm_emote_fox_appreciation
+    "thinking" -> R.drawable.gm_emote_fox_thinking
+    "celebration" -> R.drawable.gm_emote_fox_celebration
+    "oops" -> R.drawable.gm_emote_fox_oops
+    "greeting" -> R.drawable.gm_emote_fox_greeting
+    "confused" -> R.drawable.gm_emote_fox_confused
+    "applause" -> R.drawable.gm_emote_fox_applause
+    "break" -> R.drawable.gm_emote_fox_break
+    "ready" -> R.drawable.gm_emote_fox_ready
+    else -> error("Unmapped GridMates emote")
+}
