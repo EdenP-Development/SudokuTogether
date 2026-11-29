@@ -18,6 +18,21 @@ import org.junit.Test
 class HomeLivingBookUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun compactWordmarkKeepsHeaderActionsAtLargeText() {
+        compose.setContent { SudokuTogetherTheme {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                Box(Modifier.width(320.dp).fillMaxHeight()) {
+                    SudokuApp(GameUiState(), polishActions(), {})
+                }
+            }
+        } }
+        compose.onNodeWithTag("home_wordmark").assertIsDisplayed()
+        assertHeadingFits("GridMates")
+        compose.onNodeWithText("SUDOKU").assertIsDisplayed()
+        compose.onNodeWithContentDescription("How to play Sudoku").assertIsDisplayed().assertHasClickAction()
+        compose.onNodeWithContentDescription("My profile & records").assertIsDisplayed().assertHasClickAction()
+    }
+
     @Test fun soloDailyAndNearbyGamesRemainDiscoverable() {
         compose.setContent { SudokuTogetherTheme {
             SudokuApp(GameUiState(), polishActions(), {})
