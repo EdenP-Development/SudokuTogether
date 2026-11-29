@@ -48,4 +48,19 @@ class CompanionEmotesTest {
         assertEquals(12, drawables.distinct().size)
         assertTrue(drawables.all { it != 0 })
     }
+    @Test fun honeybeeRoutesAllTwelveDistinctExpressions() {
+        val look = Appearance(portrait="garden_honeybee")
+        assertEquals(CompanionEmotePack.HONEYBEE_V1, companionEmotePack(look))
+        val drawables = GridMatesEmote.entries.map { emote ->
+            assertEquals(emote, GridMatesEmote.fromWire(emote.wireValue))
+            val drawable = companionEmoteDrawable(look, emote)
+            assertEquals(honeybeeEmoteDrawable(emote), drawable)
+            assertNotEquals(foxEmoteDrawable(emote), drawable)
+            assertNotEquals(owlEmoteDrawable(emote), drawable)
+            assertNotEquals(octopusEmoteDrawable(emote), drawable)
+            drawable
+        }
+        assertEquals(12, drawables.distinct().size)
+        assertTrue(drawables.all { it != 0 })
+    }
 }

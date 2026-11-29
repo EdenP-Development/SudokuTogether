@@ -324,6 +324,33 @@ val prepareOctopusEmotes = tasks.register("prepareOctopusEmotes") {
         require(found == expected) { "Incomplete Octopus V1 artwork" }
     }
 }
+// Import the verified, owner-approved Honeybee V1 archive.
+val honeybeeArchive = rootProject.file("design/emotes/honeybee/v1/honeybee-v1-assets.zip")
+val honeybeeResources = layout.buildDirectory.dir("generated/honeybeeEmotes/res")
+val prepareHoneybeeEmotes = tasks.register("prepareHoneybeeEmotes") {
+    inputs.file(honeybeeArchive)
+    outputs.dir(honeybeeResources)
+    doLast {
+        val bytes = honeybeeArchive.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        require(bytes.size == 2837396 && digest == "9f92ba41a5701f9e27d44b3959c0f3c96ae0d387da68386a3767e76d28d0d6a7") { "Honeybee V1 artwork archive checksum mismatch" }
+        val expected = foxIds.map { "runtime/gm_emote_honeybee_$it.webp" }.toSet()
+        val found = mutableSetOf<String>()
+        val destination = honeybeeResources.get().asFile.resolve("drawable-nodpi")
+        destination.mkdirs()
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.name in expected) {
+                    require(found.add(entry.name))
+                    destination.resolve(entry.name.substringAfterLast('/')).outputStream().use { zip.copyTo(it) }
+                }
+                zip.closeEntry()
+            }
+        }
+        require(found == expected) { "Incomplete Honeybee V1 artwork" }
+    }
+}
 // Home uses the same fingerprinted master as the approved adaptive launcher.
 val brandingTransfer = rootProject.file("design/branding/transfer")
 val headerResources = layout.buildDirectory.dir("generated/headerBranding/res")
@@ -366,6 +393,7 @@ android {
     sourceSets.getByName("main").res.srcDir(foxResources)
     sourceSets.getByName("main").res.srcDir(owlResources)
     sourceSets.getByName("main").res.srcDir(octopusResources)
+    sourceSets.getByName("main").res.srcDir(honeybeeResources)
     sourceSets.getByName("main").res.srcDir(headerResources)
     namespace = "com.playereden.sudokutogether"
     compileSdk = 36
@@ -485,7 +513,7 @@ android {
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 tasks.matching { it.name == "preBuild" || (it.name.startsWith("merge") && it.name.endsWith("Resources")) }.configureEach {
-    dependsOn(prepareFoxEmotes, prepareOwlEmotes, prepareOctopusEmotes, prepareHeaderBranding)
+    dependsOn(prepareFoxEmotes, prepareOwlEmotes, prepareOctopusEmotes, prepareHoneybeeEmotes, prepareHeaderBranding)
 }
 // Do not create altered QA/debug variants when staging the new production ID.
 androidComponents {

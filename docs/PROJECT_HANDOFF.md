@@ -1,3 +1,6 @@
+## B4-06C — Honeybee runtime activation (2026-11-29)
+GitHub Actions run 46250202951 completed successfully at 63244ec; Honeybee archive and image verification passed. Added checksum-pinned Gradle import, all twelve garden_honeybee drawable mappings, regression tests and cumulative CI verification. Runtime build and actual visual acceptance pending. No save, signing, unlock cost, protocol or release changes. Next B4-06D inspect cumulative CI, then Cow canonical portrait and draft.
+
 ## B4-06B — Honeybee V1 asset preparation (2026-11-29)
 Owner continued after draft presentation; interpreted as approval to prepare assets. Twelve 512px PNG masters and 192px lossless WebP runtime files, centered transparent margins, per-image SHA256 manifest. ZIP 2837396 bytes, SHA256 9f92ba41a5701f9e27d44b3959c0f3c96ae0d387da68386a3767e76d28d0d6a7, Drive backup 1mFpLfktTEQLkqIwD6DkXQXPCk797Hf-E, Git blob 36f00d71a788843cab7257a10d944c65efd8e938. Recovered Drive size matches local receipt; independent checksum and asset verification pending CI. Next B4-06C verify then activate runtime; no runtime/save/signing/protocol changes.
 
