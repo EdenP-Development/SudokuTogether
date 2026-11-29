@@ -1,3 +1,6 @@
+## B4-05B — Octopus V1 approved asset preparation (2026-11-29)
+Owner approved 4x3 expression sheet. Twelve 512px PNG masters and 192px lossless WebP runtime assets prepared, transparent margins, manifest with per-image SHA256. Original portrait blob 7b76762a6eb2a208697ce468f9b364fef583d847. ZIP 1926089 bytes, SHA256 29113f8de88de5bff50b31eec042e08195d1fc9983057521e31bb3b865c9354c, Drive backup 1MTD8Rc8lzmWrJikPIpfxH7Q8oalxoqhg. Archive committed with independent verification workflow; CI pending. Next verify archive then register runtime pack. Owl visual QA still pending. No runtime/save/signing/protocol changes.
+
 ## B4-04F — Owl automated build acceptance (2026-11-29)
 Run 46241730825, job 141279825840, source dc1da98 SUCCESS. Logs confirm independent verification of all 24 artwork files, prepareOwlEmotes, core tests, Android unit tests, instrumentation compilation, debug assembly and lint; BUILD SUCCESSFUL in 4m 3s. Emulator picker/chat and physical visual acceptance remain unexecuted; do not claim end-to-end acceptance. Continue with targeted Android coverage and Octopus reference preparation without modifying saves, signing or protocol.
 
