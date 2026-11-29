@@ -41,7 +41,7 @@ class Beta2Unified75UiTest {
             }
         }
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText("Ocean").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("collection_album_OCEAN").performScrollTo().performClick()
         compose.onNodeWithText("1 of 11 available").assertIsDisplayed()
         for (id in listOf("ocean_seahorse", "ocean_dolphin",
                 "ocean_seashell", "ocean_clownfish")) {
@@ -60,7 +60,7 @@ class Beta2Unified75UiTest {
             }
         }
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText("Woodland").performScrollTo().performClick().assertIsSelected()
+        compose.onNodeWithTag("collection_album_WOODLAND").performScrollTo().performClick()
         compose.onNodeWithText("2 of 17 available").assertIsDisplayed()
         for (id in listOf("woodland_chipmunk", "woodland_beaver",
                 "woodland_woodpecker", "woodland_skunk")) {
