@@ -33,7 +33,7 @@ class Beta2VisualPolishUiTest {
             }
         }
         compose.onNodeWithTag("nav_collection").performClick()
-        compose.onNodeWithText("Basic").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_album_BASIC").performScrollTo().performClick()
         compose.onNodeWithTag("cosmetic_emblem_constellation").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Constellation").assertExists()
         compose.onNodeWithTag("nav_records").performClick()
