@@ -8,7 +8,7 @@ import org.junit.Test
 class CompanionEmotesTest {
     @Test fun foxAndUnsupportedCompanionsKeepAllOriginalExpressions() {
         val looks = listOf(Appearance(), Appearance(portrait="woodland_fox"),
-            Appearance(portrait="woodland_owl"), Appearance(portrait="woodland_rabbit"),
+            Appearance(portrait="woodland_rabbit"),
             Appearance(portrait="future_unknown"))
         for (look in looks) {
             assertEquals(CompanionEmotePack.FOX_V1, companionEmotePack(look))
@@ -20,5 +20,18 @@ class CompanionEmotesTest {
             assertEquals(12, drawables.distinct().size)
             assertTrue(drawables.all { it != 0 })
         }
+    }
+    @Test fun owlRoutesAllTwelveDistinctExpressions() {
+        val look = Appearance(portrait="woodland_owl")
+        assertEquals(CompanionEmotePack.OWL_V1, companionEmotePack(look))
+        val drawables = GridMatesEmote.entries.map { emote ->
+            assertEquals(emote, GridMatesEmote.fromWire(emote.wireValue))
+            val drawable = companionEmoteDrawable(look, emote)
+            assertEquals(owlEmoteDrawable(emote), drawable)
+            assertNotEquals(foxEmoteDrawable(emote), drawable)
+            drawable
+        }
+        assertEquals(12, drawables.distinct().size)
+        assertTrue(drawables.all { it != 0 })
     }
 }

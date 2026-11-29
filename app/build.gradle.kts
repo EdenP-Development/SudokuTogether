@@ -270,6 +270,33 @@ val prepareFoxEmotes = tasks.register("prepareFoxEmotes") {
         require(found == expected) { "Incomplete Fox V1 artwork" }
     }
 }
+// Import the independently verified, owner-approved Owl V1 archive.
+val owlArchive = rootProject.file("design/emotes/owl/v1/owl-v1-assets.zip")
+val owlResources = layout.buildDirectory.dir("generated/owlEmotes/res")
+val prepareOwlEmotes = tasks.register("prepareOwlEmotes") {
+    inputs.file(owlArchive)
+    outputs.dir(owlResources)
+    doLast {
+        val bytes = owlArchive.readBytes()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        require(bytes.size == 1577599 && digest == "5e88e318f02980270bc7d7ee6d3301f7186478a0c4a0942e1755ea6c6be339c6") { "Owl V1 artwork archive checksum mismatch" }
+        val expected = foxIds.map { "runtime/gm_emote_owl_$it.webp" }.toSet()
+        val found = mutableSetOf<String>()
+        val destination = owlResources.get().asFile.resolve("drawable-nodpi")
+        destination.mkdirs()
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.name in expected) {
+                    require(found.add(entry.name))
+                    destination.resolve(entry.name.substringAfterLast('/')).outputStream().use { zip.copyTo(it) }
+                }
+                zip.closeEntry()
+            }
+        }
+        require(found == expected) { "Incomplete Owl V1 artwork" }
+    }
+}
 // Home uses the same fingerprinted master as the approved adaptive launcher.
 val brandingTransfer = rootProject.file("design/branding/transfer")
 val headerResources = layout.buildDirectory.dir("generated/headerBranding/res")
@@ -310,6 +337,7 @@ val prepareHeaderBranding = tasks.register("prepareHeaderBranding") {
 }
 android {
     sourceSets.getByName("main").res.srcDir(foxResources)
+    sourceSets.getByName("main").res.srcDir(owlResources)
     sourceSets.getByName("main").res.srcDir(headerResources)
     namespace = "com.playereden.sudokutogether"
     compileSdk = 36
@@ -429,7 +457,7 @@ android {
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 tasks.matching { it.name == "preBuild" || (it.name.startsWith("merge") && it.name.endsWith("Resources")) }.configureEach {
-    dependsOn(prepareFoxEmotes, prepareHeaderBranding)
+    dependsOn(prepareFoxEmotes, prepareOwlEmotes, prepareHeaderBranding)
 }
 // Do not create altered QA/debug variants when staging the new production ID.
 androidComponents {

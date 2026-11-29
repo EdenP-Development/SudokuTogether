@@ -8,17 +8,19 @@ import com.playereden.sudokutogether.core.GridMatesEmote
  * Register a companion only after its complete twelve-expression set is approved.
  * Missing/unsupported companions use the original Fox set on every device.
  */
-internal enum class CompanionEmotePack { FOX_V1 }
+internal enum class CompanionEmotePack { FOX_V1, OWL_V1 }
 
 internal fun companionEmotePack(appearance: Appearance): CompanionEmotePack =
     when (appearance.portrait) {
         "woodland_fox" -> CompanionEmotePack.FOX_V1
+        "woodland_owl" -> CompanionEmotePack.OWL_V1
         else -> CompanionEmotePack.FOX_V1
     }
 
 internal fun companionEmoteDrawable(appearance: Appearance, emote: GridMatesEmote): Int =
     when (companionEmotePack(appearance)) {
         CompanionEmotePack.FOX_V1 -> foxEmoteDrawable(emote)
+        CompanionEmotePack.OWL_V1 -> owlEmoteDrawable(emote)
     }
 
 /** Stable wire IDs map to the approved, bundled Fox V1 stickers. */
@@ -35,5 +37,22 @@ internal fun foxEmoteDrawable(emote: GridMatesEmote): Int = when (emote.id) {
     "applause" -> R.drawable.gm_emote_fox_applause
     "break" -> R.drawable.gm_emote_fox_break
     "ready" -> R.drawable.gm_emote_fox_ready
+    else -> error("Unmapped GridMates emote")
+}
+
+/** Approved Owl V1 artwork; stable wire IDs are unchanged. */
+internal fun owlEmoteDrawable(emote: GridMatesEmote): Int = when (emote.id) {
+    "happy" -> R.drawable.gm_emote_owl_happy
+    "approve" -> R.drawable.gm_emote_owl_approve
+    "disapprove" -> R.drawable.gm_emote_owl_disapprove
+    "appreciation" -> R.drawable.gm_emote_owl_appreciation
+    "thinking" -> R.drawable.gm_emote_owl_thinking
+    "celebration" -> R.drawable.gm_emote_owl_celebration
+    "oops" -> R.drawable.gm_emote_owl_oops
+    "greeting" -> R.drawable.gm_emote_owl_greeting
+    "confused" -> R.drawable.gm_emote_owl_confused
+    "applause" -> R.drawable.gm_emote_owl_applause
+    "break" -> R.drawable.gm_emote_owl_break
+    "ready" -> R.drawable.gm_emote_owl_ready
     else -> error("Unmapped GridMates emote")
 }
