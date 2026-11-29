@@ -119,8 +119,6 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     var ownership by rememberSaveable { mutableStateOf(OwnershipFilter.ALL) }
     var stylePreviewOpen by rememberSaveable { mutableStateOf(false) }
     var previewId by rememberSaveable { mutableStateOf<String?>(null) }
-    var albumSearch by rememberSaveable { mutableStateOf("") }
-    val familyScroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val records = state.profile.records
     // Compute durable milestone totals once per profile, not once per
@@ -183,8 +181,14 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     }
     val items = when (category) {
         CollectionCategory.ICONS -> {
-            CollectionChoices(IconFamily.entries, family, { it.label }, Role.RadioButton,
-                horizontalScrollState = familyScroll) { family = it }
+            if (family != IconFamily.ALL) {
+                TextButton(onClick = { family = IconFamily.ALL; ownership = OwnershipFilter.ALL
+                    scope.launch { scroll.scrollTo(0) } },
+                    modifier = Modifier.testTag("collection_album_back").heightIn(min = 48.dp)) {
+                    Text("‹  All albums")
+                }
+                SectionTitle("${family.label} album")
+            }
             iconItems.filter { family == IconFamily.ALL || it.family == family }
         }
         CollectionCategory.BOARDS -> boardItems
@@ -243,29 +247,17 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     }
     CollectionChoices(OwnershipFilter.entries, ownership, { it.label }, Role.RadioButton,
         tagPrefix = "collection_ownership") { ownership = it }
-    if (category == CollectionCategory.ICONS) {
-        OutlinedTextField(value = albumSearch, onValueChange = { albumSearch = it.take(64) },
-            modifier = Modifier.fillMaxWidth().testTag("collection_icon_search"),
-            label = { Text("Find an icon") }, singleLine = true,
-            trailingIcon = if (albumSearch.isNotEmpty()) {{
-                TextButton(onClick = { albumSearch = "" }, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
-                    Text("Clear")
-                }
-            }} else null)
-    }
-    val query = if (category == CollectionCategory.ICONS) albumSearch.trim() else ""
     val visibleItems = when (ownership) {
         OwnershipFilter.ALL -> items
         OwnershipFilter.AVAILABLE -> available
         OwnershipFilter.LOCKED -> locked
-    }.filter { query.isEmpty() || it.cosmetic.name.contains(query, ignoreCase = true) }
-    if (ownership != OwnershipFilter.ALL || query.isNotEmpty()) {
+    }
+    if (ownership != OwnershipFilter.ALL) {
         Text("Showing ${visibleItems.size} of ${items.size} items", color = Muted,
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("collection_filtered_count"))
     }
     if (visibleItems.isEmpty()) {
-        Text(if (query.isNotEmpty()) "No matching icons in this view."
-            else if (ownership == OwnershipFilter.LOCKED) "Everything in this set is available."
+        Text(if (ownership == OwnershipFilter.LOCKED) "Everything in this set is available."
             else "No available items in this set yet.", color = Ink,
             modifier = Modifier.testTag("collection_empty_filter"))
     }
@@ -277,12 +269,48 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
             CosmeticGrid(visibleItems, progress, look, !state.busy, iconGallery = true, open = open)
         }
     } else if (category == CollectionCategory.ICONS && family == IconFamily.ALL) {
-        items.groupBy { it.family }.entries.forEachIndexed { chapterIndex, (chapter, chapterItems) ->
-            val owned = chapterItems.count { it.isEquipped(look) || progress.getValue(it.id).unlocked }
-            val visibleChapter = chapterItems.filter { it in visibleItems }
-            if (query.isEmpty() || visibleChapter.isNotEmpty())
-                CollectionChapterHeading(chapter?.label ?: "Basic", chapterIndex + 1, owned, chapterItems.size)
-            if (visibleChapter.isNotEmpty()) CosmeticGrid(visibleChapter, progress, look, !state.busy, iconGallery = true, open = open)
+        val albums = IconFamily.entries.filter { it != IconFamily.ALL }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            albums.forEach { album ->
+                val chapterItems = iconItems.filter { it.family == album }
+                val owned = chapterItems.count { it.isEquipped(look) || progress.getValue(it.id).unlocked }
+                val cover = chapterItems.firstOrNull { it.id == when (album) {
+                    IconFamily.BASIC -> "tile"
+                    IconFamily.WOODLAND -> "woodland_fox"
+                    IconFamily.OCEAN -> "ocean_octopus"
+                    IconFamily.GARDEN -> "garden_honeybee"
+                    IconFamily.FARM -> "farm_cow"
+                    else -> ""
+                } } ?: chapterItems.first()
+                val tint = when (album) {
+                    IconFamily.WOODLAND -> GreenTint
+                    IconFamily.OCEAN -> TealLight
+                    IconFamily.GARDEN -> GoldTint
+                    IconFamily.FARM -> AmberLight
+                    else -> Paper
+                }
+                Surface(onClick = {
+                    family = album
+                    scope.launch { scroll.scrollTo(0) }
+                }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()
+                    .testTag("collection_album_${album.name}"),
+                    color = tint, shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, Rule)) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CosmeticSwatch(cover, cover.group.withItem(look, cover.id),
+                            Modifier.size(64.dp).clearAndSetSemantics {})
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(album.label, color = Forest, fontFamily = FontFamily.Serif,
+                                fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                            Text("$owned of ${chapterItems.size} available", color = Muted,
+                                style = MaterialTheme.typography.bodySmall)
+                            MilestoneTrack(owned, chapterItems.size)
+                        }
+                        GameIcon(GameSymbol.RIGHT, Forest, Modifier.size(18.dp))
+                    }
+                }
+            }
         }
     } else {
         if (visibleItems.isNotEmpty()) CosmeticGrid(visibleItems, progress, look, !state.busy, category == CollectionCategory.ICONS, open)
