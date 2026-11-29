@@ -1,0 +1,51 @@
+name: Beta 4 accepted difficulty audit
+on:
+  push:
+    branches: [feat/beta4-calibration]
+    paths: ['.github/workflows/beta4-accepted-difficulty.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Audit accepted production puzzles
+        env:
+          GRIDMATES_DIFFICULTY_AUDIT: '1'
+        run: |
+          set -o pipefail
+          ./gradlew :core:test --tests '*Beta4AcceptedDifficultyAuditTest' --rerun-tasks --no-daemon --max-workers=2 --console=plain | tee accepted-difficulty.txt
+      - name: Extract and validate CSV
+        run: |
+          python3 - <<'PY'
+          import csv, re
+          from pathlib import Path
+          lines = Path('accepted-difficulty.txt').read_text().splitlines()
+          rows = [l.strip() for l in lines if re.match(r'^\s*(EASY|MEDIUM|HARD),\d+,', l)]
+          assert len(rows) == 300, len(rows)
+          header = 'tier,index,attempts,status,clues,elims,zeroSingles,oneSingle,meanSingles,maxElimRun,elapsedMicros'
+          Path('accepted-difficulty.csv').write_text(header+'\n'+'\n'.join(rows)+'\n')
+          from collections import Counter
+          parsed = list(csv.DictReader([header]+rows))
+          assert len({(r['tier'],r['index']) for r in parsed}) == 300
+          assert all(1 <= int(r['attempts']) <= 200 for r in parsed)
+          for floor in ('EASY','MEDIUM','HARD'):
+              print(floor, Counter(r['status'] for r in parsed if r['tier']==floor))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beta4-accepted-difficulty
+          path: |
+            accepted-difficulty.txt
+            accepted-difficulty.csv
+            core/build/test-results/test/
+          retention-days: 14
