@@ -1,0 +1,21 @@
+name: Beta 4 experimental supplier verification
+on:
+  push:
+    branches: [feat/beta4-calibration]
+    paths: ['.github/workflows/beta4-experimental-supplier.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Verify core regressions and experimental Medium
+        run: ./gradlew :core:test --no-daemon --max-workers=2 --console=plain
