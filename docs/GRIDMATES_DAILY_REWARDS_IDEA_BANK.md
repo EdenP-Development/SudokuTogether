@@ -1,3 +1,6 @@
+## Owner-approved direction — 2026-11-30
+Beta 4 Make It Yours is the intended Amazon Fire tablet pilot candidate, conditional on exact release and hub Scout gates; supersedes Beta 3 pilot preference. itch remains primary; Google Play later. Preserve existing signing and saves; no console submission authorized. Near end of Beta 4, time-box a small Daily presentation refinement using existing data (today status, recorded distinct completions, existing unlock progress and completion feedback). Do not alter deterministic Daily identity, save schema or introduce new rewards for this pass. Beta 5 candidate: Daily Journal, monthly stamps, cumulative nonconsecutive milestones and cosmetic-only rewards with durable idempotent ledger; no missed-day penalties or mandatory streaks, assisted completions count. Thresholds and title A Little Every Day are provisional. Finish companion optical sizing and accessibility evidence first; then reconcile Medium, header, albums and coach before feature freeze.
+
 # GridMates — Future Daily Puzzle Rewards (parked for later)
 
 **Status:** Idea bank only — not part of the current Beta 2 owner-review scope. Requested during the Nov 22 collection/progression work. No rewards, currencies, claim timers, unlock IDs, or additional prompts are implemented by this document.
