@@ -63,4 +63,29 @@ class CompanionEmotesTest {
         assertEquals(12, drawables.distinct().size)
         assertTrue(drawables.all { it != 0 })
     }
+    @Test fun cowRoutesAllTwelveDistinctExpressions() {
+        val look = Appearance(portrait="farm_cow")
+        assertEquals(CompanionEmotePack.COW_V1, companionEmotePack(look))
+        val drawables = GridMatesEmote.entries.map { emote ->
+            assertEquals(emote, GridMatesEmote.fromWire(emote.wireValue))
+            val drawable = companionEmoteDrawable(look, emote)
+            assertEquals(cowEmoteDrawable(emote), drawable)
+            assertNotEquals(foxEmoteDrawable(emote), drawable)
+            assertNotEquals(owlEmoteDrawable(emote), drawable)
+            assertNotEquals(octopusEmoteDrawable(emote), drawable)
+            assertNotEquals(honeybeeEmoteDrawable(emote), drawable)
+            drawable
+        }
+        assertEquals(12, drawables.distinct().size)
+        assertTrue(drawables.all { it != 0 })
+    }
+    @Test fun allFivePacksHaveSixtyDistinctDrawables() {
+        val portraits = listOf("woodland_fox", "woodland_owl", "ocean_octopus", "garden_honeybee", "farm_cow")
+        val drawables = portraits.flatMap { portrait ->
+            GridMatesEmote.entries.map { companionEmoteDrawable(Appearance(portrait=portrait), it) }
+        }
+        assertEquals(60, drawables.size)
+        assertEquals(60, drawables.distinct().size)
+        assertTrue(drawables.all { it != 0 })
+    }
 }

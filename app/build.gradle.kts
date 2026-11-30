@@ -351,6 +351,35 @@ val prepareHoneybeeEmotes = tasks.register("prepareHoneybeeEmotes") {
         require(found == expected) { "Incomplete Honeybee V1 artwork" }
     }
 }
+// Import the verified, owner-approved Cow V1 archive.
+val cowTransfer = rootProject.file("design/emotes/cow/v1/transfer")
+val cowResources = layout.buildDirectory.dir("generated/cowEmotes/res")
+val prepareCowEmotes = tasks.register("prepareCowEmotes") {
+    inputs.dir(cowTransfer)
+    outputs.dir(cowResources)
+    doLast {
+        val parts = (1..15).map { cowTransfer.resolve("part-%02d.bin".format(Locale.ROOT, it)) }
+        require(parts.dropLast(1).all { it.isFile && it.length() == 225000L } && parts.last().isFile && parts.last().length() == 146121L) { "Incomplete Cow V1 transfer" }
+        val bytes = ByteArrayOutputStream().also { out -> parts.forEach { out.write(it.readBytes()) } }.toByteArray()
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        require(bytes.size == 3296121 && digest == "70eafe93b29d1165d8ac2c6d8d8b6658190d1419e33e3ac2bfbd5665b9ff3a19") { "Cow V1 artwork archive checksum mismatch" }
+        val expected = foxIds.map { "runtime/gm_emote_cow_$it.webp" }.toSet()
+        val found = mutableSetOf<String>()
+        val destination = cowResources.get().asFile.resolve("drawable-nodpi")
+        destination.mkdirs()
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.name in expected) {
+                    require(found.add(entry.name))
+                    destination.resolve(entry.name.substringAfterLast('/')).outputStream().use { zip.copyTo(it) }
+                }
+                zip.closeEntry()
+            }
+        }
+        require(found == expected) { "Incomplete Cow V1 artwork" }
+    }
+}
 // Home uses the same fingerprinted master as the approved adaptive launcher.
 val brandingTransfer = rootProject.file("design/branding/transfer")
 val headerResources = layout.buildDirectory.dir("generated/headerBranding/res")
@@ -394,6 +423,7 @@ android {
     sourceSets.getByName("main").res.srcDir(owlResources)
     sourceSets.getByName("main").res.srcDir(octopusResources)
     sourceSets.getByName("main").res.srcDir(honeybeeResources)
+    sourceSets.getByName("main").res.srcDir(cowResources)
     sourceSets.getByName("main").res.srcDir(headerResources)
     namespace = "com.playereden.sudokutogether"
     compileSdk = 36
@@ -513,7 +543,7 @@ android {
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 tasks.matching { it.name == "preBuild" || (it.name.startsWith("merge") && it.name.endsWith("Resources")) }.configureEach {
-    dependsOn(prepareFoxEmotes, prepareOwlEmotes, prepareOctopusEmotes, prepareHoneybeeEmotes, prepareHeaderBranding)
+    dependsOn(prepareFoxEmotes, prepareOwlEmotes, prepareOctopusEmotes, prepareHoneybeeEmotes, prepareCowEmotes, prepareHeaderBranding)
 }
 // Do not create altered QA/debug variants when staging the new production ID.
 androidComponents {

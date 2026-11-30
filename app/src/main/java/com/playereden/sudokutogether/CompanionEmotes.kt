@@ -8,7 +8,7 @@ import com.playereden.sudokutogether.core.GridMatesEmote
  * Register a companion only after its complete twelve-expression set is approved.
  * Missing/unsupported companions use the original Fox set on every device.
  */
-internal enum class CompanionEmotePack { FOX_V1, OWL_V1, OCTOPUS_V1, HONEYBEE_V1 }
+internal enum class CompanionEmotePack { FOX_V1, OWL_V1, OCTOPUS_V1, HONEYBEE_V1, COW_V1 }
 
 internal fun companionEmotePack(appearance: Appearance): CompanionEmotePack =
     when (appearance.portrait) {
@@ -16,6 +16,7 @@ internal fun companionEmotePack(appearance: Appearance): CompanionEmotePack =
         "woodland_owl" -> CompanionEmotePack.OWL_V1
         "ocean_octopus" -> CompanionEmotePack.OCTOPUS_V1
         "garden_honeybee" -> CompanionEmotePack.HONEYBEE_V1
+        "farm_cow" -> CompanionEmotePack.COW_V1
         else -> CompanionEmotePack.FOX_V1
     }
 
@@ -25,6 +26,7 @@ internal fun companionEmoteDrawable(appearance: Appearance, emote: GridMatesEmot
         CompanionEmotePack.OWL_V1 -> owlEmoteDrawable(emote)
         CompanionEmotePack.OCTOPUS_V1 -> octopusEmoteDrawable(emote)
         CompanionEmotePack.HONEYBEE_V1 -> honeybeeEmoteDrawable(emote)
+        CompanionEmotePack.COW_V1 -> cowEmoteDrawable(emote)
     }
 
 /** Stable wire IDs map to the approved, bundled Fox V1 stickers. */
@@ -93,6 +95,23 @@ internal fun honeybeeEmoteDrawable(emote: GridMatesEmote): Int = when (emote.id)
     "applause" -> R.drawable.gm_emote_honeybee_applause
     "break" -> R.drawable.gm_emote_honeybee_break
     "ready" -> R.drawable.gm_emote_honeybee_ready
+    else -> error("Unmapped GridMates emote")
+}
+
+/** Approved Cow V1 artwork; stable wire IDs are unchanged. */
+internal fun cowEmoteDrawable(emote: GridMatesEmote): Int = when (emote.id) {
+    "happy" -> R.drawable.gm_emote_cow_happy
+    "approve" -> R.drawable.gm_emote_cow_approve
+    "disapprove" -> R.drawable.gm_emote_cow_disapprove
+    "appreciation" -> R.drawable.gm_emote_cow_appreciation
+    "thinking" -> R.drawable.gm_emote_cow_thinking
+    "celebration" -> R.drawable.gm_emote_cow_celebration
+    "oops" -> R.drawable.gm_emote_cow_oops
+    "greeting" -> R.drawable.gm_emote_cow_greeting
+    "confused" -> R.drawable.gm_emote_cow_confused
+    "applause" -> R.drawable.gm_emote_cow_applause
+    "break" -> R.drawable.gm_emote_cow_break
+    "ready" -> R.drawable.gm_emote_cow_ready
     else -> error("Unmapped GridMates emote")
 }
 

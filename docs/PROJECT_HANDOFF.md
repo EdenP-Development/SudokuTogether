@@ -1,3 +1,6 @@
+## B4-07D — Cow runtime activation (2026-11-30)
+Independent Cow verification passed run 46519325759 at 8aa06fc. Implemented checksum-pinned reconstruction/import, farm_cow routing for all twelve IDs, distinct drawable tests across all sixty expressions and cumulative CI. All five planned packs integrated in source; cumulative Android build and actual visual acceptance pending. No save/signing/protocol/unlock/release changes. Next B4-07E inspect CI, then B4-08 combined picker/chat visual and compatibility QA.
+
 ## B4-07C — Cow V1 bounded asset transfer (2026-11-30)
 Recovered 3296121-byte Drive archive and uploaded 15 ordered binary parts (14 x 225000 bytes, final 146121 bytes). Added reconstruction and independent SHA256, manifest, image dimensions, alpha and per-image validation workflow. Owner approval recorded previously. CI verification pending; do not activate Cow until green. Honeybee cumulative CI passed. No save/signing/protocol/unlock/runtime changes.
 

@@ -19,11 +19,12 @@ jobs:
           cache: gradle
       - uses: android-actions/setup-android@v4
       - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
-      - name: Verify Owl, Octopus and Honeybee artwork
+      - name: Verify Owl, Octopus, Honeybee and Cow artwork
         run: |
           python -m pip install Pillow==11.3.0
           python scripts/prepare_owl_emotes.py
           python scripts/prepare_octopus_emotes.py
           python scripts/prepare_honeybee_emotes.py
+          python scripts/prepare_cow_emotes.py
       - name: Verify companion routing and regressions
         run: ./gradlew :core:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug --no-daemon --max-workers=2 --console=plain
