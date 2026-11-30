@@ -1,3 +1,6 @@
+## B4-08A.1 / B4-08B — Native QA passed and wire contract regression (2026-11-30)
+Native emulator run 46526691208 completed success; artifact 15430167989 (5686135 bytes), 18 expected PNGs validated by workflow. Actual screenshot visual inspection still pending. Added explicit version 11 and original twelve wire ID regression across five portrait handshakes and chat frames, plus existing rate/history constants. This is current-code wire contract testing, not actual older APK interoperability; two-version device testing remains pending. No production changes. Next inspect CI and screenshot artifact, then mixed-version and upgrade QA.
+
 ## B4-07E / B4-08A — Companion cumulative verification and native QA (2026-11-30)
 Run 46519723023 job 142204885483 passed cumulative artwork checks, core and Android unit tests, instrumentation compilation, lint and debug assembly at b0fae76. Added dedicated native chat-sheet instrumentation and emulator screenshot workflow: five companion picker top/bottom and received happy history captures, fallback, 200% text Cow picker; 60 normal and 12 large-text sends checked against stable IDs. Synthetic room snapshots, not real network tests; screenshot visual acceptance pending. No production runtime/save/signing/protocol changes. Next inspect CI and actual captures, then mixed-version multiplayer and upgrade QA.
 

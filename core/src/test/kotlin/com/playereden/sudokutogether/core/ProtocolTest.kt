@@ -72,6 +72,30 @@ class ProtocolTest {
         }
     }
 
+    @Test fun companionExpansionPreservesVersionElevenAndOriginalWireCatalog() {
+        assertEquals(11, WIRE_PROTOCOL_VERSION)
+        val original = listOf("happy", "approve", "disapprove", "appreciation", "thinking",
+            "celebration", "oops", "greeting", "confused", "applause", "break", "ready")
+        assertEquals(original.toSet(), GridMatesEmote.entries.map { it.id }.toSet())
+        for (portrait in listOf("woodland_fox", "woodland_owl", "ocean_octopus", "garden_honeybee", "farm_cow")) {
+            for (id in original) {
+                val appearance = Appearance(portrait = portrait)
+                val hello = Message("hello", version = 11, appearance = appearance)
+                val encoded = ByteArrayOutputStream()
+                Protocol.write(encoded, hello)
+                Protocol.write(encoded, Message("chat", version = 11, text = "emote:$id"))
+                val input = ByteArrayInputStream(encoded.toByteArray())
+                assertEquals(appearance, Protocol.read(input).appearance)
+                val chat = Protocol.read(input)
+                assertEquals(11, chat.version)
+                assertEquals("emote:$id", chat.text)
+                assertEquals(id, GridMatesEmote.fromWire(chat.text)?.id)
+            }
+        }
+        assertEquals(650L, ChatRules.MIN_INTERVAL_MS)
+        assertEquals(30, ChatRules.HISTORY_LIMIT)
+    }
+
     @Test fun rejectsNegativeOversizedTruncatedAndMalformedFrames() {
         for (length in listOf(-1, 0, 131073)) {
             val bytes = ByteArrayOutputStream().also { DataOutputStream(it).writeInt(length) }
