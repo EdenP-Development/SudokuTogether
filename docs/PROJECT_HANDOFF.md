@@ -1,3 +1,6 @@
+## B4-07C — Cow V1 bounded asset transfer (2026-11-30)
+Recovered 3296121-byte Drive archive and uploaded 15 ordered binary parts (14 x 225000 bytes, final 146121 bytes). Added reconstruction and independent SHA256, manifest, image dimensions, alpha and per-image validation workflow. Owner approval recorded previously. CI verification pending; do not activate Cow until green. Honeybee cumulative CI passed. No save/signing/protocol/unlock/runtime changes.
+
 ## B4-07B — Cow V1 asset preparation (2026-11-29)
 Owner explicitly approved the twelve-expression draft. Prepared twelve 512px PNG masters and twelve 192px lossless WebP runtime assets, manifest and individual hashes. ZIP 3296121 bytes, SHA256 70eafe93b29d1165d8ac2c6d8d8b6658190d1419e33e3ac2bfbd5665b9ff3a19, Drive backup 1T5RBpVu7ViL95WcjBZ3vU4OJEOsMdBf8; Drive readback size matches. Direct Git blob upload encountered a transport error; archive not confirmed committed. Next retry established transfer (bounded chunks if necessary), independently verify, then integrate. Honeybee cumulative run 46250656479 status completed, conclusion success. No runtime/save/signing/protocol changes.
 
