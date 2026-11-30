@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/beta4-companion-visual.yml'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/Beta4CompanionVisualTest.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/CosmeticUi.kt'
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,7 +40,12 @@ jobs:
           disable-animations: true
           script: |
             chmod +x gradlew
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta4CompanionVisualTest --no-daemon --max-workers=2 --console=plain
+            adb shell settings put system font_scale 1.0
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta4CompanionVisualTest#allCompanionsSendStableExpressionsAndRenderIncomingHistory --no-daemon --max-workers=2 --console=plain
+            adb shell settings put system font_scale 2.0
+            test "$(adb shell settings get system font_scale | tr -d '\r')" = "2.0"
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta4CompanionVisualTest#largeTextCowPickerRemainsReachable --no-daemon --max-workers=2 --console=plain
+            adb shell settings put system font_scale 1.0
             mkdir -p companion-visual
             adb pull /sdcard/Pictures/GridMates-Beta4-Companions/. companion-visual/
             adb shell wm size > companion-visual/device.txt

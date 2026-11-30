@@ -703,8 +703,8 @@ private val TealColor = Color(0xFFDCECE4)
             val largeText = LocalDensity.current.fontScale > 1.3f
             val emoteColumns = if (largeText) 2 else 3
             val phraseColumns = if (largeText) 1 else 2
-            if (group == null) GridMatesEmote.entries.chunked(emoteColumns).forEach { trio ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (group == null) GridMatesEmote.entries.chunked(emoteColumns).forEachIndexed { index, trio ->
+                Row(Modifier.fillMaxWidth().testTag("emote_${emoteColumns}_columns_row_$index"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     trio.forEach { emote ->
                         OutlinedButton(onClick = { actions.sendChat(emote.wireValue) },
                             modifier = Modifier.weight(1f).heightIn(min = 76.dp).testTag("emote_" + emote.id),

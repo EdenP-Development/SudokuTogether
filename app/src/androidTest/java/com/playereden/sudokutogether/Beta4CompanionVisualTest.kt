@@ -3,10 +3,8 @@ package com.playereden.sudokutogether
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.provider.MediaStore
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -54,7 +52,9 @@ class Beta4CompanionVisualTest {
         val state = mutableStateOf(base)
         val sent = mutableListOf<String>()
         compose.setContent { SudokuTogetherTheme {
-            RoomChatSheet(state.value, polishActions(send = sent::add), {})
+            key(state.value.appearance.portrait) {
+                RoomChatSheet(state.value, polishActions(send = sent::add), {})
+            }
         } }
         for (portrait in portraits) {
             val look = Appearance(portrait = portrait)
@@ -68,6 +68,7 @@ class Beta4CompanionVisualTest {
             capture("$portrait-history")
             compose.onNodeWithTag("quick_chat_emotes").performScrollTo().performClick()
             compose.onNodeWithTag("emote_happy").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("emote_3_columns_row_0").assertExists()
             capture("$portrait-picker-top")
             for (emote in GridMatesEmote.entries) {
                 compose.onNodeWithTag("emote_" + emote.id).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
@@ -79,6 +80,7 @@ class Beta4CompanionVisualTest {
             state.value = state.value.copy(appearance = Appearance(portrait = "future_unknown"))
             assertEquals(CompanionEmotePack.FOX_V1, companionEmotePack(state.value.appearance))
         }
+        compose.onNodeWithTag("quick_chat_emotes").performScrollTo().performClick()
         compose.onNodeWithTag("emote_happy").performScrollTo().assertIsDisplayed()
         capture("fallback-picker")
     }
@@ -86,13 +88,14 @@ class Beta4CompanionVisualTest {
     @Test fun largeTextCowPickerRemainsReachable() {
         val sent = mutableListOf<String>()
         compose.setContent { SudokuTogetherTheme {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                RoomChatSheet(polishState().copy(appearance = Appearance(portrait = "farm_cow")),
-                    polishActions(send = sent::add), {})
-            }
+            RoomChatSheet(polishState().copy(appearance = Appearance(portrait = "farm_cow")),
+                polishActions(send = sent::add), {})
         } }
         compose.onNodeWithTag("quick_chat_emotes").performScrollTo().performClick()
         compose.onNodeWithTag("emote_happy").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("emote_2_columns_row_0").assertExists()
+        compose.onNodeWithTag("emote_3_columns_row_0").assertDoesNotExist()
+        assertEquals(2f, InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.fontScale, 0.01f)
         capture("large-text-top")
         for (emote in GridMatesEmote.entries) {
             compose.onNodeWithTag("emote_" + emote.id).performScrollTo().assertIsDisplayed().performClick()
