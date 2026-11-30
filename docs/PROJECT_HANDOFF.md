@@ -1,3 +1,6 @@
+## B4-07E / B4-08A — Companion cumulative verification and native QA (2026-11-30)
+Run 46519723023 job 142204885483 passed cumulative artwork checks, core and Android unit tests, instrumentation compilation, lint and debug assembly at b0fae76. Added dedicated native chat-sheet instrumentation and emulator screenshot workflow: five companion picker top/bottom and received happy history captures, fallback, 200% text Cow picker; 60 normal and 12 large-text sends checked against stable IDs. Synthetic room snapshots, not real network tests; screenshot visual acceptance pending. No production runtime/save/signing/protocol changes. Next inspect CI and actual captures, then mixed-version multiplayer and upgrade QA.
+
 ## B4-07D — Cow runtime activation (2026-11-30)
 Independent Cow verification passed run 46519325759 at 8aa06fc. Implemented checksum-pinned reconstruction/import, farm_cow routing for all twelve IDs, distinct drawable tests across all sixty expressions and cumulative CI. All five planned packs integrated in source; cumulative Android build and actual visual acceptance pending. No save/signing/protocol/unlock/release changes. Next B4-07E inspect CI, then B4-08 combined picker/chat visual and compatibility QA.
 

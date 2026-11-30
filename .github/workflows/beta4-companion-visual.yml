@@ -1,0 +1,73 @@
+name: Beta 4 companion native visual QA
+on:
+  push:
+    branches: [feat/beta4-calibration]
+    paths:
+      - '.github/workflows/beta4-companion-visual.yml'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/Beta4CompanionVisualTest.kt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run real chat sheet tests and capture screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            chmod +x gradlew
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta4CompanionVisualTest --no-daemon --max-workers=2 --console=plain
+            mkdir -p companion-visual
+            adb pull /sdcard/Pictures/GridMates-Beta4-Companions/. companion-visual/
+            adb shell wm size > companion-visual/device.txt
+            adb shell wm density >> companion-visual/device.txt
+            git rev-parse HEAD > companion-visual/source-commit.txt
+      - name: Verify screenshot set
+        run: |
+          python -m pip install Pillow==11.3.0
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          root = Path('companion-visual')
+          portraits = ['woodland_fox','woodland_owl','ocean_octopus','garden_honeybee','farm_cow']
+          expected = {f'{p}-{s}' for p in portraits for s in ['history','picker-top','picker-bottom']} | {'fallback-picker','large-text-top','large-text-bottom'}
+          assert {p.stem for p in root.glob('*.png')} == expected
+          for p in root.glob('*.png'):
+              with Image.open(p) as im:
+                  assert im.format == 'PNG' and im.width >= 320 and im.height >= 480
+                  im.verify()
+          PY
+      - name: Preserve screenshots and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Beta4-companion-native-visual
+          path: |
+            companion-visual/**
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+          if-no-files-found: warn
+          retention-days: 7
