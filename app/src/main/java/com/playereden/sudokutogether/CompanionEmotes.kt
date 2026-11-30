@@ -20,6 +20,19 @@ internal fun companionEmotePack(appearance: Appearance): CompanionEmotePack =
         else -> CompanionEmotePack.FOX_V1
     }
 
+/** Optical sizing only: retain the complete transparent canvas without cropping. */
+internal fun companionEmoteSizeDp(appearance: Appearance, history: Boolean): Int {
+    val compactArt = when (companionEmotePack(appearance)) {
+        CompanionEmotePack.OWL_V1, CompanionEmotePack.OCTOPUS_V1 -> true
+        else -> false
+    }
+    return if (history) {
+        if (compactArt) 80 else 72
+    } else {
+        if (compactArt) 56 else 48
+    }
+}
+
 internal fun companionEmoteDrawable(appearance: Appearance, emote: GridMatesEmote): Int =
     when (companionEmotePack(appearance)) {
         CompanionEmotePack.FOX_V1 -> foxEmoteDrawable(emote)

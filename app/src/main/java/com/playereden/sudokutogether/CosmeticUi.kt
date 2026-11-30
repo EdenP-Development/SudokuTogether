@@ -682,7 +682,7 @@ private val TealColor = Color(0xFFDCECE4)
                                 color = inkFor(look.ink, false), fontSize = 14.sp)
                         } else {
                             Image(painterResource(companionEmoteDrawable(look, reaction)), contentDescription = reaction.label,
-                                modifier = Modifier.size(72.dp).testTag("chat_emote_" + reaction.id))
+                                modifier = Modifier.size(companionEmoteSizeDp(look, history = true).dp).testTag("chat_emote_" + reaction.id))
                         }
                     }
                 }
@@ -710,7 +710,7 @@ private val TealColor = Color(0xFFDCECE4)
                             modifier = Modifier.weight(1f).heightIn(min = 76.dp).testTag("emote_" + emote.id),
                             contentPadding = PaddingValues(4.dp), enabled = enabled) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Image(painterResource(companionEmoteDrawable(state.appearance, emote)), contentDescription = null, modifier = Modifier.size(48.dp))
+                                Image(painterResource(companionEmoteDrawable(state.appearance, emote)), contentDescription = null, modifier = Modifier.size(companionEmoteSizeDp(state.appearance, history = false).dp))
                                 Text(emote.label, fontSize = 12.sp, textAlign = TextAlign.Center)
                             }
                         }

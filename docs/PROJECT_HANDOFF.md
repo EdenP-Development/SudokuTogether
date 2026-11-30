@@ -1,3 +1,6 @@
+## B4-08C.2 — Optical sizing (2026-11-30)
+Corrected native accessibility run 46533873160 and album run 46533873202 completed success at 39e5ad2; actual system 200% and two-column assertions passed. Optical sizing first-pass adjustment: Owl/Octopus picker 48->56dp, history 72->80dp, other packs and fallback unchanged. Preserve entire transparent canvas, master and runtime assets, no cropping or new art. Add sizing unit test, rerun cumulative and native visual CI. Values are provisional visual tuning; inspect screenshots for balance and clipping before acceptance. No save/signing/protocol/unlock changes.
+
 ## B4-08C.1 — Correct native accessibility evidence (2026-11-30)
 Added real emulator system font_scale 1.0/2.0 separate test invocations; assert Android configuration 2.0 and actual two-column row semantics, normal three-column semantics. Key chat sheet by portrait in test to reset history/picker state; fallback explicitly opens picker. Production changes restricted to nonvisual test tags. CI pending; previous accessibility screenshots were insufficient. Optical sizing still pending; preserve approved masters. No saves, signing or protocol changes.
 

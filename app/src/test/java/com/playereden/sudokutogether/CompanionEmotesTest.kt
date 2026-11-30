@@ -79,6 +79,19 @@ class CompanionEmotesTest {
         assertEquals(12, drawables.distinct().size)
         assertTrue(drawables.all { it != 0 })
     }
+    @Test fun opticalSizingIsBoundedAndFallbackKeepsFoxSizing() {
+        for (portrait in listOf("woodland_owl", "ocean_octopus")) {
+            val look = Appearance(portrait = portrait)
+            assertEquals(56, companionEmoteSizeDp(look, history = false))
+            assertEquals(80, companionEmoteSizeDp(look, history = true))
+        }
+        for (portrait in listOf("woodland_fox", "garden_honeybee", "farm_cow", "future_unknown")) {
+            val look = Appearance(portrait = portrait)
+            assertEquals(48, companionEmoteSizeDp(look, history = false))
+            assertEquals(72, companionEmoteSizeDp(look, history = true))
+        }
+    }
+
     @Test fun allFivePacksHaveSixtyDistinctDrawables() {
         val portraits = listOf("woodland_fox", "woodland_owl", "ocean_octopus", "garden_honeybee", "farm_cow")
         val drawables = portraits.flatMap { portrait ->

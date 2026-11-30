@@ -2,7 +2,7 @@ name: Beta 4 companion verification
 on:
   push:
     branches: [feat/beta4-calibration]
-    paths: ['.github/workflows/beta4-companions.yml', 'core/src/test/kotlin/com/playereden/sudokutogether/core/ProtocolTest.kt']
+    paths: ['.github/workflows/beta4-companions.yml', 'core/src/test/kotlin/com/playereden/sudokutogether/core/ProtocolTest.kt', 'app/src/main/java/com/playereden/sudokutogether/CompanionEmotes.kt', 'app/src/test/java/com/playereden/sudokutogether/CompanionEmotesTest.kt']
   workflow_dispatch:
 permissions:
   contents: read
