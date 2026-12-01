@@ -1,6 +1,6 @@
 package com.playereden.sudokutogether.core
 
-/** Experimental Medium supplier. Not connected to production UI, Daily or network. */
+/** Beta 4 calibrated Solo Medium supplier. Daily and multiplayer retain the legacy supplier. */
 object ExperimentalMediumSupply {
     private val units = (0..8).map { r -> (0..8).map { r*9+it } } +
         (0..8).map { c -> (0..8).map { it*9+c } } +
@@ -49,6 +49,6 @@ object ExperimentalMediumSupply {
             val mean=meanSingles(puzzle,HumanSudoku.assess(puzzle))
             if(mean!=null && mean in 6.0..9.0) return puzzle.copy(difficulty="MEDIUM")
         }
-        error("Could not generate experimental Medium; no saved puzzle was replaced.")
+        error("Could not generate Medium; no saved puzzle was replaced.")
     }
 }
