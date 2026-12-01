@@ -277,6 +277,18 @@ object Cosmetics {
             alternate?.target ?: 0)
     }
 
+    /** Read-only presentation of the nearest existing Daily alternative goal. */
+    fun nextDailyGoal(records: List<GameRecord>, owned: Collection<String> = emptyList()): Pair<Cosmetic, CosmeticProgress>? {
+        val counts = totals(records)
+        return extraGoals.entries.asSequence()
+            .filter { it.value.kind == Challenge.DAILY_DAYS }
+            .sortedWith(compareBy({ it.value.target }, { it.key }))
+            .mapNotNull { (id, _) -> entries[id]?.let { entry ->
+                entry.cosmetic() to progress(entry, counts, id in owned)
+            } }
+            .firstOrNull { !it.second.unlocked }
+    }
+
     fun completedPuzzles(records: List<GameRecord>): Int = totals(records).finish
 
     /** The same milestone controls the preview and the equip permission. */

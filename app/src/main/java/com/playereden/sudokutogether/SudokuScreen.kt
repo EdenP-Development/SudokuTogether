@@ -50,6 +50,9 @@ data class GameActions(
     settingsLocked: Boolean = false, settingsExtra: @Composable () -> Unit = {}
 ) {
     var confirmation by remember { mutableStateOf<String?>(null) }
+    var dailyMenuOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.page) { if (state.page != Page.HOME) dailyMenuOpen = false }
+    BackHandler(state.page == Page.HOME && dailyMenuOpen) { dailyMenuOpen = false }
     var helpOpen by rememberSaveable { mutableStateOf(false) }
     var practiceOpen by rememberSaveable { mutableStateOf(false) }
     var journalTab by rememberSaveable { mutableStateOf(JournalTab.RECORDS) }
@@ -76,9 +79,10 @@ data class GameActions(
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (state.page) {
-                    Page.HOME -> HomeScreen(state, actions, { if (state.resumeHost || state.saveIssue != null) confirmation = "fresh" else actions.host(false) },
+                    Page.HOME -> if (dailyMenuOpen) DailyMenuScreen(state, actions) { dailyMenuOpen = false }
+                    else HomeScreen(state, actions, { if (state.resumeHost || state.saveIssue != null) confirmation = "fresh" else actions.host(false) },
                         { if (state.resumeSolo && state.profile.activeSolo?.completed == false) confirmation = "freshSolo" else actions.solo(false) },
-                        { if (state.resumeRace) confirmation = "freshRace" else actions.hostRace(false) }, { helpOpen = true }, { journal(JournalTab.RECORDS) })
+                        { if (state.resumeRace) confirmation = "freshRace" else actions.hostRace(false) }, { helpOpen = true }, { journal(JournalTab.RECORDS) }, { dailyMenuOpen = true })
                     Page.JOIN -> JoinScreen(state, actions)
                     Page.PLAY -> PlayScreen(state, routedActions, { if (state.role == SOLO) actions.home() else confirmation = "leave" }, { confirmation = "new" }, { confirmation = "partner" }, { helpOpen = true })
                     Page.PROFILE -> JournalScreen(state, actions, journalTab, profileSection,
@@ -86,7 +90,7 @@ data class GameActions(
                         help = { helpOpen = true }, share = share, settingsLocked = settingsLocked, settingsExtra = settingsExtra)
                 }
             }
-            if (state.page == Page.HOME || state.page == Page.PROFILE)
+            if ((state.page == Page.HOME && !dailyMenuOpen) || state.page == Page.PROFILE)
                 GameNavigation(state.page, journalTab, actions.home, { journal(it) }, enabled = !state.busy && !settingsLocked)
         }
     }

@@ -37,7 +37,8 @@ jobs:
           disable-animations: true
           script: |
             chmod +x gradlew
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta3VisualCaptureTest,com.playereden.sudokutogether.CollectionPolishUiTest --no-daemon --max-workers=2 --console=plain
+            ./gradlew :core:test :app:testDebugUnitTest --no-daemon --max-workers=2 --console=plain
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta3VisualCaptureTest,com.playereden.sudokutogether.CollectionPolishUiTest,com.playereden.sudokutogether.HomeLivingBookUiTest,com.playereden.sudokutogether.FinishAndDailyPresentationUiTest --no-daemon --max-workers=2 --console=plain
             mkdir -p integrated-visual
             adb pull /sdcard/Pictures/GridMates-Beta3-Visual/. integrated-visual/
             adb shell wm size > integrated-visual/device.txt

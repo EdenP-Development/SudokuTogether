@@ -46,11 +46,16 @@ class HomeLivingBookUiTest {
         compose.onNodeWithText("New puzzle").assertIsDisplayed()
         compose.onNodeWithTag("difficulty_EASY").assertExists()
         compose.onNodeWithTag("daily_challenge").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("daily_seven_day_history", useUnmergedTree=true).assertDoesNotExist()
+        compose.onNodeWithTag("daily_challenge").performClick()
+        compose.onNodeWithTag("daily_menu").assertExists()
         compose.onNodeWithTag("daily_seven_day_history", useUnmergedTree=true).assertExists()
         compose.onNodeWithText("past 7 days").assertExists()
         // Distinguish Tuesday/Thursday and Saturday/Sunday in the ritual row.
         compose.onNodeWithTag("daily_weekday_Tu", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("daily_weekday_Th", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("daily_menu_back").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_menu").assertDoesNotExist()
         compose.onNodeWithTag("nav_book_binding", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("nav_play").assertIsSelected()
 

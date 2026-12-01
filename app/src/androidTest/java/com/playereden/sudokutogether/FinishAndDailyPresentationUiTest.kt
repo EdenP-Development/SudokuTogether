@@ -78,7 +78,7 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithText("Back home").performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun homeDailyHistoryShowsRecentRecordsButCollapsesForLargeSystemText() {
+    @Test fun dedicatedDailyMenuShowsRecentRecords() {
         val records = listOf(completed("yesterday", DAILY, "2026-11-16"),
             completed("lastweek", DAILY, "2026-11-10"))
         val state = GameUiState(page = Page.HOME, todayDate = "2026-11-17",
@@ -88,8 +88,10 @@ class FinishAndDailyPresentationUiTest {
                 SudokuApp(state, polishActions(), {})
             }
         }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
         compose.onNodeWithTag("daily_seven_day_summary", useUnmergedTree = true)
             .assertTextEquals("1 / 7")
+        compose.onNodeWithTag("daily_recorded_total").assertTextEquals("2 recorded Daily dates completed")
         compose.onNodeWithTag("daily_seven_day_history", useUnmergedTree = true).assertExists()
     }
 
@@ -102,6 +104,7 @@ class FinishAndDailyPresentationUiTest {
                 }
             }
         }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
         compose.onNodeWithTag("daily_seven_day_summary", useUnmergedTree = true)
             .assertTextEquals("0 / 7")
         compose.onNodeWithTag("daily_seven_day_history", useUnmergedTree = true).assertDoesNotExist()

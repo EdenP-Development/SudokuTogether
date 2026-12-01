@@ -32,6 +32,7 @@ import com.playereden.sudokutogether.core.SoloProgress
     state: GameUiState, actions: GameActions,
     fresh: () -> Unit, freshSolo: () -> Unit, freshRace: () -> Unit,
     help: () -> Unit, profile: () -> Unit,
+    openDailyMenu: () -> Unit,
     markStyle: GridMatesMarkStyle = GridMatesMarkStyle.SUDOKU_GRID
 ) {
     var nearbyMode by rememberSaveable { mutableStateOf<String?>(null) }
@@ -57,8 +58,7 @@ import com.playereden.sudokutogether.core.SoloProgress
             }
             if (nearbyMode == null) {
                 BookSoloStage(state, actions, savedSolo, active?.completed == true, freshSolo)
-                DailyGameRibbon(state, actions, hasToday, dayDone,
-                    recentDays.map { Triple(it.weekday, it.date, if (it.complete) 2 else if (it.inProgress) 1 else 0) })
+                DailyGameRibbon(state, openDailyMenu, hasToday, dayDone)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     NearbyModeTile("Co-op", "Solve together", GameSymbol.PEOPLE,
                         false, Modifier.weight(1f).testTag("home_mode_together")) { nearbyMode = "together" }
@@ -142,11 +142,9 @@ import com.playereden.sudokutogether.core.SoloProgress
 }
 
 @Composable private fun DailyGameRibbon(
-    state: GameUiState, actions: GameActions, hasToday: Boolean,
-    complete: Boolean, recentDays: List<Triple<String, String, Int>>
+    state: GameUiState, open: () -> Unit, hasToday: Boolean, complete: Boolean
 ) {
-    val finished = recentDays.count { it.third == 2 }
-    Surface(onClick = actions.daily, enabled = !state.busy && !state.localSaveBlocked,
+    Surface(onClick = open, enabled = !state.busy,
         modifier = Modifier.fillMaxWidth().testTag("daily_challenge"),
         shape = RoundedCornerShape(19.dp), color = GoldTint,
         border = BorderStroke(1.dp, Gold.copy(alpha = .22f)), shadowElevation = 1.dp) {
@@ -168,43 +166,6 @@ import com.playereden.sudokutogether.core.SoloProgress
                 }
                 GameIcon(if (complete) GameSymbol.CHECK else GameSymbol.RIGHT,
                     color = Forest, modifier = Modifier.size(20.dp))
-            }
-            HorizontalDivider(color = Gold.copy(alpha = .2f))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("$finished / 7", color = Forest, fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.testTag("daily_seven_day_summary"))
-                Text("past 7 days", color = Muted, fontSize = 10.sp,
-                    modifier = Modifier.weight(1f))
-                if (LocalDensity.current.fontScale <= 1.3f) {
-                    Row(Modifier.testTag("daily_seven_day_history"),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        recentDays.forEach { (weekday, date, status) ->
-                            Column(Modifier.clearAndSetSemantics {
-                                testTag = "daily_weekday_${weekday.take(2)}"
-                                    contentDescription = "${weekday.take(2)}, $date: " + when(status) {
-                                    2 -> "completed"; 1 -> "in progress"; else -> "not completed"
-                                }
-                            }, horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(weekday.take(2), color = Muted, fontSize = 9.sp, lineHeight = 12.sp)
-                                Box(Modifier.size(16.dp)
-                                    .background(if (status == 2) Forest else Paper, CircleShape)
-                                    .border(
-                                        width = if (status == 1) 1.5.dp else 0.dp,
-                                        color = if (status == 1) Gold else Color.Transparent,
-                                        shape = CircleShape
-                                    ),
-                                    contentAlignment = Alignment.Center) {
-                                    when (status) {
-                                        2 -> GameIcon(GameSymbol.CHECK, OnForest, Modifier.size(10.dp))
-                                        1 -> Box(Modifier.size(6.dp).background(Gold, CircleShape))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
     }
