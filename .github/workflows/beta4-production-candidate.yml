@@ -122,12 +122,20 @@ jobs:
                       match = re.search(r'\(file\)\s+(\S+)', line)
                       if match:
                           resources.setdefault(current, []).append(match.group(1))
-              for ident in ids:
-                  name = 'gm_emote_fox_' + ident
-                  matches = resources.get('drawable/' + name, [])
-                  assert len(matches) == 1, (name, matches)
-                  source = pathlib.Path('app/build/generated/foxEmotes/res/drawable-nodpi') / (name + '.webp')
-                  assert hashlib.sha256(z.read(matches[0])).digest() == hashlib.sha256(source.read_bytes()).digest(), name
+              packs = ('fox', 'owl', 'octopus', 'honeybee', 'cow')
+              verified = []
+              for pack in packs:
+                  for ident in ids:
+                      name = f'gm_emote_{pack}_{ident}'
+                      matches = resources.get('drawable/' + name, [])
+                      assert len(matches) == 1, (name, matches)
+                      source = pathlib.Path(f'app/build/generated/{pack}Emotes/res/drawable-nodpi') / (name + '.webp')
+                      digest = hashlib.sha256(z.read(matches[0])).hexdigest()
+                      assert digest == hashlib.sha256(source.read_bytes()).hexdigest(), name
+                      verified.append(f'{digest}  {name}.webp')
+              assert len(verified) == 60
+              pathlib.Path('release-audit').mkdir(exist_ok=True)
+              pathlib.Path('release-audit/companion-emotes.sha256').write_text('\n'.join(verified) + '\n')
               for name in ['gridmates_header_approved','beta3_fox_foreground','spudacus_v1_full_transparent','gridmates_v1_runtime_transparent']:
                   matches = resources.get('drawable/' + name, [])
                   assert len(matches) == 1 and matches[0] in z.namelist(), name
@@ -140,7 +148,7 @@ jobs:
                   data = z.read(matches[0])
                   assert len(data) == item['size_bytes'], name
                   assert hashlib.sha256(data).hexdigest() == item['sha256'], name
-          print('Six tracks, twelve Fox emote hashes, four branding resources and six original artwork fingerprints verified.')
+          print('Six tracks, sixty companion emote hashes, four branding resources and six original artwork fingerprints verified.')
           PY
       - name: Verify compiled production visual flags and launcher
         run: |
