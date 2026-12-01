@@ -89,6 +89,8 @@ class PlaySmokeTest {
         compose.onNodeWithText("Continue").assertExists()
 
         compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_menu").assertExists()
+        compose.onNodeWithTag("daily_today_action").performScrollTo().performClick()
         compose.waitUntil(20000) {
             compose.onAllNodesWithTag("input_dock").fetchSemanticsNodes().isNotEmpty()
         }

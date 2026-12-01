@@ -1,3 +1,6 @@
+## B4-DAY-03 — Compile regression correction (2026-11-30)
+Runs 46566021018 and 46566021062 failed at Android test compilation: two legacy HomeScreen call sites omitted the new navigation callback. Corrected both, updated real Daily smoke navigation, added explicit-action and retained-record safeguards, and added native Daily capture to integrated visual QA. Today action uses the existing current-date ViewModel entry point. No save, signing, puzzle identity or reward rules changed. New CI evidence pending; previous failure retained as evidence.
+
 ## B4-DAY-01/02 — Dedicated Daily presentation (2026-11-30)
 Candidate source: compact Home entry opens a read-only Daily menu; explicit today play/resume/review action, existing seven-day activity, recorded distinct dates and next existing unearned Daily alternate cosmetic goal. Existing history remains in Records. Back returns Home; no save schema, generator, signing or unlock rule changes. Updated Home and Daily UI tests; integrated interface workflow triggers on this commit. Compilation/runtime/visual and signed upgrade evidence pending; not a release candidate. Beta5 hybrid remains parked.
 

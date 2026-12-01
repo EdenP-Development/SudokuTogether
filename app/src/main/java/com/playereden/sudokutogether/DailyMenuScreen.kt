@@ -44,7 +44,8 @@ import com.playereden.sudokutogether.core.*
                         Text("Today's result is recorded. The review board is no longer saved.", color = Muted)
                     } else {
                         GamePrimaryButton(when { done -> "Review today's puzzle"; saved != null -> "Continue today's puzzle"; else -> "Play today's puzzle" },
-                            { actions.openDaily(state.todayDate) }, enabled = !state.busy && !state.localSaveBlocked)
+                            actions.daily, enabled = !state.busy && !state.localSaveBlocked,
+                            modifier = Modifier.testTag("daily_today_action"))
                     }
                 }
             }

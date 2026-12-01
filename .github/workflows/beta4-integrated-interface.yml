@@ -38,7 +38,7 @@ jobs:
           script: |
             chmod +x gradlew
             ./gradlew :core:test :app:testDebugUnitTest --no-daemon --max-workers=2 --console=plain
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta3VisualCaptureTest,com.playereden.sudokutogether.CollectionPolishUiTest,com.playereden.sudokutogether.HomeLivingBookUiTest,com.playereden.sudokutogether.FinishAndDailyPresentationUiTest --no-daemon --max-workers=2 --console=plain
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta3VisualCaptureTest,com.playereden.sudokutogether.CollectionPolishUiTest,com.playereden.sudokutogether.HomeLivingBookUiTest,com.playereden.sudokutogether.FinishAndDailyPresentationUiTest,com.playereden.sudokutogether.PlaySmokeTest#dailyChallengeDoesNotReplaceNormalSoloProgress --no-daemon --max-workers=2 --console=plain
             mkdir -p integrated-visual
             adb pull /sdcard/Pictures/GridMates-Beta3-Visual/. integrated-visual/
             adb shell wm size > integrated-visual/device.txt
@@ -50,7 +50,7 @@ jobs:
           from pathlib import Path
           from PIL import Image
           root = Path('integrated-visual')
-          expected = {'01-home','02-profile','03-name-collection','04-name-builder','05-name-dropdown','06a-albums','06b-woodland-album','06-available-icons','07-number-fonts','08-settings','09-gameplay','10-focused-coach'}
+          expected = {'01-home','01b-daily-menu','02-profile','03-name-collection','04-name-builder','05-name-dropdown','06a-albums','06b-woodland-album','06-available-icons','07-number-fonts','08-settings','09-gameplay','10-focused-coach'}
           assert {p.stem for p in root.glob('*.png')} == expected
           for p in root.glob('*.png'):
               with Image.open(p) as im:

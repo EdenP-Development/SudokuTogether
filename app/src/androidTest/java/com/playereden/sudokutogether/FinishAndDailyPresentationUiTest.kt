@@ -95,6 +95,26 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithTag("daily_seven_day_history", useUnmergedTree = true).assertExists()
     }
 
+    @Test fun menuDoesNotStartPuzzleUntilExplicitAction() {
+        var starts = 0
+        compose.setContent { SudokuTogetherTheme {
+            SudokuApp(GameUiState(), polishActions().copy(daily = { starts++ }), {})
+        } }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals(0, starts) }
+        compose.onNodeWithTag("daily_today_action").performScrollTo().performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals(1, starts) }
+    }
+
+    @Test fun recordedTodayWithoutBoardCannotBeRegeneratedFromMenu() {
+        val state = GameUiState(todayDate = "2026-11-17", profile = LocalPlayerData(
+            records = listOf(completed("today", DAILY, "2026-11-17"))))
+        compose.setContent { SudokuTogetherTheme { SudokuApp(state, polishActions(), {}) } }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_today_action").assertDoesNotExist()
+        compose.onNodeWithText("Today's result is recorded. The review board is no longer saved.").assertExists()
+    }
+
     @Test fun dailyHistoryRemainsReadableAtTwoHundredPercentText() {
         val state = GameUiState(page = Page.HOME, todayDate = "2026-11-17")
         compose.setContent {

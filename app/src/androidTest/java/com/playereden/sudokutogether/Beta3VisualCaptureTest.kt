@@ -48,6 +48,9 @@ class Beta3VisualCaptureTest {
         compose.setContent { SudokuTogetherTheme { SudokuApp(GameUiState(), polishActions(), {}) } }
         compose.onNodeWithTag("home_wordmark").assertIsDisplayed()
         capture("01-home")
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_today_action").assertIsDisplayed()
+        capture("01b-daily-menu")
     }
 
     @Test fun profileAndNames() {

@@ -45,7 +45,7 @@ class FocusedAuditUiTest {
         compose.setContent {
             SudokuTogetherTheme {
                 HomeScreen(state, polishActions().copy(solo = { continued = it }),
-                    fresh = {}, freshSolo = { requestedNew = true }, freshRace = {}, help = {}, profile = {})
+                    fresh = {}, freshSolo = { requestedNew = true }, freshRace = {}, help = {}, profile = {}, openDailyMenu = {})
             }
         }
 
