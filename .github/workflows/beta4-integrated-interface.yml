@@ -38,11 +38,13 @@ jobs:
           script: |
             chmod +x gradlew
             ./gradlew :core:test :app:testDebugUnitTest --no-daemon --max-workers=2 --console=plain
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta3VisualCaptureTest,com.playereden.sudokutogether.CollectionPolishUiTest,com.playereden.sudokutogether.HomeLivingBookUiTest,com.playereden.sudokutogether.FinishAndDailyPresentationUiTest,com.playereden.sudokutogether.PlaySmokeTest#dailyChallengeDoesNotReplaceNormalSoloProgress --no-daemon --max-workers=2 --console=plain
+            test_status=0
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta3VisualCaptureTest,com.playereden.sudokutogether.CollectionPolishUiTest,com.playereden.sudokutogether.HomeLivingBookUiTest,com.playereden.sudokutogether.FinishAndDailyPresentationUiTest,com.playereden.sudokutogether.PlaySmokeTest#dailyChallengeDoesNotReplaceNormalSoloProgress --no-daemon --max-workers=2 --console=plain || test_status=$?
             mkdir -p integrated-visual
-            adb pull /sdcard/Pictures/GridMates-Beta3-Visual/. integrated-visual/
+            adb pull /sdcard/Pictures/GridMates-Beta3-Visual/. integrated-visual/ || true
             adb shell wm size > integrated-visual/device.txt
             git rev-parse HEAD > integrated-visual/source-commit.txt
+            exit "$test_status"
       - name: Validate capture set
         run: |
           python -m pip install Pillow==11.3.0

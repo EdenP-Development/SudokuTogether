@@ -328,8 +328,9 @@ import com.playereden.sudokutogether.core.SoloProgress
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f).testTag("home_wordmark")) {
-                    Text("GridMates", color = Forest, fontSize = 23.sp,
-                        lineHeight = 27.sp, fontFamily = FontFamily.Serif,
+                    Text("GridMates", color = Forest, fontSize = if (reflow) 18.sp else 23.sp,
+                        lineHeight = if (reflow) 26.sp else 27.sp, fontFamily = FontFamily.Serif,
+                        modifier = Modifier.fillMaxWidth(),
                         fontWeight = FontWeight.Bold)
                     Text("SUDOKU", color = Gold, fontSize = 11.sp,
                         lineHeight = 15.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Medium)

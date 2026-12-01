@@ -1,3 +1,6 @@
+## B4-DAY-04 — Integrated accessibility correction (2026-11-30)
+At 719f386 album verification 46568001889 passed (core, app JVM, Android instrumentation compilation and lint). Integrated run 46568001946 executed 36 native tests, 35 passed, one failed: HomeLivingBookUiTest.compactWordmarkKeepsHeaderActionsAtLargeText (GridMates visual overflow at 320dp/200% text). Daily assertions did not report failures. Candidate fix: compact reflow wordmark uses 18sp/26sp line height and explicit full width; normal header unchanged, existing test not relaxed. Integrated workflow now attempts screenshot retrieval even when tests fail and retains original failing exit status. Reverification pending; signed upgrade and physical playtest remain gated. No changes to save, puzzle, signing or reward rules.
+
 ## B4-DAY-03 — Compile regression correction (2026-11-30)
 Runs 46566021018 and 46566021062 failed at Android test compilation: two legacy HomeScreen call sites omitted the new navigation callback. Corrected both, updated real Daily smoke navigation, added explicit-action and retained-record safeguards, and added native Daily capture to integrated visual QA. Today action uses the existing current-date ViewModel entry point. No save, signing, puzzle identity or reward rules changed. New CI evidence pending; previous failure retained as evidence.
 
