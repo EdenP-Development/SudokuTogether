@@ -246,7 +246,7 @@ jobs:
           print('Release dependency and permission screening passed; manual manifest and traffic review still required.')
           PY
       - name: Recover exact signed Beta 3 and Beta 4 owner APKs
-        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-AUDIT-07A execute private dual baseline rehearsal')
+        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-AUDIT-07B retain verified build34 owner candidate')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -277,7 +277,7 @@ jobs:
           (root / 'beta4-build33.apk').write_bytes(data)
           PY
       - name: Sign privately and verify exact production pair
-        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-AUDIT-07A execute private dual baseline rehearsal')
+        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-AUDIT-07B retain verified build34 owner candidate')
         env:
           KEYSTORE_BASE64: ${{ secrets.GRIDMATES_SUDOKU_BETA_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.GRIDMATES_SUDOKU_BETA_KEYSTORE_PASSWORD }}
@@ -288,13 +288,13 @@ jobs:
           bash scripts/verify_beta4_public_upgrade_pair.sh "$root/beta3.apk" "$root/beta4.apk" | tee release-audit/public-pair-32.txt
           bash scripts/verify_beta4_public_upgrade_pair.sh "$root/beta4-build33.apk" "$root/beta4.apk" | tee release-audit/public-pair-33.txt
       - name: Enable KVM for signed rehearsal
-        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-AUDIT-07A execute private dual baseline rehearsal')
+        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-AUDIT-07B retain verified build34 owner candidate')
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Actual signed install-over and Solo UI continuity
-        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-AUDIT-07A execute private dual baseline rehearsal')
+        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-AUDIT-07B retain verified build34 owner candidate')
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -305,7 +305,7 @@ jobs:
           disable-animations: true
           script: python3 scripts/rehearse_beta4_public_ui.py release-audit/public-ui-32 "$RUNNER_TEMP/gridmates-beta4-rehearsal/beta3.apk" "$RUNNER_TEMP/gridmates-beta4-rehearsal/beta4.apk"
       - name: Actual signed build 33 install-over and Solo UI continuity
-        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-AUDIT-07A execute private dual baseline rehearsal')
+        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-AUDIT-07B retain verified build34 owner candidate')
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -315,6 +315,31 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
           disable-animations: true
           script: python3 scripts/rehearse_beta4_public_ui.py release-audit/public-ui-33 "$RUNNER_TEMP/gridmates-beta4-rehearsal/beta4-build33.apk" "$RUNNER_TEMP/gridmates-beta4-rehearsal/beta4.apk"
+      - name: Retain exact dual-baseline verified owner candidate
+        if: github.event_name == 'push' && github.event.head_commit.message == 'B4-AUDIT-07B retain verified build34 owner candidate'
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/gridmates-beta4-rehearsal"
+          for baseline in 32 33; do
+            grep -Fq 'PASS: all 81 accessible cell descriptions preserved' "release-audit/public-ui-${baseline}/public-ui-result.txt"
+          done
+          bash scripts/verify_beta4_public_upgrade_pair.sh "$root/beta3.apk" "$root/beta4.apk"
+          bash scripts/verify_beta4_public_upgrade_pair.sh "$root/beta4-build33.apk" "$root/beta4.apk"
+          mkdir -p owner-playtest
+          cp "$root/beta4.apk" owner-playtest/GridMates-Sudoku-1.0.0-beta.4-build34-OWNER-PLAYTEST.apk
+          (cd owner-playtest && sha256sum *.apk > SHA256SUMS.txt)
+          cp release-audit/source-commit.txt release-audit/signing-rehearsal.txt release-audit/public-pair-32.txt release-audit/public-pair-33.txt owner-playtest/
+          cp release-audit/public-ui-32/public-ui-result.txt owner-playtest/upgrade-from32.txt
+          cp release-audit/public-ui-33/public-ui-result.txt owner-playtest/upgrade-from33.txt
+          printf '%s\n' 'Owner playtest only. This Actions artifact is accessible to repository readers; not an official storefront release.' 'Back up progress before installing over build 32 or 33. Never uninstall or clear data if installation fails.' 'Both signed Solo upgrade paths verified; other physical acceptance remains required.' > owner-playtest/README.txt
+      - name: Upload verified build34 owner playtest package
+        if: github.event_name == 'push' && github.event.head_commit.message == 'B4-AUDIT-07B retain verified build34 owner candidate'
+        uses: actions/upload-artifact@v4
+        with:
+          name: GridMates-Sudoku-Beta4-build34-OWNER-PLAYTEST
+          path: owner-playtest/
+          if-no-files-found: error
+          retention-days: 14
       - name: Remove temporary signed APKs
         if: always()
         run: rm -rf "$RUNNER_TEMP/gridmates-beta4-rehearsal" owner-playtest
