@@ -31,7 +31,7 @@ internal enum class ProfileSection(val title: String) {
 
 @Composable internal fun JournalScreen(
     state: GameUiState, actions: GameActions, tab: JournalTab, section: ProfileSection,
-    openSection: (ProfileSection) -> Unit, collection: () -> Unit, help: () -> Unit, share: (() -> Unit)?,
+    openSection: (ProfileSection) -> Unit, collection: () -> Unit, help: () -> Unit,
     settingsLocked: Boolean, settingsExtra: @Composable () -> Unit
 ) {
     key(tab, section) {
@@ -53,7 +53,7 @@ internal enum class ProfileSection(val title: String) {
                         ProfileSection.NAMES -> NameAlbumContent(state, actions)
                     }
                     JournalTab.COLLECTION -> CollectionContent(state, actions, scroll)
-                    JournalTab.SETTINGS -> SettingsContent(state, actions, help, share, settingsLocked, settingsExtra)
+                    JournalTab.SETTINGS -> SettingsContent(state, actions, help, settingsLocked, settingsExtra)
                 }
             }
         }
@@ -565,7 +565,7 @@ internal fun achievementCategoryIcon(category: String): GameSymbol = when (categ
     }
 }
 
-@Composable private fun SettingsContent(state: GameUiState, actions: GameActions, help: () -> Unit, share: (() -> Unit)?,
+@Composable private fun SettingsContent(state: GameUiState, actions: GameActions, help: () -> Unit,
     locked: Boolean, extra: @Composable () -> Unit) {
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     val enabled = !state.busy && !locked
@@ -596,7 +596,7 @@ internal fun achievementCategoryIcon(category: String): GameSymbol = when (categ
             Text("About GridMates")
         }
     }
-    if (aboutOpen) AboutGame({ aboutOpen = false }, share)
+    if (aboutOpen) AboutGame { aboutOpen = false }
 }
 
 @Composable private fun SettingToggle(title: String, detail: String, checked: Boolean, change: (Boolean) -> Unit, enabled: Boolean) {

@@ -45,6 +45,8 @@ data class GameActions(
     val dismissNameMigrationNotice: () -> Unit = {}
 )
 
+// The unused legacy callback preserves existing synthetic UI fixture call sites; no APK sharing path remains.
+@Suppress("UNUSED_PARAMETER")
 @Composable fun SudokuApp(
     state: GameUiState, actions: GameActions, share: (() -> Unit)?,
     settingsLocked: Boolean = false, settingsExtra: @Composable () -> Unit = {}
@@ -87,7 +89,7 @@ data class GameActions(
                     Page.PLAY -> PlayScreen(state, routedActions, { if (state.role == SOLO) actions.home() else confirmation = "leave" }, { confirmation = "new" }, { confirmation = "partner" }, { helpOpen = true })
                     Page.PROFILE -> JournalScreen(state, actions, journalTab, profileSection,
                         openSection = { profileSection = it }, collection = { journal(JournalTab.COLLECTION) },
-                        help = { helpOpen = true }, share = share, settingsLocked = settingsLocked, settingsExtra = settingsExtra)
+                        help = { helpOpen = true }, settingsLocked = settingsLocked, settingsExtra = settingsExtra)
                 }
             }
             if ((state.page == Page.HOME && !dailyMenuOpen) || state.page == Page.PROFILE)

@@ -228,6 +228,8 @@ jobs:
           allowed = expected | {'com.playereden.gridmates.sudoku.beta.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
           assert expected <= permissions, f'Missing expected permissions: {expected - permissions}'
           assert permissions <= allowed, f'Review unexpected permissions: {permissions - allowed}'
+          manifest = (root / 'manifest.txt').read_text()
+          assert 'androidx.core.content.FileProvider' not in manifest, 'Retired installer FileProvider still packaged'
           print('Release dependency and permission screening passed; manual manifest and traffic review still required.')
           PY
       - name: Retain unsigned release audit evidence

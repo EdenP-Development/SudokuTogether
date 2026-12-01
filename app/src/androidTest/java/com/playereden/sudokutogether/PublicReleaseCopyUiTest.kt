@@ -23,7 +23,7 @@ class PublicReleaseCopyUiTest {
     @Test fun aboutUsesCurrentVersionAndExplainsSafeProgressAndTrustedWifi() {
         compose.setContent {
             SudokuTogetherTheme {
-                AboutGame(onDismiss = {}, share = null)
+                AboutGame(onDismiss = {})
             }
         }
         compose.onNodeWithTag("about_gridmates").assertExists()
@@ -36,11 +36,14 @@ class PublicReleaseCopyUiTest {
         // this test's fixed input, so no fake navigation is asserted.
     }
 
-    @Test fun permittedSharingExplainsThatSavedProgressIsNeverInAnApk() {
-        compose.setContent { SudokuTogetherTheme { AboutGame({}, share = {}) } }
-        compose.onNodeWithText("Share game installer").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Shares the installed game APK, not your saved puzzles or progress.",
-            substring = true).performScrollTo().assertIsDisplayed()
+    @Test fun installerSharingIsRetiredAndOfficialDownloadGuidanceRemains() {
+        compose.setContent { SudokuTogetherTheme { AboutGame {} } }
+        compose.onNodeWithText("Getting the game").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Use the official GridMates download page", substring = true)
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Share game installer").assertDoesNotExist()
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        org.junit.Assert.assertNull(context.packageManager.resolveContentProvider(context.packageName + ".files", 0))
     }
 
     @Test fun restorePreviewShowsRealEarnedItemCountForLegacyBackups() {

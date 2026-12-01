@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
-@Composable internal fun AboutGame(onDismiss: () -> Unit, share: (() -> Unit)?) {
+@Composable internal fun AboutGame(onDismiss: () -> Unit) {
     AlertDialog(
         modifier = Modifier.testTag("about_gridmates"),
         onDismissRequest = onDismiss,
@@ -31,16 +31,8 @@ import androidx.compose.ui.unit.dp
                 Text("A progress backup does not include active nearby multiplayer rooms. There is no account-based cloud recovery.")
                 Text("Nearby privacy", style = MaterialTheme.typography.titleSmall)
                 Text("Nearby game information and chat travel over your local Wi-Fi without encryption. Play together on a network you trust.")
-                if (share != null) {
-                    HorizontalDivider()
-                    OutlinedButton(share, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        GameIcon(GameSymbol.SHARE, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Share game installer")
-                    }
-                    Text("Shares the installed game APK, not your saved puzzles or progress. Each player's data stays on their own device.",
-                        style = MaterialTheme.typography.bodySmall)
-                }
+                Text("Getting the game", style = MaterialTheme.typography.titleSmall)
+                Text("Use the official GridMates download page for new installations and updates. Your progress backup is separate from the game installer.")
             }
         },
         confirmButton = { TextButton(onDismiss) { Text("Done") } }
