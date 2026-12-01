@@ -46,18 +46,23 @@ import com.playereden.sudokutogether.core.SoloProgress
     val homeScroll = rememberScrollState()
     BackHandler(enabled = nearbyMode != null) { nearbyMode = null }
     LaunchedEffect(nearbyMode) { homeScroll.scrollTo(0) }
-    Column(Modifier.fillMaxSize().verticalScroll(homeScroll)
-        .padding(horizontal = 14.dp, vertical = 8.dp),
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // Use the actual dashboard viewport (after navigation/insets), not screen dimensions.
+    // Scroll remains available whenever content genuinely exceeds the viewport.
+    val compact = nearbyMode == null && LocalDensity.current.fontScale <= 1.3f && maxHeight < 700.dp
+    val bannerHeight = if (compact) (maxHeight - 520.dp).coerceIn(112.dp, 153.dp) else 153.dp
+    Column(Modifier.fillMaxSize().testTag("home_dashboard_scroll").verticalScroll(homeScroll)
+        .padding(horizontal = 14.dp, vertical = if (compact) 6.dp else 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)) {
             HomeHeader(state, help, profile)
             (state.message ?: state.saveIssue)?.let {
                 Notice(it, success = state.saveIssue == null && !state.localSaveBlocked &&
                     state.message != null && state.message == state.backupSuccessMessage)
             }
             if (nearbyMode == null) {
-                BookSoloStage(state, actions, savedSolo, active?.completed == true, freshSolo)
+                BookSoloStage(state, actions, savedSolo, active?.completed == true, freshSolo, bannerHeight, compact)
                 DailyGameRibbon(state, openDailyMenu, hasToday, dayDone)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     NearbyModeTile("Co-op", "Solve together", GameSymbol.PEOPLE,
@@ -79,15 +84,16 @@ import com.playereden.sudokutogether.core.SoloProgress
                 }
                 NearbyActions(nearbyMode!!, state, actions, fresh, freshRace)
             }
-            Spacer(Modifier.height(6.dp))
+            if (nearbyMode != null) Spacer(Modifier.height(6.dp))
         }
+    }
     }
 }
 
 @Composable private fun BookSoloStage(
     state: GameUiState, actions: GameActions,
     savedSolo: SoloProgress?, lastCompleted: Boolean,
-    freshSolo: () -> Unit
+    freshSolo: () -> Unit, bannerHeight: Dp, compact: Boolean
 ) {
     val largeText = LocalDensity.current.fontScale > 1.3f
     // One continuous illustrated game stage, instead of a dark panel
@@ -98,9 +104,10 @@ import com.playereden.sudokutogether.core.SoloProgress
         shadowElevation = 2.dp) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
             HomeChapterArt(state.appearance,
-                Modifier.fillMaxWidth().height(if (largeText) 112.dp else 153.dp))
-            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Modifier.fillMaxWidth().height(if (largeText) 112.dp else bannerHeight),
+                compact = compact && bannerHeight < 140.dp)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (compact) 9.dp else 12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)) {
                 Text(if (savedSolo == null) "Play Sudoku" else "Your puzzle awaits",
                     fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.fillMaxWidth(),

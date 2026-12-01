@@ -5,6 +5,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import com.playereden.sudokutogether.core.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
@@ -17,6 +21,45 @@ import org.junit.Test
 /** Home gamefront regression: actual actions stay accessible behind original artwork. */
 class HomeLivingBookUiTest {
     @get:Rule val compose = createComposeRule()
+
+    private fun savedDashboard(): GameUiState {
+        val clues = List(81) { if (it % 3 == 0) (it % 9) + 1 else 0 }
+        val puzzle = Puzzle("home-layout-fixture", clues, "HARD")
+        val saved = SoloProgress("home-layout", puzzle, clues.map { Cell(it) }, 1L, elapsedMs = 1004000L)
+        return GameUiState(profile = LocalPlayerData(activeSolo = saved), resumeSolo = true)
+    }
+
+    @Test fun savedDashboardFitsOrdinaryPortraitViewportWithoutScroll() {
+        compose.setContent { SudokuTogetherTheme {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) {
+                Box(Modifier.size(360.dp, 620.dp)) {
+                    HomeScreen(savedDashboard(), polishActions(), {}, {}, {}, {}, {}, {})
+                }
+            }
+        } }
+        compose.onNodeWithText("Continue").assertIsDisplayed()
+        compose.onNodeWithText("New puzzle").assertIsDisplayed()
+        compose.onNodeWithTag("daily_challenge").assertIsDisplayed()
+        compose.onNodeWithTag("home_mode_together").assertIsDisplayed()
+        compose.onNodeWithTag("home_mode_versus").assertIsDisplayed()
+        val range = compose.onNodeWithTag("home_dashboard_scroll").fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+        assertEquals("Ordinary portrait dashboard should not scroll", 0f, range.maxValue(), 0f)
+    }
+
+    @Test fun constrainedDashboardRetainsScrollFallback() {
+        compose.setContent { SudokuTogetherTheme {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                Box(Modifier.size(320.dp, 400.dp)) {
+                    HomeScreen(savedDashboard(), polishActions(), {}, {}, {}, {}, {}, {})
+                }
+            }
+        } }
+        val range = compose.onNodeWithTag("home_dashboard_scroll").fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue("Constrained dashboard must remain scrollable", range.maxValue() > 0f)
+        compose.onNodeWithTag("home_mode_versus").performScrollTo().assertIsDisplayed()
+    }
 
     @Test fun compactWordmarkKeepsHeaderActionsAtLargeText() {
         compose.setContent { SudokuTogetherTheme {

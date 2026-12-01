@@ -27,7 +27,7 @@ import com.playereden.sudokutogether.core.Appearance
  * No fixed Sudoku board, fictional progress, text baked in the image or
  * interactive targets rendered as decorative artwork.
  */
-@Composable internal fun HomeChapterArt(appearance: Appearance, modifier: Modifier = Modifier) {
+@Composable internal fun HomeChapterArt(appearance: Appearance, modifier: Modifier = Modifier, compact: Boolean = false) {
     val largeText = LocalDensity.current.fontScale > 1.3f
     val portraitId = appearance.portrait
     val portraitDrawable = refinedAnimalDrawable(portraitId, portraitRefinementEnabled())
@@ -71,17 +71,17 @@ import com.playereden.sudokutogether.core.Appearance
                         fontSize = 14.sp, lineHeight = 19.sp, maxLines = 3)
                 }
             }
-            Box(Modifier.width(if (largeText) 110.dp else 155.dp).fillMaxHeight(),
+            Box(Modifier.width(if (largeText || compact) 110.dp else 155.dp).fillMaxHeight(),
                 contentAlignment = Alignment.BottomEnd) {
                 if (portraitDrawable == null) {
                     Image(painterResource(R.drawable.woodland_owl), contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.align(Alignment.BottomStart)
-                            .size(if (largeText) 56.dp else 80.dp)
+                            .size(if (largeText || compact) 56.dp else 80.dp)
                             .testTag("home_chapter_owl"))
                 }
                 Box(Modifier.align(Alignment.BottomEnd)
-                    .size(if (largeText) 91.dp else 117.dp)
+                    .size(if (largeText || compact) 91.dp else 117.dp)
                     .testTag("home_portrait_" + portraitId.ifBlank { "default_fox" }),
                     contentAlignment = Alignment.Center) {
                     Image(
