@@ -14,7 +14,7 @@ expected=$(awk 'NR==1 {print $1}' "$receipt")
 [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
 [[ "$(sha256sum "$unsigned" | awk '{print $1}')" == "$expected" ]]
 badging=$("$tools/aapt" dump badging "$unsigned")
-grep -Fq "package: name='com.playereden.gridmates.sudoku.beta' versionCode='33' versionName='1.0.0-beta.4'" <<< "$badging"
+grep -Fq "package: name='com.playereden.gridmates.sudoku.beta' versionCode='34' versionName='1.0.0-beta.4'" <<< "$badging"
 ! grep -q '^application-debuggable' <<< "$badging"
 if "$tools/apksigner" verify "$unsigned" >/dev/null 2>&1; then
   echo 'BLOCKED: input already signed'; exit 1

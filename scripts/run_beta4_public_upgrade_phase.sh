@@ -16,17 +16,19 @@ export ANDROID_SERIAL="$serial"
 installed_code() {
   adb shell dumpsys package "$pkg" | tr -d '\r' | awk '/versionCode=/{if (!found++) {sub(/.*versionCode=/,""); print $1}}'
 }
+old_code=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$old" | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p")
+[[ "$old_code" == 32 || "$old_code" == 33 ]]
 if [[ "$phase" == seed ]]; then
   [[ -z "$(adb shell pm list packages "$pkg" | tr -d '\r')" ]]
   adb install "$old"
-  [[ "$(installed_code)" == 32 ]]
+  [[ "$(installed_code)" == "$old_code" ]]
   adb shell am start -n "$pkg/com.playereden.sudokutogether.MainActivity"
-  echo 'Beta 3 installed. Seed progress via normal UI and retain pre-upgrade evidence.'
+  echo "Build $old_code installed. Seed progress via normal UI and retain pre-upgrade evidence."
 else
-  [[ "$(installed_code)" == 32 ]]
+  [[ "$(installed_code)" == "$old_code" ]]
   adb shell am force-stop "$pkg"
   adb install -r "$new"
-  [[ "$(installed_code)" == 33 ]]
+  [[ "$(installed_code)" == 34 ]]
   adb shell am start -n "$pkg/com.playereden.sudokutogether.MainActivity"
-  echo 'Beta 4 installed over Beta 3. Compare seeded progress, resume and restart before acceptance.'
+  echo "Build 34 installed over $old_code. Compare seeded progress, resume and restart before acceptance."
 fi

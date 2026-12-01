@@ -10,6 +10,8 @@ import xml.etree.ElementTree as ET
 root = pathlib.Path(sys.argv[1])
 root.mkdir(parents=True, exist_ok=True)
 old, new = sys.argv[2:4]
+baseline = pathlib.Path(old).stem
+assert baseline in ("beta3", "beta4-build33"), baseline
 pkg = "com.playereden.gridmates.sudoku.beta"
 
 def adb(*args):
@@ -91,28 +93,28 @@ def phase(name):
     time.sleep(5)
 
 phase("seed")
-tap(wait("beta3-home", named("New puzzle"))[0])
-before = board("beta3-board-initial")
-target = wait("beta3-empty", lambda n: bool(cell(n) and cell(n)[3] == "empty"))[0]
+tap(wait(f"{baseline}-home", named("New puzzle"))[0])
+before = board(f"{baseline}-board-initial")
+target = wait(f"{baseline}-empty", lambda n: bool(cell(n) and cell(n)[3] == "empty"))[0]
 m = cell(target)
 key = (m[1], m[2])
 tap(target)
-tap(wait("beta3-keypad", lambda n: n.get("content-desc", "").startswith("Number 1,") and n.get("enabled") == "true")[0])
-wait("beta3-entered", lambda n: bool(cell(n) and (cell(n)[1], cell(n)[2]) == key and cell(n)[3].startswith("value 1")))
-seeded = board("beta3-board-seeded")
+tap(wait(f"{baseline}-keypad", lambda n: n.get("content-desc", "").startswith("Number 1,") and n.get("enabled") == "true")[0])
+wait(f"{baseline}-entered", lambda n: bool(cell(n) and (cell(n)[1], cell(n)[2]) == key and cell(n)[3].startswith("value 1")))
+seeded = board(f"{baseline}-board-seeded")
 assert before != seeded
-tap(wait("beta3-home-control", named("Home"))[0])
-wait("beta3-continue", named("Continue"))
+tap(wait(f"{baseline}-home-control", named("Home"))[0])
+wait(f"{baseline}-continue", named("Continue"))
 phase("upgrade")
-wait("beta4-continue", named("Continue"))
-resume("beta4-resume")
-assert board("beta4-board-resumed") == seeded, "Board differs after upgrade"
-tap(wait("beta4-home-control", named("Home"))[0])
-wait("beta4-home-saved", named("Continue"))
+wait("build34-continue", named("Continue"))
+resume("build34-resume")
+assert board("build34-board-resumed") == seeded, "Board differs after upgrade"
+tap(wait("build34-home-control", named("Home"))[0])
+wait("build34-home-saved", named("Continue"))
 adb("shell", "am", "force-stop", pkg)
 adb("shell", "am", "start", "-n", pkg + "/com.playereden.sudokutogether.MainActivity")
-wait("beta4-restart-continue", named("Continue"))
-resume("beta4-restart-resume")
-assert board("beta4-board-restarted") == seeded, "Board differs after restart"
+wait("build34-restart-continue", named("Continue"))
+resume("build34-restart-resume")
+assert board("build34-board-restarted") == seeded, "Board differs after restart"
 (root / "public-ui-result.txt").write_text("PASS: all 81 accessible cell descriptions preserved after upgrade and restart; one entered value seeded. Other progress categories not covered.\n")
 print("PASS: public signed Solo board continuity and restart")
