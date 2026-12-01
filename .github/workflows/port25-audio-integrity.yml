@@ -1,0 +1,31 @@
+name: PORT-25 audio archive integrity
+on:
+  push:
+    branches: [maintenance/port25-audio-recovery]
+    paths: ['.github/workflows/port25-audio-integrity.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify original archive and six tracks
+        run: |
+          set -euo pipefail
+          python scripts/prepare_beta3_soundtrack.py
+          python - <<'PY'
+          import hashlib, pathlib, zipfile, io
+          parts = sorted(pathlib.Path('design/audio/transfer').glob('part-*.bin'))
+          data = b''.join(p.read_bytes() for p in parts)
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              if z.testzip() is not None:
+                  raise SystemExit('ZIP CRC failure')
+          print('parts:', len(parts))
+          print('bytes:', len(data))
+          print('SHA256:', hashlib.sha256(data).hexdigest())
+          print('ZIP CRC: PASS')
+          PY
