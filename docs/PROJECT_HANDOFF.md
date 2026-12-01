@@ -1,3 +1,6 @@
+## B4-RC-04A — Signed rehearsal trigger correction (2026-12-01)
+Run 46586709103 at 804ac69 failed at workflow initialization with zero jobs. Likely YAML plain scalar colon in commit-message condition; replaced exact trigger with colon-free message. No signing or install occurred in failed run. Retrying private rehearsal only, no APK distribution. Prior green runtime evidence unchanged. Visual inspection and physical testing remain pending. No runtime changes.
+
 ## B4-RC-04 — Execute private signed upgrade rehearsal (2026-11-30)
 Production candidate run 46574555789 at 1657d74 passed unsigned build and audit, with signing/rehearsal skipped as designed on ordinary push. GitHub connector lacks manual dispatch action; explicit exact commit-message opt-in on protected branch-scoped workflow enables this one private rehearsal push, without any APK upload step. Historical Beta3 archive and APK hash pinned; same certificate and 81-cell UI install-over/restart verification required. Final native visual archive 15451925070 from 46572006032 retained, visual inspection pending. Owner release audit and physical playtest gates unchanged. No runtime changes or public release authorized. Rehearsal result not yet known.
 
