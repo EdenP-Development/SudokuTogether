@@ -168,7 +168,7 @@ import com.playereden.sudokutogether.core.SoloProgress
                         fontSize = 15.sp, lineHeight = 19.sp)
                     Text(when { complete -> "Completed"; hasToday -> "In progress"; else -> "Ready" },
                         color = Muted, fontSize = 10.sp, lineHeight = 13.sp)
-                    Text("${state.todayDate} · Easy", color = Muted,
+                    Text("${dailyDisplayDate(state.todayDate, compact = true)} · Easy", color = Muted,
                         fontSize = 9.sp, lineHeight = 12.sp)
                 }
                 GameIcon(if (complete) GameSymbol.CHECK else GameSymbol.RIGHT,

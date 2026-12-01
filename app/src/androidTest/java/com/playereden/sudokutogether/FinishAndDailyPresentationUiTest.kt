@@ -92,6 +92,8 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithTag("daily_seven_day_summary", useUnmergedTree = true)
             .assertTextEquals("1 / 7")
         compose.onNodeWithTag("daily_recorded_total").assertTextEquals("2 recorded Daily dates completed")
+        compose.onNodeWithTag("daily_display_date").assertTextEquals("November 17, 2026 · Easy")
+        compose.onNodeWithTag("daily_menu_back").assertHasClickAction()
         compose.onNodeWithTag("daily_seven_day_history", useUnmergedTree = true).assertExists()
     }
 

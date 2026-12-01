@@ -9,12 +9,24 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.ui.unit.*
 import com.playereden.sudokutogether.core.*
+
+/** Display only; never use this value as a puzzle or persistence key. */
+internal fun dailyDisplayDate(date: String, compact: Boolean = false): String =
+    try {
+        LocalDate.parse(date).format(DateTimeFormatter.ofPattern(
+            if (compact) "MMM d, uuuu" else "MMMM d, uuuu", Locale.ENGLISH))
+    } catch (_: java.time.DateTimeException) { date }
 
 /** Daily presentation only: opening this menu never creates or modifies a puzzle. */
 @Composable internal fun DailyMenuScreen(state: GameUiState, actions: GameActions, back: () -> Unit) {
@@ -33,12 +45,19 @@ import com.playereden.sudokutogether.core.*
     Column(Modifier.fillMaxSize().testTag("daily_menu").verticalScroll(rememberScrollState())
         .padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextButton(onClick = back, modifier = Modifier.heightIn(min = 48.dp).testTag("daily_menu_back")) { Text("Back home") }
-            Text("Daily puzzle", color = Forest, fontWeight = FontWeight.Bold, fontSize = 24.sp)
+            TextButton(onClick = back, modifier = Modifier.heightIn(min = 48.dp).testTag("daily_menu_back"),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) {
+                GameIcon(GameSymbol.RIGHT, color = Forest, modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = 180f })
+                Spacer(Modifier.width(6.dp))
+                Text("Home", color = Forest)
+            }
+            Text("Daily puzzle", color = Forest, fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp)
             (state.message ?: state.saveIssue)?.let { Notice(it) }
             Surface(color = Paper, shape = RoundedCornerShape(19.dp), border = BorderStroke(1.dp, Rule)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(state.todayDate + " · Easy", color = Muted)
+                    Text(dailyDisplayDate(state.todayDate) + " · Easy", color = Muted,
+                        modifier = Modifier.testTag("daily_display_date"))
                     Text(when { done -> "Completed"; saved != null -> "In progress"; else -> "Ready" }, color = Forest)
                     if (done && saved == null) {
                         Text("Today's result is recorded. The review board is no longer saved.", color = Muted)
@@ -96,7 +115,8 @@ import com.playereden.sudokutogether.core.*
                     Text("$total recorded Daily ${if (total == 1) "date" else "dates"} completed",
                         modifier = Modifier.testTag("daily_recorded_total"), color = Forest)
                     goal?.let { (item, progress) ->
-                        Text("Next collection goal: ${item.name}", color = Forest)
+                        Text("Next collection goal", color = Muted, fontSize = 12.sp)
+                        Text(item.name, color = Forest, fontWeight = FontWeight.SemiBold)
                         Text("${progress.alternateCurrent} / ${progress.alternateTarget} different Daily puzzles",
                             modifier = Modifier.testTag("daily_next_goal"), color = Muted)
                         LinearProgressIndicator(progress = { (progress.alternateCurrent.toFloat() / progress.alternateTarget).coerceIn(0f, 1f) },

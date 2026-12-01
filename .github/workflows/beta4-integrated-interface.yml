@@ -2,7 +2,13 @@ name: Beta 4 integrated interface QA
 on:
   push:
     branches: [feat/beta4-calibration]
-    paths: ['.github/workflows/beta4-integrated-interface.yml']
+    paths:
+      - '.github/workflows/beta4-integrated-interface.yml'
+      - 'app/src/main/java/com/playereden/sudokutogether/HomeScreen.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/HomeChapterArt.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/DailyMenuScreen.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/HomeLivingBookUiTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/FinishAndDailyPresentationUiTest.kt'
   workflow_dispatch:
 permissions:
   contents: read
