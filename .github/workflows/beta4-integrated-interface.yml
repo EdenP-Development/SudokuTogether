@@ -12,6 +12,12 @@ on:
       - 'app/src/main/java/com/playereden/sudokutogether/PrivateMusicPilot.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/SudokuScreen.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/PublicReleaseCopyUiTest.kt'
+      - 'core/src/test/kotlin/com/playereden/sudokutogether/core/Beta4GameplayAuditTest.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/LocalPlayerStore.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/ProgressBackup*.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/StrictBackupJson.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/LocalPlayerStoreTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/ProgressBackup*Test.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/HomeLivingBookUiTest.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/FinishAndDailyPresentationUiTest.kt'
   workflow_dispatch:
@@ -49,7 +55,7 @@ jobs:
           script: |
             chmod +x gradlew
             ./gradlew :core:test :app:testDebugUnitTest --no-daemon --max-workers=2 --console=plain
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta3VisualCaptureTest,com.playereden.sudokutogether.CollectionPolishUiTest,com.playereden.sudokutogether.HomeLivingBookUiTest,com.playereden.sudokutogether.FinishAndDailyPresentationUiTest,com.playereden.sudokutogether.PublicReleaseCopyUiTest,com.playereden.sudokutogether.PlaySmokeTest#dailyChallengeDoesNotReplaceNormalSoloProgress --no-daemon --max-workers=2 --console=plain || { echo failed > /tmp/gridmates-beta4-test-failed; }
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta3VisualCaptureTest,com.playereden.sudokutogether.CollectionPolishUiTest,com.playereden.sudokutogether.HomeLivingBookUiTest,com.playereden.sudokutogether.FinishAndDailyPresentationUiTest,com.playereden.sudokutogether.PublicReleaseCopyUiTest,com.playereden.sudokutogether.LocalPlayerStoreTest,com.playereden.sudokutogether.ProgressBackupTest,com.playereden.sudokutogether.ProgressBackupSettingsUiTest,com.playereden.sudokutogether.PlaySmokeTest#dailyChallengeDoesNotReplaceNormalSoloProgress --no-daemon --max-workers=2 --console=plain || { echo failed > /tmp/gridmates-beta4-test-failed; }
             mkdir -p integrated-visual
             adb pull /sdcard/Pictures/GridMates-Beta3-Visual/. integrated-visual/ || true
             adb shell wm size > integrated-visual/device.txt
