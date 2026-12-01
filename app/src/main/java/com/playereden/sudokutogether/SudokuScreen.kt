@@ -128,7 +128,7 @@ data class GameActions(
     }
 }
 
-@Composable private fun SudokuHelpDialog(close: () -> Unit, openPractice: (() -> Unit)?) {
+@Composable internal fun SudokuHelpDialog(close: () -> Unit, openPractice: (() -> Unit)?) {
     var more by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { if (more) more = false else close() },
@@ -136,8 +136,13 @@ data class GameActions(
             Text(if (more) "Rules and controls" else "How to play Sudoku", color = Forest, fontFamily = FontFamily.Serif)
         },
         text = {
-            val scroll = key(more) { rememberScrollState() }
-            Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            key(more) {
+            val scroll = rememberScrollState()
+            LaunchedEffect(more) { scroll.scrollTo(0) }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (more && (scroll.canScrollForward || scroll.canScrollBackward))
+                Text("Scroll to read all rules", color = Muted, style = MaterialTheme.typography.bodySmall)
+            Column(Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("help_scroll"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (more) {
                     SectionTitle("Board controls")
                     Text("The counter under each number shows how many are still missing. Erase clears a square. Undo reverses your last safe move.", color = Ink)
@@ -157,6 +162,8 @@ data class GameActions(
                         Text("More rules and controls")
                     }
                 }
+            }
+            }
             }
         },
         confirmButton = {

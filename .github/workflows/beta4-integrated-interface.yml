@@ -7,6 +7,11 @@ on:
       - 'app/src/main/java/com/playereden/sudokutogether/HomeScreen.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/HomeChapterArt.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/DailyMenuScreen.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/AboutGame.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/ProgressBackupSettings.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/PrivateMusicPilot.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/SudokuScreen.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/PublicReleaseCopyUiTest.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/HomeLivingBookUiTest.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/FinishAndDailyPresentationUiTest.kt'
   workflow_dispatch:

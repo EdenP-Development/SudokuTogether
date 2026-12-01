@@ -46,6 +46,29 @@ class PublicReleaseCopyUiTest {
         org.junit.Assert.assertNull(context.packageManager.resolveContentProvider(context.packageName + ".files", 0))
     }
 
+    @Test fun expandedRulesStartAtTopAndRemainScrollable() {
+        compose.setContent { SudokuTogetherTheme { SudokuHelpDialog({}, null) } }
+        compose.onNodeWithText("More rules and controls").performClick()
+        compose.onNodeWithText("Board controls").assertIsDisplayed()
+        compose.onNodeWithText("Nearby play").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Back to basics").performClick()
+        compose.onNodeWithText("More rules and controls").performClick()
+        compose.onNodeWithText("Board controls").assertIsDisplayed()
+    }
+
+    @Test fun soundtrackSelectionIsExposedAndClickable() {
+        var clicked = false
+        compose.setContent { SudokuTogetherTheme {
+            androidx.compose.foundation.layout.Column {
+                SoundtrackChoice("Current track", true, true) {}
+                SoundtrackChoice("Other track", false, true) { clicked = true }
+            }
+        } }
+        compose.onNodeWithText("Current track").assertIsSelected()
+        compose.onNodeWithText("Other track").assertIsNotSelected().performClick()
+        compose.runOnIdle { assertTrue(clicked) }
+    }
+
     @Test fun restorePreviewShowsRealEarnedItemCountForLegacyBackups() {
         val matches = (1..5).map {
             GameRecord("finish-$it", SOLO, "SOLVED", "puzzle-$it", 90_000L, 35, it.toLong(), "EASY")

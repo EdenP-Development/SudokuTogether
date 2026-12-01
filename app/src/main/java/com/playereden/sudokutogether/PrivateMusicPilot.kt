@@ -10,6 +10,10 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -160,9 +164,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
                     Text(if (expanded) "Hide soundtrack" else "View soundtrack (${order.size})")
                 }
                 if (expanded) order.forEachIndexed { position, track ->
-                    OutlinedButton(onClick = { interrupted = false; setMusicEnabled(true); playAt(position) }, enabled = enabled,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text("${if (position == index) "• " else ""}${titles[track] ?: "Track"}")
+                    SoundtrackChoice(titles[track] ?: "Track", position == index, enabled) {
+                        interrupted = false; setMusicEnabled(true); playAt(position)
                     }
                 }
             }
@@ -174,6 +177,22 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
                 Text(if (order.isEmpty()) "Choose soundtrack" else "Change test files")
             }
         }
+    }
+}
+
+/** Selection indicates the current track, not necessarily active playback. */
+@Composable internal fun SoundtrackChoice(title: String, current: Boolean, enabled: Boolean, choose: () -> Unit) {
+    OutlinedButton(onClick = choose, enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .testTag("soundtrack_choice").semantics { selected = current },
+        border = BorderStroke(if (current) 1.5.dp else 1.dp, if (current) Forest else Rule),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (current) GreenTint else Paper,
+            contentColor = Forest)) {
+        if (current) {
+            GameIcon(GameSymbol.CHECK, Forest, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(title)
     }
 }
 
