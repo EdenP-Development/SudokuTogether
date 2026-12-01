@@ -12,6 +12,7 @@ on:
       - 'app/src/main/java/com/playereden/sudokutogether/PrivateMusicPilot.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/SudokuScreen.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/PublicReleaseCopyUiTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/PlaySmokeTest.kt'
       - 'core/src/test/kotlin/com/playereden/sudokutogether/core/Beta4GameplayAuditTest.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/LocalPlayerStore.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/ProgressBackup*.kt'
