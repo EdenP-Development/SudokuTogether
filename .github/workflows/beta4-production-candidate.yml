@@ -238,7 +238,7 @@ jobs:
           print('Release dependency and permission screening passed; manual manifest and traffic review still required.')
           PY
       - name: Recover exact signed Beta 3 owner APK
-        if: github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal
+        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-RC-04: execute private signed upgrade rehearsal')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -260,7 +260,7 @@ jobs:
           (root / 'beta3.apk').write_bytes(data)
           PY
       - name: Sign privately and verify exact production pair
-        if: github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal
+        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-RC-04: execute private signed upgrade rehearsal')
         env:
           KEYSTORE_BASE64: ${{ secrets.GRIDMATES_SUDOKU_BETA_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.GRIDMATES_SUDOKU_BETA_KEYSTORE_PASSWORD }}
@@ -270,13 +270,13 @@ jobs:
           bash scripts/sign_beta4_rehearsal.sh app/build/outputs/apk/release/app-release-unsigned.apk release-audit/unsigned-apk.sha256 "$root/beta4.apk" | tee release-audit/signing-rehearsal.txt
           bash scripts/verify_beta4_public_upgrade_pair.sh "$root/beta3.apk" "$root/beta4.apk" | tee release-audit/public-pair.txt
       - name: Enable KVM for signed rehearsal
-        if: github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal
+        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-RC-04: execute private signed upgrade rehearsal')
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Actual signed install-over and Solo UI continuity
-        if: github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal
+        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal) || (github.event_name == 'push' && github.event.head_commit.message == 'B4-RC-04: execute private signed upgrade rehearsal')
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
