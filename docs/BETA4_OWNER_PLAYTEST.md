@@ -1,3 +1,6 @@
+## B4-RC-05B — Owner candidate available (2026-12-01)
+Run 46589578470 job 142443810485 SUCCESS at 92d417832ca645e67daa2fe5f65ef9ae2e3d05fe. Original signer, exact historical Beta3 recovery, production version33 / 1.0.0-beta.4, actual signed install-over, all 81 Solo cell descriptions and restart passed. Exact retained candidate SHA256 per CI: bcdb3f5c909f3cc8a41843e60dc9ed72423df2c9c6b7137f7d60f370ef2d7f5d. Owner artifact 15458683539, 55393433 bytes, ZIP digest f29bdf7b3c1d0223080b07050b4ae4ceef4c4d31798b48526fb0c15a93c6d132, expires 2026-12-15T06:25:59Z. Audit artifact 15459550358. Download https://github.com/EdenP-Development/SudokuTogether/actions/runs/46589578470/artifacts/15458683539 . CI logs and artifact metadata verified; independent downloaded byte rehash not performed in this checkpoint. Back up progress and install over Beta3; do not uninstall or clear data. Owner physical acceptance pending. Mandatory B4-AUDIT overall product, Amazon and itch readiness review after playtest; no public release authorization. Archive exact candidate and evidence before expiration. No runtime changes.
+
 # Beta 4 — owner physical playtest
 Candidate: 1.0.0-beta.4 / code 33; exact artifact and SHA256 to be recorded after run 46589578470 succeeds. Not public release approval.
 
