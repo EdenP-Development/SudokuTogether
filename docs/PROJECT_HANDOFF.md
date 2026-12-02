@@ -1,3 +1,6 @@
+## B4-MP-02B — Versus active-race portrait header
+Active race now uses two 48dp tappable equipped portraits, centered VS, existing aggregate fill counts and progress bars. Full names and current race counts appear in dialogs; no new network fields or opponent cell information. Waiting seat disabled; existing phase, reconnect and completed results retained. Updated native tests for profile names, board geometry, large text and role reversal. Source committed; compile/native execution pending, including remaining test consumers of legacy labels. Next unify identity dialogs and inspect profile/save/protocol models.
+
 ## B4-MP-01B/02A — Co-op portrait-first implementation
 Replaced below-board duplicate identity strip and normal stacked status with existing partner portrait (48dp control) beside shared progress; tap opens session-keyed profile dialog with actual equipped portrait/name/presence, no new protocol or fake stats. Waiting placeholder disabled; attention wording remains visible; reconnect paths retained. Wide rail uses same component. Added native dialog/board-bounds test. Source-only, compile/native tests pending; check legacy assertions and narrow/large-text geometry before acceptance. Next compact Versus header and shared profile model.
 
