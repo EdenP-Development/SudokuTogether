@@ -153,6 +153,11 @@ import kotlinx.coroutines.delay
                     CopyControl(::copyCode, copied)
                 } else if (state.role == HOST) Text("Open nearby game", color = Forest)
                 if (state.address.isNotBlank()) SelectionContainer { Text("Join address\n${state.address}", color = Forest, fontSize = 13.sp) }
+                if (snapshot?.mode == COOP && snapshot.guestName != null) {
+                    val board = Cosmetics.sharedCoopBoard(snapshot.hostAppearance.board, snapshot.guestAppearance.board)
+                    val name = Cosmetics.boards.firstOrNull { it.id == board }?.name
+                    if (name != null) Text("Shared board · $name", color = Forest, fontSize = 13.sp)
+                }
                 Text("Keep both apps open while you play.", color = Muted, fontSize = 13.sp)
                 if (state.role == HOST) {
                     if (snapshot?.mode != VERSUS || !snapshot.completed) {
@@ -295,9 +300,6 @@ import kotlinx.coroutines.delay
     val boardTheme = if (coOp) {
         Cosmetics.sharedCoopBoard(snapshot.hostAppearance.board, snapshot.guestAppearance.board.takeIf { snapshot.guestName != null })
     } else state.appearance.board
-    val sharedBoardName = if (coOp && snapshot.guestName != null && boardTheme != "classic") {
-        Cosmetics.boards.firstOrNull { it.id == boardTheme }?.name
-    } else null
     val selectedEntry = snapshot.cells.getOrNull(state.selected)?.value ?: 0
     val conflictingEntries = remember(snapshot.cells) { Sudoku.conflicts(snapshot.cells.map { it.value }) }
     val selectedConflict = !snapshot.completed && !state.notes && selectedEntry != 0 &&
@@ -322,8 +324,7 @@ import kotlinx.coroutines.delay
                     if (roomStatus && !snapshot.completed) VersusPresence(state, snapshot) { actions.showJoin(true) }
                 } else {
                     if (roomStatus && state.role != SOLO) Text(coopPresence(state).label, color = Forest, fontSize = 11.sp, lineHeight = 16.sp,
-                        minLines = 2, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    if (sharedBoardName != null) Text("Shared board · $sharedBoardName", color = Forest, fontSize = 11.sp, lineHeight = 16.sp)
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     PuzzleMeta(state)
                 }
             }

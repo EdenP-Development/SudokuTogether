@@ -70,7 +70,10 @@ class MultiplayerPolishUiTest {
             })
         }
 
-        compose.onNodeWithText("Shared board · Midnight").assertIsDisplayed()
+        compose.onNodeWithText("Shared board · Midnight").assertDoesNotExist()
+        compose.onNodeWithText("Game details").performClick()
+        compose.onNodeWithText("Shared board · Midnight").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Done").performClick()
         checkBoard("midnight")
         checkFont(2, "4", "rounded")
         checkFont(3, "6", "pencil")
@@ -93,7 +96,9 @@ class MultiplayerPolishUiTest {
         checkInk(2, "forest")
         checkInk(3, "forest")
         compose.runOnIdle { state.value = base.copy(snapshot = shared.copy(mode = VERSUS), appearance = host) }
+        compose.onNodeWithText("Game details").performClick()
         compose.onNodeWithText("Shared board · Midnight").assertDoesNotExist()
+        compose.onNodeWithText("Done").performClick()
         checkBoard("linen")
     }
 

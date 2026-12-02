@@ -1,3 +1,6 @@
+## B4-MP-01A — Initial implementation
+See [consolidated sprint checklist](BETA4_MULTIPLAYER_SPRINT.md). Shared board appearance moved to Game details; forced two-line Co-op presence removed; regression updated. Native execution pending. Build34 baseline unchanged; no release.
+
 # Beta 4 — Fire tablet acceptance receipt (unexecuted)
 2026-12-01 | GO preparation, HOLD submission. One owner Fire tablet available per prior planning; exact model/OS unknown. Do not purchase hardware or alter live listing. Android source minSdk26, target36; Fire eligibility depends on actual API level, device filtering, ABI and delivered package. Source manifest has INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, allowBackup=false, no explicit installLocation; assess internal storage and Amazon recommendation for preferExternal, do not change without evidence. No Fire TV/Vega scope.
 

@@ -1,3 +1,6 @@
+## B4-MP-01A — Initial implementation
+See [consolidated sprint checklist](BETA4_MULTIPLAYER_SPRINT.md). Shared board appearance moved to Game details; forced two-line Co-op presence removed; regression updated. Native execution pending. Build34 baseline unchanged; no release.
+
 ## B4-MP-06B — Quick Chat presentation and incoming notification audio
 Owner approves simple ding when a new incoming message appears as floating overlay while Quick Chat is closed. Proposed cozy original synthesized two-note cue ~250–400ms, reuse existing SFX pipeline/settings, no audio dependency. Trigger once per genuinely new incoming preset/emote preview in Co-op and Versus, never for own sends, open chat, muted communication, disabled SFX, historical/replayed messages; coalesce bursts with cooldown, no focus or layout changes. Preserve existing audio lifecycle and test silent cases. Quick Chat design proposal: fixed-size bottom sheet, stable header/partner portrait and mute access, independently scrolling message history and preset picker, compact category tabs, existing illustrated emotes and preset-only communication, no new protocol fields for notification. Implementation pending; actual sound/timing and sheet dimensions require acceptance. 
 
