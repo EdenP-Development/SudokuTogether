@@ -449,17 +449,8 @@ import kotlinx.coroutines.delay
         }, color = Forest, fontSize = 11.sp, lineHeight = 14.sp,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite; contentDescription = presence.label })
     }
-    if (open && name != null) AlertDialog(onDismissRequest = { open = false },
-        title = { Text("Partner profile") },
-        text = {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AnimalPortrait(look, Modifier.size(80.dp).clearAndSetSemantics {})
-                Text(name, color = Forest, fontWeight = FontWeight.SemiBold)
-                Text(presence.label, color = Muted)
-            }
-        }, confirmButton = { TextButton({ open = false }) { Text("Done") } })
+    if (open && name != null) MultiplayerProfileDialog("Partner profile", name, look,
+        presence.label, close = { open = false })
 }
 
 @Composable private fun DockTool(label: String, symbol: GameSymbol, enabled: Boolean, chosen: Boolean = false,

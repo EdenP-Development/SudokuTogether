@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -138,17 +137,8 @@ import com.playereden.sudokutogether.core.Snapshot
             if (fill > 0f) Box(Modifier.fillMaxWidth(fill).fillMaxHeight().background(accent))
         }
     }
-    if (open && player != null) AlertDialog(onDismissRequest = { open = false },
-        title = { Text("Player profile") },
-        text = {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AnimalPortrait(player.appearance, Modifier.size(80.dp).clearAndSetSemantics {})
-                Text(player.name, color = Forest, fontWeight = FontWeight.SemiBold)
-                Text(label, color = Muted)
-                Text("${player.filled} of $target filled", color = Ink)
-            }
-        }, confirmButton = { TextButton({ open = false }) { Text("Done") } })
+    if (open && player != null) MultiplayerProfileDialog("Player profile", player.name, player.appearance,
+        label, "${player.filled} of $target filled", close = { open = false })
 }
 
 @Composable private fun VersusLanes(presence: VersusPresenceState) {
