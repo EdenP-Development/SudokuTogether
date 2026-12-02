@@ -258,7 +258,6 @@ import kotlinx.coroutines.delay
                 else PuzzleFinishCard(state, actions, new)
             }
             PlayGridViewport(state, actions, new, roomStatus, viewportHeight - 8.dp, feedback)
-            if (state.role != SOLO && snapshot.mode != VERSUS) PartnerStrip(state)
             if (snapshot.mode == COOP && snapshot.completed && snapshot.guestName != null) {
                 GamePanel(Modifier.widthIn(max = 460.dp).fillMaxWidth()) {
                     SectionTitle("A board solved together")
@@ -323,9 +322,16 @@ import kotlinx.coroutines.delay
                 if (state.role != SOLO && snapshot.mode == VERSUS) {
                     if (roomStatus && !snapshot.completed) VersusPresence(state, snapshot) { actions.showJoin(true) }
                 } else {
-                    if (roomStatus && state.role != SOLO) Text(coopPresence(state).label, color = Forest, fontSize = 11.sp, lineHeight = 16.sp,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    PuzzleMeta(state)
+                    if (roomStatus && state.role != SOLO) {
+                        val presence = coopPresence(state)
+                        if (presence.attention) Text(presence.label, color = Forest, fontSize = 11.sp,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CoopPartnerPortrait(state)
+                            Box(Modifier.weight(1f)) { PuzzleMeta(state) }
+                        }
+                    } else PuzzleMeta(state)
                 }
             }
         }.single().measure(textConstraints)
@@ -410,41 +416,50 @@ import kotlinx.coroutines.delay
     Surface(color = if (presence.attention) GoldTint else GreenTint, shape = RoundedCornerShape(13.dp)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp)
             .testTag("coop_room_status"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(presence.label, color = Forest, fontSize = 12.sp, lineHeight = 17.sp,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            CoopPartnerPortrait(state)
+            if (presence.attention) Text(presence.label, color = Forest, fontSize = 12.sp)
             if (presence.reconnect) TextButton(onClick = { actions.showJoin(true) }, enabled = !state.busy,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("coop_reconnect")) { Text("Reconnect") }
         }
     }
 }
 
-@Composable private fun PartnerStrip(state: GameUiState) {
+/** Uses the existing session identity only; extended profile exchange is a later checkpoint. */
+@Composable private fun CoopPartnerPortrait(state: GameUiState) {
     val snapshot = state.snapshot ?: return
-    val other = if (state.role == HOST) snapshot.guestAppearance else snapshot.hostAppearance
-    val partner = if (state.role == HOST) snapshot.guestName else snapshot.hostName
-    val identities = listOf(state.appearance to state.name, other to (partner ?: "Waiting for partner"))
-    val stacked = LocalDensity.current.fontScale > 1.3f
-    @Composable fun Identity(index: Int, modifier: Modifier) {
-        val (look, name) = identities[index]
-        Row(modifier.testTag("coop_player_identity_$index"),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            AnimalPortrait(look, Modifier.size(24.dp).clearAndSetSemantics {})
-            Text(name, modifier = Modifier.weight(1f), color = inkFor(look.ink, false),
-                style = MaterialTheme.typography.bodySmall, maxLines = if (stacked) Int.MAX_VALUE else 2,
-                overflow = TextOverflow.Ellipsis)
+    val look = if (state.role == HOST) snapshot.guestAppearance else snapshot.hostAppearance
+    val name = if (state.role == HOST) snapshot.guestName else snapshot.hostName
+    val presence = coopPresence(state)
+    var open by remember(snapshot.sessionId, snapshot.epoch, name, state.role) { mutableStateOf(false) }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton(onClick = { open = true }, enabled = name != null,
+            modifier = Modifier.size(48.dp).testTag("coop_partner_portrait").semantics {
+                contentDescription = if (name == null) "Waiting for partner" else "View partner profile: $name"
+            }) {
+            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                if (name != null) AnimalPortrait(look, Modifier.size(36.dp).clearAndSetSemantics {})
+                else GameIcon(GameSymbol.PERSON, Muted, Modifier.size(24.dp))
+            }
         }
+        Text(when {
+            presence.attention -> "Paused"
+            name == null -> "Waiting"
+            snapshot.completed -> "Solved"
+            else -> "Connected"
+        }, color = Forest, fontSize = 11.sp, lineHeight = 14.sp,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite; contentDescription = presence.label })
     }
-    if (stacked) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            identities.indices.forEach { Identity(it, Modifier.fillMaxWidth()) }
-        }
-    } else {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            identities.indices.forEach { Identity(it, Modifier.weight(1f)) }
-        }
-    }
+    if (open && name != null) AlertDialog(onDismissRequest = { open = false },
+        title = { Text("Partner profile") },
+        text = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AnimalPortrait(look, Modifier.size(80.dp).clearAndSetSemantics {})
+                Text(name, color = Forest, fontWeight = FontWeight.SemiBold)
+                Text(presence.label, color = Muted)
+            }
+        }, confirmButton = { TextButton({ open = false }) { Text("Done") } })
 }
 
 @Composable private fun DockTool(label: String, symbol: GameSymbol, enabled: Boolean, chosen: Boolean = false,

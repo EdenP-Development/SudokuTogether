@@ -102,6 +102,17 @@ class MultiplayerPolishUiTest {
         checkBoard("linen")
     }
 
+    @Test fun coopPartnerPortraitOpensIdentityWithoutResizingBoard() {
+        compose.setContent { SudokuTogetherTheme { PlayScreen(polishState(), polishActions(), {}, {}, {}, {}) } }
+        val board = compose.onNodeWithTag("board_frame")
+        val before = board.fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("coop_partner_portrait").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Partner profile").assertIsDisplayed()
+        compose.onNodeWithText("Taylor").assertIsDisplayed()
+        compose.onNodeWithText("Done").performClick()
+        assertEquals(before, board.fetchSemanticsNode().boundsInRoot)
+    }
+
     @Test fun everyBundledNumberFontFitsAllNineNotesOnTheCompactCoachSize() {
         val initial = polishState()
         val original = requireNotNull(initial.snapshot)
