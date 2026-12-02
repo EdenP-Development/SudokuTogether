@@ -20,6 +20,13 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     private val admissions = Semaphore(4)
     private var socket: ServerSocket? = null
     private var peer: Link? = null
+    private var profileSummary: MultiplayerProfileSummary? = null
+    /** Configure before starting a room; no sharing unless explicitly supplied. */
+    fun configureProfileSummary(summary: MultiplayerProfileSummary?) = synchronized(lock) {
+        check(socket == null && !closed)
+        require(summary == null || summary.isValid())
+        profileSummary = summary
+    }
     private var hostActive = true
     private var guestActive = false
     private var partnerCell = -1
@@ -96,6 +103,8 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     }
     private fun handle(incoming: Socket) {
         var admitted: Link? = null
+        var profileCapable = false
+        var receivedProfile = false
         try {
             incoming.soTimeout = 5000; incoming.tcpNoDelay = true
             val hello = Protocol.read(incoming.getInputStream())
@@ -117,7 +126,10 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
                 // A returning rival is ready for a rematch after sending foreground presence.
                 guestActive = snapshot.mode != VERSUS || !snapshot.completed
                 syncPresence()
-                Protocol.write(incoming.getOutputStream(), Message("welcome", snapshot = snapshot, status = status(), token = identity.token, lines = chatHistory.toList()))
+                profileCapable = hello.text == ProfileExchange.CAPABILITY
+                Protocol.write(incoming.getOutputStream(), Message("welcome", snapshot = snapshot, status = status(), token = identity.token, lines = chatHistory.toList(),
+                    text = if (profileCapable) ProfileExchange.CAPABILITY else ""))
+                if (profileCapable) link.send(ProfileExchange.message(profileSummary))
                 emit()
             }
             val link = admitted!!
@@ -141,6 +153,13 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
                         "style" -> {
                             session.setAppearance(GUEST, message.appearance)
                             publish()
+                        }
+                        "profile_summary" -> {
+                            if (!profileCapable || receivedProfile) throw IOException("Unexpected profile summary")
+                            val summary = ProfileExchange.decode(message)
+                            receivedProfile = true
+                            runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell,
+                                peerProfile = summary, profileReceived = true)) }
                         }
                         "pong" -> Unit
                         else -> throw IOException("Unsupported game message")

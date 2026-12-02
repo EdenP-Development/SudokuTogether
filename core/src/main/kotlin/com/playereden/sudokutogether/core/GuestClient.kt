@@ -11,15 +11,16 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
     @Volatile private var latestSnapshot: Snapshot? = null
     @Volatile private var latestStatus: RoomStatus? = null
     private fun emit(event: ClientEvent) { runCatching { listener(event) } }
-    fun connect(host: String, port: Int, code: String, name: String, resumeToken: String? = null, appearance: Appearance = Appearance(), expectedSessionId: String? = null) {
+    fun connect(host: String, port: Int, code: String, name: String, resumeToken: String? = null, appearance: Appearance = Appearance(), expectedSessionId: String? = null, profileSummary: MultiplayerProfileSummary? = null) {
         require(Cosmetics.valid(appearance))
+        require(profileSummary == null || profileSummary.isValid())
         if (NameCollection.parseCanonical(name) == null) throw IOException("Choose an approved player name.")
         if (host.isBlank() || port !in 1..65535) throw IOException("Enter a valid host address and port.")
         check(link == null) { "Already connected" }
         val socket = socketFactory()
         try {
             socket.connect(InetSocketAddress(host, port), 5000); socket.soTimeout = 8000; socket.tcpNoDelay = true
-            Protocol.write(socket.getOutputStream(), Message("hello", code = code, name = name, token = resumeToken, appearance = appearance))
+            Protocol.write(socket.getOutputStream(), Message("hello", code = code, name = name, token = resumeToken, appearance = appearance, text = ProfileExchange.CAPABILITY))
             val welcome = try { Protocol.read(socket.getInputStream()) }
                 catch (e: java.io.EOFException) {
                     throw IOException("Connection closed. Check that both phones use the same app version, then try again.", e)
@@ -34,9 +35,12 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
             socket.soTimeout = 10_000
             val current = Link(socket) { drop(it, "Connection paused. Reconnect to the host to continue.") }; link = current
             latestSnapshot = welcome.snapshot; latestStatus = welcome.status
+            val profileCapable = welcome.text == ProfileExchange.CAPABILITY
             emit(ClientEvent(welcome.snapshot, welcome.status, welcome.token, history = welcome.lines))
+            if (profileCapable) current.send(ProfileExchange.message(profileSummary))
             reader.execute {
                 var latest: Snapshot = welcome.snapshot
+                var receivedProfile = false
                 try {
                     while (!socket.isClosed) {
                         val message = Protocol.read(socket.getInputStream()); current.lastRead = System.nanoTime()
@@ -68,6 +72,12 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
                                 val marker = message.partnerPing ?: throw IOException("Missing partner marker")
                                 if (marker.matches(latest) && latestStatus?.let { it.hostActive && it.guestActive } == true)
                                     emit(ClientEvent(partnerPing = marker))
+                            }
+                            "profile_summary" -> {
+                                if (!profileCapable || receivedProfile) throw IOException("Unexpected profile summary")
+                                val summary = ProfileExchange.decode(message)
+                                receivedProfile = true
+                                emit(ClientEvent(peerProfile = summary, profileReceived = true))
                             }
                             "ping" -> current.send(Message("pong"))
                             "error" -> throw IOException(approvedRoomError(message.text))
