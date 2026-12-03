@@ -49,7 +49,7 @@ internal enum class ProfileSection(val title: String) {
                         ProfileSection.OVERVIEW -> ProfileOverview(state, actions, openSection, collection)
                         ProfileSection.STATISTICS -> StatisticsContent(state)
                         ProfileSection.HISTORY -> HistoryContent(state, actions)
-                        ProfileSection.ACHIEVEMENTS -> AchievementsContent(state.profile)
+                        ProfileSection.ACHIEVEMENTS -> AchievementsContent(state, actions)
                         ProfileSection.NAMES -> NameAlbumContent(state, actions)
                     }
                     JournalTab.COLLECTION -> CollectionContent(state, actions, scroll)
@@ -360,7 +360,8 @@ internal enum class ProfileSection(val title: String) {
     }
 }
 
-@Composable private fun AchievementsContent(profile: LocalPlayerData) {
+@Composable private fun AchievementsContent(state: GameUiState, actions: GameActions) {
+    val profile = state.profile
     val milestones = remember(profile.records, profile.earnedAchievementIds) {
         Achievements.progress(profile.records, profile.earnedAchievementIds)
     }
@@ -410,6 +411,18 @@ internal enum class ProfileSection(val title: String) {
             }
         }
     }
+    val featured = state.featuredAchievementIds.filter { id -> earned.any { it.id == id } }
+    GamePanel(Modifier.fillMaxWidth()) {
+        SectionTitle("Featured achievements", "${featured.size} of ${MultiplayerProfileSummary.MAX_FEATURED} selected")
+        Text("Choose earned medals to showcase on your multiplayer profile.", color = Muted)
+        featured.forEach { id ->
+            earned.firstOrNull { it.id == id }?.let { medal ->
+                TextButton(onClick = { actions.toggleFeaturedAchievement(id) }, enabled = !state.busy,
+                    modifier = Modifier.heightIn(min = 48.dp)) { Text("Remove ${medal.title}") }
+            }
+        }
+        if (featured.isEmpty()) Text("Tap an earned medal below to feature it.", color = Muted)
+    }
     SectionTitle("Earned medals", "${earned.size} collected")
     if (earned.isNotEmpty()) {
         OutlinedButton(onClick = { showEarned = !showEarned },
@@ -434,6 +447,11 @@ internal enum class ProfileSection(val title: String) {
                     Text("Earned medal · ${medal.category}", color = Forest,
                         style = MaterialTheme.typography.labelLarge)
                     Text(medal.description, color = Ink)
+                    TextButton(onClick = { actions.toggleFeaturedAchievement(medal.id) },
+                        enabled = !state.busy && (medal.id in featured || featured.size < MultiplayerProfileSummary.MAX_FEATURED),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("achievement_feature_toggle")) {
+                        Text(if (medal.id in featured) "Remove from showcase" else "Feature on profile")
+                    }
                     Text("This achievement is yours to keep.", color = Muted,
                         style = MaterialTheme.typography.bodySmall)
                     medal.rewardId?.let { reward ->
@@ -584,6 +602,11 @@ internal fun achievementCategoryIcon(category: String): GameSymbol = when (categ
         SectionTitle("Solo assistance")
         SettingToggle("Clean pencil marks", "Remove matching notes from nearby cells.", state.autoCleanNotes, actions.autoCleanNotes, enabled)
         Text("Marks puzzles Assisted. Unassisted best times stay separate.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+    }
+    GamePanel(Modifier.fillMaxWidth()) {
+        SectionTitle("Multiplayer privacy")
+        SettingToggle("Share profile statistics", "Share completion counts, unlock totals and featured medals with your nearby partner when joining or hosting. Off by default; applies to your next connection.",
+            state.shareProfileStats, actions.shareProfileStats, enabled)
     }
     extra()
     GamePanel(Modifier.fillMaxWidth()) {

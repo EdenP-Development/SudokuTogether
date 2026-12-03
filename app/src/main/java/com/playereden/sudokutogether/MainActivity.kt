@@ -59,7 +59,8 @@ class MainActivity : ComponentActivity() {
                     model::setTouchFeedback, model::setDifficulty, model::requestHint, model::dismissHint,
                     model::setAutoCleanNotes, model::daily, model::openDaily, model::checkWork,
                     model::setRequireRoomCode, rematch = model::rematch, soundEffects = model::setSoundEffects, partnerPing = model::sendPartnerPing, muteCommunication = model::setCommunicationMuted,
-                    dismissNameMigrationNotice = model::dismissNameMigrationNotice
+                    dismissNameMigrationNotice = model::dismissNameMigrationNotice,
+                    shareProfileStats = model::setShareProfileStats, toggleFeaturedAchievement = model::toggleFeaturedAchievement
                 )
             }
             DisposableEffect(state.page) {

@@ -58,7 +58,9 @@ data class GameUiState(
     val completionRewardRecordId: String? = null,
     val completionRewards: CompletionHighlights = CompletionHighlights(),
     val nameMigrationNotice: Boolean = false,
-    val peerProfile: MultiplayerProfileSummary? = null
+    val peerProfile: MultiplayerProfileSummary? = null,
+    val shareProfileStats: Boolean = false,
+    val featuredAchievementIds: List<String> = emptyList()
 ) {
     val canEdit: Boolean get() = snapshot != null && !snapshot.completed && !busy && pendingId == null && ((role == SOLO && !localSaveBlocked) || (role != SOLO && !status.paused && (snapshot.mode != VERSUS || status.guestActive) && (role == HOST || connected)))
     internal val canRematch: Boolean get() = role == HOST && !busy && status.hostActive && status.guestActive &&
@@ -94,6 +96,9 @@ class GameViewModel @JvmOverloads constructor(
         soundEffects = preferences.getBoolean("soundEffects", true),
         autoCleanNotes = preferences.getBoolean("autoCleanNotes", false),
         requireRoomCode = preferences.getBoolean("requireRoomCode", true),
+        shareProfileStats = preferences.getBoolean("shareProfileStats", false),
+        featuredAchievementIds = preferences.getString("featuredAchievementIds", "").orEmpty().split('|')
+            .filter { it in Achievements.knownIds }.distinct().take(MultiplayerProfileSummary.MAX_FEATURED),
         selectedDifficulty = preferences.getString("difficulty", "EASY")
             .let { if (it in listOf("EASY", "MEDIUM", "HARD")) it!! else "EASY" })
     private fun normalizeStoredName(profile: LocalPlayerData): String {
@@ -259,6 +264,28 @@ class GameViewModel @JvmOverloads constructor(
         preferences.edit().putBoolean("requireRoomCode", enabled).apply()
         _state.update { it.copy(requireRoomCode = enabled) }
     }
+    fun setShareProfileStats(enabled: Boolean) {
+        if (settingsLocked || _state.value.page == Page.PLAY) return
+        preferences.edit().putBoolean("shareProfileStats", enabled).apply()
+        _state.update { it.copy(shareProfileStats = enabled) }
+    }
+    fun toggleFeaturedAchievement(id: String) {
+        if (settingsLocked || _state.value.page == Page.PLAY) return
+        val state = _state.value
+        val earned = Achievements.progress(state.profile.records, state.profile.earnedAchievementIds)
+            .filter { it.unlocked }.map { it.id }.toSet()
+        val selected = state.featuredAchievementIds.filter { it in earned }.distinct()
+        if (id !in earned) return
+        val next = if (id in selected) selected - id else {
+            if (selected.size >= MultiplayerProfileSummary.MAX_FEATURED) return
+            selected + id
+        }
+        preferences.edit().putString("featuredAchievementIds", next.joinToString("|")).apply()
+        _state.update { it.copy(featuredAchievementIds = next) }
+    }
+    private fun GameUiState.outgoingProfile(): MultiplayerProfileSummary? =
+        MultiplayerProfileSummary.from(profile, shareProfileStats && !localSaveBlocked, featuredAchievementIds)
+
     fun chooseCosmetic(group: String, id: String) {
         if (settingsLocked) return
         val state = _state.value
@@ -631,7 +658,8 @@ class GameViewModel @JvmOverloads constructor(
             resumeSolo = saved.activeSolo != null, resumeRace = it.resumeRace, appearance = it.appearance,
             uniformNumbers = it.uniformNumbers, touchFeedback = it.touchFeedback, soundEffects = it.soundEffects,
             autoCleanNotes = it.autoCleanNotes, selectedDifficulty = it.selectedDifficulty, requireRoomCode = it.requireRoomCode,
-            todayDate = DailyChallenge.today(), nameMigrationNotice = it.nameMigrationNotice) }
+            todayDate = DailyChallenge.today(), nameMigrationNotice = it.nameMigrationNotice,
+            shareProfileStats = it.shareProfileStats, featuredAchievementIds = it.featuredAchievementIds) }
     }
     fun host(resume: Boolean) = hostInternal(resume, versus = false)
 
@@ -675,6 +703,7 @@ class GameViewModel @JvmOverloads constructor(
         val store = if (versus) raceStore else hostStore
         val selectedStyle = _state.value.appearance
         val requireCode = _state.value.requireRoomCode
+        val outgoingProfile = _state.value.outgoingProfile()
         _state.update { it.copy(page = Page.PLAY, role = HOST, snapshot = null, busy = true, pendingId = null, selected = -1, notes = false, partnerCell = -1, message = null) }
         viewModelScope.launch(workDispatcher) {
             try {
@@ -712,6 +741,7 @@ class GameViewModel @JvmOverloads constructor(
                             .withPartnerPing(event.partnerPing, event.snapshot, event.status, changed)
                     }
                 } }
+                hosted.configureProfileSummary(outgoingProfile)
                 server = hosted
                 val port = try { hosted.start(bindAddress) } catch (e: Exception) { hosted.close(); throw e }
                 publishRoomPresence()
@@ -740,6 +770,7 @@ class GameViewModel @JvmOverloads constructor(
         val identity = if (resume) guestResume?.guest else null
         val expectedSession = if (resume) guestResume?.snapshot?.sessionId else null
         val current = closeRoom(); val name = cleanName(_state.value.name, "Partner")
+        val outgoingProfile = _state.value.outgoingProfile()
         _state.update { it.copy(busy = true, role = GUEST, connected = false, pendingId = null, message = null, selected = -1, notes = false, partnerCell = -1, chat = emptyList(), unreadChat = 0, chatVisible = false) }
         viewModelScope.launch(workDispatcher) {
             var savedToken = identity?.token
@@ -782,7 +813,7 @@ class GameViewModel @JvmOverloads constructor(
             }
             try {
                 guest = client
-                client.connect(endpoint.host, endpoint.port, code, name, identity?.token, _state.value.appearance, expectedSessionId = expectedSession)
+                client.connect(endpoint.host, endpoint.port, code, name, identity?.token, _state.value.appearance, expectedSessionId = expectedSession, profileSummary = outgoingProfile)
                 if (generation.get() != current) { client.close(); return@launch }
                 publishRoomPresence()
                 val formatted = if (endpoint.host.contains(':')) "[${endpoint.host}]:${endpoint.port}" else "${endpoint.host}:${endpoint.port}"

@@ -42,7 +42,9 @@ data class GameActions(
     val soundEffects: (Boolean) -> Unit = {},
     val partnerPing: () -> Unit = {},
     val muteCommunication: (Boolean) -> Unit = {},
-    val dismissNameMigrationNotice: () -> Unit = {}
+    val dismissNameMigrationNotice: () -> Unit = {},
+    val shareProfileStats: (Boolean) -> Unit = {},
+    val toggleFeaturedAchievement: (String) -> Unit = {}
 )
 
 // The unused legacy callback preserves existing synthetic UI fixture call sites; no APK sharing path remains.
