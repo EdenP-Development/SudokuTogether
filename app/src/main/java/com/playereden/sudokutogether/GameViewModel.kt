@@ -59,7 +59,6 @@ data class GameUiState(
     val completionRewards: CompletionHighlights = CompletionHighlights(),
     val nameMigrationNotice: Boolean = false,
     val peerProfile: MultiplayerProfileSummary? = null,
-    val shareProfileStats: Boolean = false,
     val featuredAchievementIds: List<String> = emptyList()
 ) {
     val canEdit: Boolean get() = snapshot != null && !snapshot.completed && !busy && pendingId == null && ((role == SOLO && !localSaveBlocked) || (role != SOLO && !status.paused && (snapshot.mode != VERSUS || status.guestActive) && (role == HOST || connected)))
@@ -96,7 +95,6 @@ class GameViewModel @JvmOverloads constructor(
         soundEffects = preferences.getBoolean("soundEffects", true),
         autoCleanNotes = preferences.getBoolean("autoCleanNotes", false),
         requireRoomCode = preferences.getBoolean("requireRoomCode", true),
-        shareProfileStats = preferences.getBoolean("shareProfileStats", false),
         featuredAchievementIds = preferences.getString("featuredAchievementIds", "").orEmpty().split('|')
             .filter { it in Achievements.knownIds }.distinct().take(MultiplayerProfileSummary.MAX_FEATURED),
         selectedDifficulty = preferences.getString("difficulty", "EASY")
@@ -264,11 +262,6 @@ class GameViewModel @JvmOverloads constructor(
         preferences.edit().putBoolean("requireRoomCode", enabled).apply()
         _state.update { it.copy(requireRoomCode = enabled) }
     }
-    fun setShareProfileStats(enabled: Boolean) {
-        if (settingsLocked || _state.value.page == Page.PLAY) return
-        preferences.edit().putBoolean("shareProfileStats", enabled).apply()
-        _state.update { it.copy(shareProfileStats = enabled) }
-    }
     fun toggleFeaturedAchievement(id: String) {
         if (settingsLocked || _state.value.page == Page.PLAY) return
         val state = _state.value
@@ -284,7 +277,7 @@ class GameViewModel @JvmOverloads constructor(
         _state.update { it.copy(featuredAchievementIds = next) }
     }
     private fun GameUiState.outgoingProfile(): MultiplayerProfileSummary? =
-        MultiplayerProfileSummary.from(profile, shareProfileStats && !localSaveBlocked, featuredAchievementIds)
+        MultiplayerProfileSummary.from(profile, !localSaveBlocked, featuredAchievementIds)
 
     fun chooseCosmetic(group: String, id: String) {
         if (settingsLocked) return
@@ -659,7 +652,7 @@ class GameViewModel @JvmOverloads constructor(
             uniformNumbers = it.uniformNumbers, touchFeedback = it.touchFeedback, soundEffects = it.soundEffects,
             autoCleanNotes = it.autoCleanNotes, selectedDifficulty = it.selectedDifficulty, requireRoomCode = it.requireRoomCode,
             todayDate = DailyChallenge.today(), nameMigrationNotice = it.nameMigrationNotice,
-            shareProfileStats = it.shareProfileStats, featuredAchievementIds = it.featuredAchievementIds) }
+            featuredAchievementIds = it.featuredAchievementIds) }
     }
     fun host(resume: Boolean) = hostInternal(resume, versus = false)
 

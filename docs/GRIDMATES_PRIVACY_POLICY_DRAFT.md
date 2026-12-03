@@ -1,3 +1,6 @@
+## B4-MP-04B — Owner-approved simplification and expanded cards
+Supersedes MP-03E opt-in design: accomplishments are normal local multiplayer player-card content; removed sharing switch, state, callback and preference read/write. Healthy local progression automatically supplies bounded summaries to capable admitted peers; legacy or unavailable summary shows basic identity. Featured selection stays optional and capped at three earned IDs. Co-op partner and both active Versus portraits now display available counts and featured medal titles/icons from stable catalog; no extra persistent remote storage or entitlement writes. Local Versus card reads own records, remote summary is connection snapshot. Accurate privacy/store disclosures remain mandatory, not an additional gameplay setting. Device-local showcase storage unchanged; compile/tests pending. No release or APK changes.
+
 # GridMates: Sudoku — PRIVACY POLICY DRAFT (not published)
 
 **Preparation date:** November 17, 2026 (revised December 1, 2026)  

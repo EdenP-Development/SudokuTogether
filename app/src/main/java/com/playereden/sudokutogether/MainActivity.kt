@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
                     model::setAutoCleanNotes, model::daily, model::openDaily, model::checkWork,
                     model::setRequireRoomCode, rematch = model::rematch, soundEffects = model::setSoundEffects, partnerPing = model::sendPartnerPing, muteCommunication = model::setCommunicationMuted,
                     dismissNameMigrationNotice = model::dismissNameMigrationNotice,
-                    shareProfileStats = model::setShareProfileStats, toggleFeaturedAchievement = model::toggleFeaturedAchievement
+                    toggleFeaturedAchievement = model::toggleFeaturedAchievement
                 )
             }
             DisposableEffect(state.page) {

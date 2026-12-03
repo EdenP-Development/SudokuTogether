@@ -61,7 +61,7 @@ import com.playereden.sudokutogether.core.Snapshot
             presence.statusDetail?.let { detail ->
                 Text(detail, color = Muted, fontSize = 12.sp, lineHeight = 16.sp)
             }
-            CompactVersusLanes(presence)
+            CompactVersusLanes(presence, state)
             if (state.role == GUEST && !state.connected) {
                 TextButton(
                     onClick = reconnect, enabled = !state.busy,
@@ -97,21 +97,23 @@ import com.playereden.sudokutogether.core.Snapshot
 }
 
 /** Active race: portraits and existing aggregate counts, never opponent cells. */
-@Composable private fun CompactVersusLanes(presence: VersusPresenceState) {
+@Composable private fun CompactVersusLanes(presence: VersusPresenceState, state: GameUiState) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         CompactVersusLane("You", presence.self, presence.target, Forest, false,
-            Modifier.weight(1f).testTag("versus_you"))
+            Modifier.weight(1f).testTag("versus_you"),
+            if (state.localSaveBlocked) null else com.playereden.sudokutogether.core.MultiplayerProfileSummary.from(state.profile, true, state.featuredAchievementIds))
         Text("VS", color = Forest, fontSize = 14.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.testTag("versus_center"))
         CompactVersusLane("Rival", presence.rival, presence.target, Gold,
-            presence.phase == VersusPhase.LIVE, Modifier.weight(1f).testTag("versus_rival"))
+            presence.phase == VersusPhase.LIVE, Modifier.weight(1f).testTag("versus_rival"), state.peerProfile)
     }
 }
 
 @Composable private fun CompactVersusLane(
     label: String, player: VersusPlayer?, target: Int, accent: Color,
-    animate: Boolean, modifier: Modifier
+    animate: Boolean, modifier: Modifier,
+    summary: com.playereden.sudokutogether.core.MultiplayerProfileSummary?
 ) {
     var open by remember(player?.name) { mutableStateOf(false) }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally,
@@ -138,7 +140,7 @@ import com.playereden.sudokutogether.core.Snapshot
         }
     }
     if (open && player != null) MultiplayerProfileDialog("Player profile", player.name, player.appearance,
-        label, "${player.filled} of $target filled", close = { open = false })
+        label, "${player.filled} of $target filled", summary = summary, close = { open = false })
 }
 
 @Composable private fun VersusLanes(presence: VersusPresenceState) {

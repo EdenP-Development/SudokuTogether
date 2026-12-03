@@ -603,11 +603,6 @@ internal fun achievementCategoryIcon(category: String): GameSymbol = when (categ
         SettingToggle("Clean pencil marks", "Remove matching notes from nearby cells.", state.autoCleanNotes, actions.autoCleanNotes, enabled)
         Text("Marks puzzles Assisted. Unassisted best times stay separate.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
     }
-    GamePanel(Modifier.fillMaxWidth()) {
-        SectionTitle("Multiplayer privacy")
-        SettingToggle("Share profile statistics", "Share completion counts, unlock totals and featured medals with your nearby partner when joining or hosting. Off by default; applies to your next connection.",
-            state.shareProfileStats, actions.shareProfileStats, enabled)
-    }
     extra()
     GamePanel(Modifier.fillMaxWidth()) {
         SectionTitle("Help")

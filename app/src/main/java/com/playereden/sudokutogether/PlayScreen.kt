@@ -450,7 +450,7 @@ import kotlinx.coroutines.delay
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite; contentDescription = presence.label })
     }
     if (open && name != null) MultiplayerProfileDialog("Partner profile", name, look,
-        presence.label, close = { open = false })
+        presence.label, summary = state.peerProfile, close = { open = false })
 }
 
 @Composable private fun DockTool(label: String, symbol: GameSymbol, enabled: Boolean, chosen: Boolean = false,

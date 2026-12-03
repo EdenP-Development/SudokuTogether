@@ -43,7 +43,6 @@ data class GameActions(
     val partnerPing: () -> Unit = {},
     val muteCommunication: (Boolean) -> Unit = {},
     val dismissNameMigrationNotice: () -> Unit = {},
-    val shareProfileStats: (Boolean) -> Unit = {},
     val toggleFeaturedAchievement: (String) -> Unit = {}
 )
 
