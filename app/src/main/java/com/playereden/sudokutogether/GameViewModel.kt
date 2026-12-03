@@ -39,6 +39,10 @@ data class GameUiState(
     val resumeRace: Boolean = false, val appearance: Appearance = Appearance(),
     val chat: List<ChatLine> = emptyList(), val unreadChat: Int = 0,
     val chatVisible: Boolean = false,
+    val appForeground: Boolean = true,
+    val incomingPreview: ChatLine? = null,
+    val incomingPreviewAt: Long = 0L,
+    val incomingChimeAt: Long = 0L,
     val communicationMuted: Boolean = false,
     val uniformNumbers: Boolean = false,
     val touchFeedback: Boolean = true,
@@ -470,9 +474,9 @@ class GameViewModel @JvmOverloads constructor(
         return this
     }
     fun setCommunicationMuted(muted: Boolean) {
-        _state.update { it.copy(communicationMuted = muted, unreadChat = 0, partnerPing = null, partnerPingUntil = 0L) }
+        _state.update { it.copy(communicationMuted = muted, unreadChat = 0, incomingPreview = null, partnerPing = null, partnerPingUntil = 0L) }
     }
-    fun chatVisible(open: Boolean) { _state.update { it.copy(chatVisible = open, unreadChat = if (open) 0 else it.unreadChat) } }
+    fun chatVisible(open: Boolean) { _state.update { it.copy(chatVisible = open, unreadChat = if (open) 0 else it.unreadChat, incomingPreview = null) } }
     fun sendChat(raw: String) {
         if (!QuickChat.isPreset(raw)) return
         val content = raw
@@ -635,7 +639,7 @@ class GameViewModel @JvmOverloads constructor(
         val current = synchronized(localStartLock) {
             generation.incrementAndGet().also {
                 _state.update { ui -> ui.copy(hint = null, hintUnavailable = false, entryCheck = null, chat = emptyList(), unreadChat = 0, chatVisible = false, partnerPing = null, partnerPingUntil = 0L,
-                    completionRewardRecordId = null, completionRewards = CompletionHighlights(), peerProfile = null) }
+                    completionRewardRecordId = null, completionRewards = CompletionHighlights(), peerProfile = null, incomingPreview = null, incomingPreviewAt = 0L, incomingChimeAt = 0L) }
             }
         }
         guest?.close(); guest = null; server?.close(); server = null; discovery.stop()
@@ -651,7 +655,7 @@ class GameViewModel @JvmOverloads constructor(
             resumeSolo = saved.activeSolo != null, resumeRace = it.resumeRace, appearance = it.appearance,
             uniformNumbers = it.uniformNumbers, touchFeedback = it.touchFeedback, soundEffects = it.soundEffects,
             autoCleanNotes = it.autoCleanNotes, selectedDifficulty = it.selectedDifficulty, requireRoomCode = it.requireRoomCode,
-            todayDate = DailyChallenge.today(), nameMigrationNotice = it.nameMigrationNotice,
+            todayDate = DailyChallenge.today(), nameMigrationNotice = it.nameMigrationNotice, appForeground = it.appForeground,
             featuredAchievementIds = it.featuredAchievementIds) }
     }
     fun host(resume: Boolean) = hostInternal(resume, versus = false)
@@ -732,6 +736,7 @@ class GameViewModel @JvmOverloads constructor(
                             chat = if (event.chat != null) (previous.chat + listOfNotNull(event.chat)).takeLast(ChatRules.HISTORY_LIMIT) else previous.chat,
                             unreadChat = if (previous.communicationMuted || previous.chatVisible) 0 else previous.unreadChat + if (event.chat?.player == GUEST) 1 else 0)
                             .withPartnerPing(event.partnerPing, event.snapshot, event.status, changed)
+                            .withIncomingPreview(previous, event.chat, clear = !event.peerConnected || changed, now = SystemClock.elapsedRealtime())
                     }
                 } }
                 hosted.configureProfileSummary(outgoingProfile)
@@ -801,6 +806,7 @@ class GameViewModel @JvmOverloads constructor(
                             chat = event.history ?: if (event.chat != null) (previous.chat + listOfNotNull(event.chat)).takeLast(ChatRules.HISTORY_LIMIT) else previous.chat,
                             unreadChat = if (previous.communicationMuted || event.history != null || previous.chatVisible) 0 else previous.unreadChat + if (event.chat?.player == HOST) 1 else 0)
                             .withPartnerPing(event.partnerPing, snapshot ?: previous.snapshot, event.status ?: previous.status, changed || event.disconnected || event.history != null)
+                            .withIncomingPreview(previous, event.chat, clear = changed || event.disconnected || event.history != null, now = SystemClock.elapsedRealtime())
                     }
                 }
             }
@@ -876,6 +882,7 @@ class GameViewModel @JvmOverloads constructor(
         }
     }
     fun foreground(active: Boolean) {
+        _state.update { it.copy(appForeground = active, incomingPreview = if (active) it.incomingPreview else null) }
         visible = active
         if (_state.value.role == SOLO && _state.value.snapshot != null) {
             if (!active) stopSoloClock()
@@ -896,7 +903,7 @@ class GameViewModel @JvmOverloads constructor(
         guest?.setForeground(active)
     }
     fun replacePartner() { viewModelScope.launch(workDispatcher) {
-        try { server?.replaceGuest(); _state.update { it.copy(chat = emptyList(), unreadChat = 0, chatVisible = false, partnerPing = null, partnerPingUntil = 0L, peerProfile = null) } } catch (_: Exception) { _state.update { it.copy(message = "Couldn't save the partner change. Try again.") } }
+        try { server?.replaceGuest(); _state.update { it.copy(chat = emptyList(), unreadChat = 0, chatVisible = false, partnerPing = null, partnerPingUntil = 0L, peerProfile = null, incomingPreview = null) } } catch (_: Exception) { _state.update { it.copy(message = "Couldn't save the partner change. Try again.") } }
     } }
     fun newPuzzle() {
         val before = _state.value

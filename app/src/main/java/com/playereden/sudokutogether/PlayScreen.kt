@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import android.view.HapticFeedbackConstants
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -69,6 +70,22 @@ import kotlinx.coroutines.delay
                     if (android.os.Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM
                     else HapticFeedbackConstants.KEYBOARD_TAP)
             }
+        }
+    }
+    val preview = state.incomingPreview
+    var previewVisible by remember(preview?.id, state.incomingPreviewAt) { mutableStateOf(preview != null && android.os.SystemClock.elapsedRealtime() - state.incomingPreviewAt < CHAT_PREVIEW_MS) }
+    LaunchedEffect(preview?.id, state.incomingPreviewAt) {
+        if (previewVisible) {
+            delay((CHAT_PREVIEW_MS - (android.os.SystemClock.elapsedRealtime() - state.incomingPreviewAt)).coerceAtLeast(0L))
+            previewVisible = false
+        }
+    }
+    var lastChime by remember { mutableLongStateOf(state.incomingChimeAt) }
+    LaunchedEffect(state.incomingChimeAt) {
+        if (state.incomingChimeAt != lastChime) {
+            lastChime = state.incomingChimeAt
+            if (previewVisible && state.appForeground && !chatOpen && !state.chatVisible && !state.communicationMuted && state.soundEffects)
+                playPuzzleClick { sounds?.play(PuzzleCue.CHAT) }
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -139,6 +156,9 @@ import kotlinx.coroutines.delay
                 }
             }
         }
+        if (previewVisible && preview != null && !chatOpen && !state.chatVisible && !state.communicationMuted && state.appForeground && state.role != SOLO) {
+            IncomingChatPreview(state, preview, Modifier.align(Alignment.TopCenter).padding(top = 54.dp, start = 12.dp, end = 12.dp))
+        }
     }
     if (details && state.role != SOLO) AlertDialog(onDismissRequest = { details = false },
         title = { Text("Game details") }, text = {
@@ -171,6 +191,29 @@ import kotlinx.coroutines.delay
             }
         }, confirmButton = { TextButton({ details = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Done") } })
     HintAndChat(state, actions, chatOpen) { chatOpen = false; actions.chatVisible(false) }
+}
+
+/** Overlay is a sibling of the measured gameplay column, not reserved layout space. */
+@Composable private fun IncomingChatPreview(state: GameUiState, line: ChatLine, modifier: Modifier) {
+    val snapshot = state.snapshot ?: return
+    val name = if (line.player == HOST) snapshot.hostName else snapshot.guestName ?: "Partner"
+    val appearance = if (line.player == HOST) snapshot.hostAppearance else snapshot.guestAppearance
+    val reaction = GridMatesEmote.fromWire(line.text)
+    Surface(modifier.widthIn(max = 340.dp).testTag("incoming_chat_preview")
+        .semantics { liveRegion = LiveRegionMode.Polite },
+        color = Paper, shape = RoundedCornerShape(14.dp), shadowElevation = 4.dp,
+        border = BorderStroke(1.dp, Rule)) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AnimalPortrait(appearance, Modifier.size(32.dp).clearAndSetSemantics {})
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(name, color = Forest, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(reaction?.label ?: line.text, color = Ink, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (reaction != null) Image(painterResource(companionEmoteDrawable(appearance, reaction)),
+                contentDescription = null, modifier = Modifier.size(44.dp))
+        }
+    }
 }
 
 @Composable private fun OpeningPuzzle(modifier: Modifier) {

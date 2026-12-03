@@ -6,19 +6,20 @@ internal fun playPuzzleClick(play: () -> Unit) {
 }
 
 /** Original synthesized PCM cues, loaded once per gameplay screen, no per-tap synthesis. */
-internal enum class PuzzleCue { SELECT, NUMBER, NOTE, ERASE, UNDO, COMPLETE }
+internal enum class PuzzleCue { SELECT, NUMBER, NOTE, ERASE, UNDO, COMPLETE, CHAT }
 
 internal fun puzzleCueSamples(cue: PuzzleCue): ShortArray {
     val rate = 22050
     if (cue == PuzzleCue.COMPLETE) return completionSamples(rate)
     if (cue == PuzzleCue.ERASE) return eraseSamples(rate)
+    if (cue == PuzzleCue.CHAT) return chatSamples(rate)
     val duration = when (cue) {
         PuzzleCue.SELECT -> 0.035
         PuzzleCue.NUMBER -> 0.085
         PuzzleCue.NOTE -> 0.028
         PuzzleCue.ERASE -> error("Handled above")
         PuzzleCue.UNDO -> 0.065
-        PuzzleCue.COMPLETE -> error("Handled above")
+        PuzzleCue.COMPLETE, PuzzleCue.CHAT -> error("Handled above")
     }
     val frequency = when (cue) {
         PuzzleCue.SELECT -> 520.0
@@ -26,7 +27,7 @@ internal fun puzzleCueSamples(cue: PuzzleCue): ShortArray {
         PuzzleCue.NOTE -> 1050.0
         PuzzleCue.ERASE -> error("Handled above")
         PuzzleCue.UNDO -> 440.0
-        PuzzleCue.COMPLETE -> error("Handled above")
+        PuzzleCue.COMPLETE, PuzzleCue.CHAT -> error("Handled above")
     }
     val random = kotlin.random.Random(17 + cue.ordinal)
     var filteredNoise = 0.0
@@ -149,4 +150,17 @@ private fun eraseSamples(rate: Int): ShortArray {
         val envelope = .85 * stroke(0.0, .115) + .65 * stroke(.125, .115)
         (smooth * envelope * 12000).toInt().coerceIn(-10000, 10000).toShort()
     }
+}
+
+/** Gentle original two-note incoming message chime. */
+private fun chatSamples(rate: Int): ShortArray = ShortArray((rate * .34).toInt()) { i ->
+    val t = i.toDouble() / rate
+    val mix = doubleArrayOf(659.25, 880.0).mapIndexed { index, frequency ->
+        val age = t - index * .085
+        if (age !in 0.0..0.25) 0.0 else {
+            val envelope = (age / .012).coerceAtMost(1.0) * (1.0 - age / .25) * kotlin.math.exp(-8 * age)
+            envelope * kotlin.math.sin(2 * kotlin.math.PI * frequency * age)
+        }
+    }.sum()
+    (mix * 4200).toInt().coerceIn(-10000, 10000).toShort()
 }
