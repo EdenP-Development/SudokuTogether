@@ -180,6 +180,24 @@ class MultiplayerPolishUiTest {
         compose.onNodeWithText("Copy code").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Room code 123456").assertExists()
     }
+    @Test fun incomingPreviewDoesNotMoveBoardOrDock() {
+        val state = mutableStateOf(polishState())
+        compose.setContent { SudokuTogetherTheme { PlayScreen(state.value, polishActions(), {}, {}, {}, {}) } }
+        val board = compose.onNodeWithTag("board_frame")
+        val dock = compose.onNodeWithTag("input_dock")
+        val boardBefore = board.fetchSemanticsNode().boundsInRoot
+        val dockBefore = dock.fetchSemanticsNode().boundsInRoot
+        compose.runOnIdle {
+            state.value = state.value.copy(incomingPreview = ChatLine("live", GUEST, "Yes", 1),
+                incomingPreviewAt = android.os.SystemClock.elapsedRealtime())
+        }
+        compose.onNodeWithTag("incoming_chat_preview").assertIsDisplayed()
+        assertEquals(boardBefore, board.fetchSemanticsNode().boundsInRoot)
+        assertEquals(dockBefore, dock.fetchSemanticsNode().boundsInRoot)
+        compose.runOnIdle { state.value = state.value.copy(communicationMuted = true) }
+        compose.onNodeWithTag("incoming_chat_preview").assertDoesNotExist()
+    }
+
     @Test fun quickChatCategoryChangesKeepPanelAndHistoryBoundsStable() {
         compose.setContent { SudokuTogetherTheme { RoomChatSheet(polishState(), polishActions(), {}) } }
         val panel = compose.onNodeWithTag("quick_chat_panel")
@@ -301,13 +319,12 @@ class MultiplayerPolishUiTest {
                 }
             }
         }
-        for ((index, name) in listOf(hostName, guestName).withIndex()) {
-            val layout = mutableListOf<TextLayoutResult>()
-            compose.onNode(hasText(name) and hasAnyAncestor(hasTestTag("coop_player_identity_$index")),
-                useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
-            assertFalse("Full name should fit its stacked row", layout.single().hasVisualOverflow)
-        }
+        compose.onNodeWithTag("coop_partner_portrait").performScrollTo().assertIsDisplayed().performClick()
+        val layout = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(guestName).assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+        assertFalse("Full partner name should fit the profile", layout.single().hasVisualOverflow)
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithTag("cell_40").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("number_9").performScrollTo().assertIsDisplayed()
     }

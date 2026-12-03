@@ -32,9 +32,16 @@ class PuzzleFeedbackTest {
     }
     @Test fun completionCueIsLongerThanInteractionCues() {
         assertEquals(15876, puzzleCueSamples(PuzzleCue.COMPLETE).size)
-        PuzzleCue.entries.filter { it != PuzzleCue.COMPLETE && it != PuzzleCue.ERASE }.forEach {
+        PuzzleCue.entries.filter { it != PuzzleCue.COMPLETE && it != PuzzleCue.ERASE && it != PuzzleCue.CHAT }.forEach {
             org.junit.Assert.assertTrue(puzzleCueSamples(it).size <= 2205)
         }
+    }
+    @Test fun incomingChimeIsShortAndSoft() {
+        val samples = puzzleCueSamples(PuzzleCue.CHAT)
+        assertEquals(7497, samples.size)
+        org.junit.Assert.assertTrue(samples.any { kotlin.math.abs(it.toInt()) > 500 })
+        org.junit.Assert.assertTrue(samples.all { kotlin.math.abs(it.toInt()) <= 8400 })
+        assertEquals(0, samples.last().toInt())
     }
     @Test fun completionEmitsOnceForObservedActiveRound() {
         val guard = CompletionCueGuard()

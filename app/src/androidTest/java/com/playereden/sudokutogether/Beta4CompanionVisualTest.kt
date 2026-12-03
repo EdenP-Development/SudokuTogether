@@ -63,7 +63,7 @@ class Beta4CompanionVisualTest {
                     hostAppearance = look, guestAppearance = look),
                     chat = listOf(ChatLine("incoming-$portrait", GUEST, GridMatesEmote.HAPPY.wireValue, 1)))
             }
-            compose.onNodeWithTag("quick_chat_history").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("quick_chat_history").assertIsDisplayed()
             compose.onNodeWithTag("chat_emote_happy").assertIsDisplayed()
             capture("$portrait-history")
             compose.onNodeWithTag("quick_chat_emotes").performScrollTo().performClick()
