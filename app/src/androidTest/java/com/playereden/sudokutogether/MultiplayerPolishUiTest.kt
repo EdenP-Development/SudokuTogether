@@ -299,7 +299,7 @@ class MultiplayerPolishUiTest {
         compose.onNodeWithText("Thank you!").assertExists()
         compose.onNodeWithTag("quick_chat_yes").performScrollTo().assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(listOf("Yes"), sent); assertEquals(history, state.value.chat); assertTrue(state.value.connected) }
-        compose.onNodeWithTag("communication_visibility").performScrollTo().performClick()
+        compose.onNodeWithTag("communication_visibility").assertIsDisplayed().performClick()
         compose.onNodeWithTag("chat_emote_happy").assertExists()
         compose.onNodeWithTag("communication_visibility").assertIsOn()
     }
@@ -323,7 +323,7 @@ class MultiplayerPolishUiTest {
         val layout = mutableListOf<TextLayoutResult>()
         compose.onNodeWithText(guestName).assertIsDisplayed()
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
-        assertFalse("Full partner name should fit the profile", layout.single().hasVisualOverflow)
+        assertFalse("Full partner name should fit the profile: ${layout.single().size}, lines=${layout.single().lineCount}", layout.single().hasVisualOverflow)
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithTag("cell_40").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("number_9").performScrollTo().assertIsDisplayed()

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,7 +29,9 @@ import com.playereden.sudokutogether.core.MultiplayerProfileSummary
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AnimalPortrait(appearance, Modifier.size(80.dp).clearAndSetSemantics {})
-                Text(name, color = Forest, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                Text(name, modifier = Modifier.fillMaxWidth(), color = Forest,
+                    style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    softWrap = true, maxLines = Int.MAX_VALUE)
                 Text(status, color = Muted, textAlign = TextAlign.Center)
                 roundProgress?.let { Text(it, color = Ink, textAlign = TextAlign.Center) }
                 if (summary != null && summary.isValid()) {
