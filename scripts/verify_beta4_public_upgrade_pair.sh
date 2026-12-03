@@ -14,6 +14,7 @@ old_hash=$(sha256sum "$old" | awk '{print $1}')
 case "$old_hash" in
   "$expected_old") old_code=32; old_version=1.0.0-beta.3 ;;
   bcdb3f5c909f3cc8a41843e60dc9ed72423df2c9c6b7137f7d60f370ef2d7f5d) old_code=33; old_version=1.0.0-beta.4 ;;
+  f424785dca563cfbb2b40a7df1dfd0eb042fb637871eb69babcb4e5fe9a2544b) old_code=34; old_version=1.0.0-beta.4 ;;
   *) echo 'BLOCKED: unrecognized historical APK'; exit 1 ;;
 esac
 verify() {
@@ -27,5 +28,5 @@ verify() {
   sha256sum "$apk"
 }
 verify "$old" "$old_code" "$old_version"
-verify "$new" 34 1.0.0-beta.4
+verify "$new" 35 1.0.0-beta.4
 echo 'PASS: exact historical APK and compatible production signer/version pair; gameplay continuity not tested.'

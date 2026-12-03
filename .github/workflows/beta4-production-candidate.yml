@@ -94,7 +94,7 @@ jobs:
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           test -f "$APK"
           "$TOOLS/aapt" dump badging "$APK" > candidate-badging.txt
-          grep -F "package: name='com.playereden.gridmates.sudoku.beta' versionCode='34' versionName='1.0.0-beta.4'" candidate-badging.txt
+          grep -F "package: name='com.playereden.gridmates.sudoku.beta' versionCode='35' versionName='1.0.0-beta.4'" candidate-badging.txt
           if "$TOOLS/apksigner" verify "$APK"; then
             echo "Unexpected signed candidate"
             exit 1
@@ -258,6 +258,8 @@ jobs:
           echo "1e3974955392b8c04e3a9649a539e3b693a2cde4a9b4f83d844e4f875567b0f4  $root/beta3.zip" | sha256sum -c -
           gh api repos/EdenP-Development/SudokuTogether/actions/artifacts/15458683539/zip > "$root/beta4-build33.zip"
           echo "f29bdf7b3c1d0223080b07050b4ae4ceef4c4d31798b48526fb0c15a93c6d132  $root/beta4-build33.zip" | sha256sum -c -
+          gh api repos/EdenP-Development/SudokuTogether/actions/artifacts/15552854021/zip > "$root/beta4-build34.zip"
+          echo "c34e2850a538f37dabf582b326b4be8d7f256faad54989814882317ce16ccbc3  $root/beta4-build34.zip" | sha256sum -c -
           python - <<'PY'
           import os, pathlib, zipfile, hashlib
           root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'gridmates-beta4-rehearsal'
@@ -275,6 +277,13 @@ jobs:
               data = z.read(names[0])
           assert hashlib.sha256(data).hexdigest() == 'bcdb3f5c909f3cc8a41843e60dc9ed72423df2c9c6b7137f7d60f370ef2d7f5d'
           (root / 'beta4-build33.apk').write_bytes(data)
+          with zipfile.ZipFile(root / 'beta4-build34.zip') as z:
+              assert z.testzip() is None
+              names = [n for n in z.namelist() if n.endswith('.apk')]
+              assert len(names) == 1, names
+              data = z.read(names[0])
+          assert hashlib.sha256(data).hexdigest() == 'f424785dca563cfbb2b40a7df1dfd0eb042fb637871eb69babcb4e5fe9a2544b'
+          (root / 'beta4-build34.apk').write_bytes(data)
           PY
       - name: Sign privately and verify exact production pair
         if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal)
@@ -287,6 +296,7 @@ jobs:
           bash scripts/sign_beta4_rehearsal.sh app/build/outputs/apk/release/app-release-unsigned.apk release-audit/unsigned-apk.sha256 "$root/beta4.apk" | tee release-audit/signing-rehearsal.txt
           bash scripts/verify_beta4_public_upgrade_pair.sh "$root/beta3.apk" "$root/beta4.apk" | tee release-audit/public-pair-32.txt
           bash scripts/verify_beta4_public_upgrade_pair.sh "$root/beta4-build33.apk" "$root/beta4.apk" | tee release-audit/public-pair-33.txt
+          bash scripts/verify_beta4_public_upgrade_pair.sh "$root/beta4-build34.apk" "$root/beta4.apk" | tee release-audit/public-pair-34.txt
       - name: Enable KVM for signed rehearsal
         if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal)
         run: |
@@ -315,6 +325,17 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
           disable-animations: true
           script: python3 scripts/rehearse_beta4_public_ui.py release-audit/public-ui-33 "$RUNNER_TEMP/gridmates-beta4-rehearsal/beta4-build33.apk" "$RUNNER_TEMP/gridmates-beta4-rehearsal/beta4.apk"
+      - name: Actual signed build 34 install-over and Solo UI continuity
+        if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
+          disable-animations: true
+          script: python3 scripts/rehearse_beta4_public_ui.py release-audit/public-ui-34 "$RUNNER_TEMP/gridmates-beta4-rehearsal/beta4-build34.apk" "$RUNNER_TEMP/gridmates-beta4-rehearsal/beta4.apk"
       - name: Remove temporary signed APKs
         if: always()
         run: rm -rf "$RUNNER_TEMP/gridmates-beta4-rehearsal" owner-playtest

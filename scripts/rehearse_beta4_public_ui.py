@@ -11,7 +11,7 @@ root = pathlib.Path(sys.argv[1])
 root.mkdir(parents=True, exist_ok=True)
 old, new = sys.argv[2:4]
 baseline = pathlib.Path(old).stem
-assert baseline in ("beta3", "beta4-build33"), baseline
+assert baseline in ("beta3", "beta4-build33", "beta4-build34"), baseline
 pkg = "com.playereden.gridmates.sudoku.beta"
 
 def adb(*args):
@@ -106,15 +106,15 @@ assert before != seeded
 tap(wait(f"{baseline}-home-control", named("Home"))[0])
 wait(f"{baseline}-continue", named("Continue"))
 phase("upgrade")
-wait("build34-continue", named("Continue"))
-resume("build34-resume")
-assert board("build34-board-resumed") == seeded, "Board differs after upgrade"
-tap(wait("build34-home-control", named("Home"))[0])
-wait("build34-home-saved", named("Continue"))
+wait("build35-continue", named("Continue"))
+resume("build35-resume")
+assert board("build35-board-resumed") == seeded, "Board differs after upgrade"
+tap(wait("build35-home-control", named("Home"))[0])
+wait("build35-home-saved", named("Continue"))
 adb("shell", "am", "force-stop", pkg)
 adb("shell", "am", "start", "-n", pkg + "/com.playereden.sudokutogether.MainActivity")
-wait("build34-restart-continue", named("Continue"))
-resume("build34-restart-resume")
-assert board("build34-board-restarted") == seeded, "Board differs after restart"
+wait("build35-restart-continue", named("Continue"))
+resume("build35-restart-resume")
+assert board("build35-board-restarted") == seeded, "Board differs after restart"
 (root / "public-ui-result.txt").write_text("PASS: all 81 accessible cell descriptions preserved after upgrade and restart; one entered value seeded. Other progress categories not covered.\n")
 print("PASS: public signed Solo board continuity and restart")

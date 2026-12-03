@@ -436,7 +436,7 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = if (permanentIdentityStaging || signedBeta) "com.playereden.gridmates.sudoku.beta" else "com.playereden.sudokutogether"
-        minSdk = 26; targetSdk = 36; versionCode = if (beta4UpgradeCandidate) 34 else if (beta3UpgradeCandidate) 32 else (qaVersion ?: 31); versionName = if (beta4UpgradeCandidate) "1.0.0-beta.4" else if (beta3UpgradeCandidate) "1.0.0-beta.3" else "1.0.0-beta.2"
+        minSdk = 26; targetSdk = 36; versionCode = if (beta4UpgradeCandidate) 35 else if (beta3UpgradeCandidate) 32 else (qaVersion ?: 31); versionName = if (beta4UpgradeCandidate) "1.0.0-beta.4" else if (beta3UpgradeCandidate) "1.0.0-beta.3" else "1.0.0-beta.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "BETA3_AUDIO_CANDIDATE", beta3AudioCandidate.toString())
         buildConfigField("boolean", "BETA3_FULL_QA", beta3FullQa.toString())
