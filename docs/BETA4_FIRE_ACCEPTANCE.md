@@ -1,3 +1,6 @@
+## Revised multiplayer physical acceptance — required on next consolidated candidate
+Owner previously identified Fire 7 (12th generation); Fire OS/API not verified. Prior build34 owner launch/Co-op appearance and chat evidence is baseline only, not acceptance of revised code. On phone and Fire tablet, install-over with original signer and preserved saves; verify Co-op compact partner portrait, Game details board style, both Versus portraits/VS, profile counts and featured medal selection, legacy basic identity fallback, no board movement when opening/closing cards or floating previews, all chat tabs/expressions, mute/unread behavior, gentle ding only for live incoming closed-chat events, no replay/background/own chime, reconnect and partner replacement, portrait/landscape and large text. Record pass/fail/not tested for each; no public submission until physical and comprehensive product/itch/Amazon gates pass.
+
 ## B4-MP-01A — Initial implementation
 See [consolidated sprint checklist](BETA4_MULTIPLAYER_SPRINT.md). Shared board appearance moved to Game details; forced two-line Co-op presence removed; regression updated. Native execution pending. Build34 baseline unchanged; no release.
 
