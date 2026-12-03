@@ -21,6 +21,24 @@ on:
       - 'app/src/androidTest/java/com/playereden/sudokutogether/ProgressBackup*Test.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/HomeLivingBookUiTest.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/FinishAndDailyPresentationUiTest.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/PlayScreen.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/VersusPresence.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/MultiplayerProfileDialog.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/IncomingChatPreviewState.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/PuzzleFeedback.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/CosmeticUi.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/GameViewModel.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/JournalScreen.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/MultiplayerPolishUiTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/VersusPresenceUiTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/MultiplayerRoundInputModeTest.kt'
+      - 'app/src/test/java/com/playereden/sudokutogether/IncomingChatPreviewStateTest.kt'
+      - 'app/src/test/java/com/playereden/sudokutogether/PuzzleFeedbackTest.kt'
+      - 'core/src/main/kotlin/com/playereden/sudokutogether/core/MultiplayerProfileSummary.kt'
+      - 'core/src/main/kotlin/com/playereden/sudokutogether/core/Protocol.kt'
+      - 'core/src/main/kotlin/com/playereden/sudokutogether/core/HostServer.kt'
+      - 'core/src/main/kotlin/com/playereden/sudokutogether/core/GuestClient.kt'
+      - 'core/src/test/kotlin/com/playereden/sudokutogether/core/ProfileExchangeSocketTest.kt'
   workflow_dispatch:
 permissions:
   contents: read
@@ -56,7 +74,7 @@ jobs:
           script: |
             chmod +x gradlew
             ./gradlew :core:test :app:testDebugUnitTest --no-daemon --max-workers=2 --console=plain
-            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta3VisualCaptureTest,com.playereden.sudokutogether.CollectionPolishUiTest,com.playereden.sudokutogether.HomeLivingBookUiTest,com.playereden.sudokutogether.FinishAndDailyPresentationUiTest,com.playereden.sudokutogether.PublicReleaseCopyUiTest,com.playereden.sudokutogether.LocalPlayerStoreTest,com.playereden.sudokutogether.ProgressBackupTest,com.playereden.sudokutogether.ProgressBackupSettingsUiTest,com.playereden.sudokutogether.PlaySmokeTest,com.playereden.sudokutogether.CompactPlayLayoutTest,com.playereden.sudokutogether.SudokuKeypadAccessibilityTest,com.playereden.sudokutogether.Beta3BoardClarityTest,com.playereden.sudokutogether.CoachProofUiTest,com.playereden.sudokutogether.MultiplayerPolishUiTest --no-daemon --max-workers=2 --console=plain || { echo failed > /tmp/gridmates-beta4-test-failed; }
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta3VisualCaptureTest,com.playereden.sudokutogether.CollectionPolishUiTest,com.playereden.sudokutogether.HomeLivingBookUiTest,com.playereden.sudokutogether.FinishAndDailyPresentationUiTest,com.playereden.sudokutogether.PublicReleaseCopyUiTest,com.playereden.sudokutogether.LocalPlayerStoreTest,com.playereden.sudokutogether.ProgressBackupTest,com.playereden.sudokutogether.ProgressBackupSettingsUiTest,com.playereden.sudokutogether.PlaySmokeTest,com.playereden.sudokutogether.CompactPlayLayoutTest,com.playereden.sudokutogether.SudokuKeypadAccessibilityTest,com.playereden.sudokutogether.Beta3BoardClarityTest,com.playereden.sudokutogether.CoachProofUiTest,com.playereden.sudokutogether.MultiplayerPolishUiTest,com.playereden.sudokutogether.VersusPresenceUiTest,com.playereden.sudokutogether.MultiplayerRoundInputModeTest --no-daemon --max-workers=2 --console=plain || { echo failed > /tmp/gridmates-beta4-test-failed; }
             mkdir -p integrated-visual
             adb pull /sdcard/Pictures/GridMates-Beta3-Visual/. integrated-visual/ || true
             adb shell wm size > integrated-visual/device.txt
