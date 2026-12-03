@@ -57,7 +57,8 @@ data class GameUiState(
     val backupSuccessMessage: String? = null,
     val completionRewardRecordId: String? = null,
     val completionRewards: CompletionHighlights = CompletionHighlights(),
-    val nameMigrationNotice: Boolean = false
+    val nameMigrationNotice: Boolean = false,
+    val peerProfile: MultiplayerProfileSummary? = null
 ) {
     val canEdit: Boolean get() = snapshot != null && !snapshot.completed && !busy && pendingId == null && ((role == SOLO && !localSaveBlocked) || (role != SOLO && !status.paused && (snapshot.mode != VERSUS || status.guestActive) && (role == HOST || connected)))
     internal val canRematch: Boolean get() = role == HOST && !busy && status.hostActive && status.guestActive &&
@@ -614,7 +615,7 @@ class GameViewModel @JvmOverloads constructor(
         val current = synchronized(localStartLock) {
             generation.incrementAndGet().also {
                 _state.update { ui -> ui.copy(hint = null, hintUnavailable = false, entryCheck = null, chat = emptyList(), unreadChat = 0, chatVisible = false, partnerPing = null, partnerPingUntil = 0L,
-                    completionRewardRecordId = null, completionRewards = CompletionHighlights()) }
+                    completionRewardRecordId = null, completionRewards = CompletionHighlights(), peerProfile = null) }
             }
         }
         guest?.close(); guest = null; server?.close(); server = null; discovery.stop()
@@ -695,6 +696,11 @@ class GameViewModel @JvmOverloads constructor(
                     _state.update { previous ->
                         val changed = previous.isNewMultiplayerRound(event.snapshot)
                         previous.copy(snapshot = event.snapshot, status = event.status, connected = event.status.guestActive,
+                            peerProfile = when {
+                                !event.peerConnected || event.snapshot.guestName == null -> null
+                                event.profileReceived -> event.peerProfile
+                                else -> previous.peerProfile
+                            },
                             partnerCell = if (changed) -1 else event.partnerCell,
                             selected = if (changed) -1 else previous.selected,
                             notes = if (changed) false else previous.notes,
@@ -755,6 +761,11 @@ class GameViewModel @JvmOverloads constructor(
                     _state.update { previous ->
                         val changed = snapshot != null && previous.isNewMultiplayerRound(snapshot)
                         previous.copy(page = if (snapshot != null || previous.snapshot != null) Page.PLAY else previous.page,
+                            peerProfile = when {
+                                event.disconnected || event.history != null -> null
+                                event.profileReceived -> event.peerProfile
+                                else -> previous.peerProfile
+                            },
                             snapshot = snapshot ?: previous.snapshot, status = if (event.disconnected) previous.status.copy(guestActive = false, reserved = true) else event.status ?: previous.status,
                             connected = if (event.disconnected) false else if (snapshot != null) true else previous.connected,
                             busy = false, resumeGuest = guestResume != null,
@@ -861,7 +872,7 @@ class GameViewModel @JvmOverloads constructor(
         guest?.setForeground(active)
     }
     fun replacePartner() { viewModelScope.launch(workDispatcher) {
-        try { server?.replaceGuest(); _state.update { it.copy(chat = emptyList(), unreadChat = 0, chatVisible = false, partnerPing = null, partnerPingUntil = 0L) } } catch (_: Exception) { _state.update { it.copy(message = "Couldn't save the partner change. Try again.") } }
+        try { server?.replaceGuest(); _state.update { it.copy(chat = emptyList(), unreadChat = 0, chatVisible = false, partnerPing = null, partnerPingUntil = 0L, peerProfile = null) } } catch (_: Exception) { _state.update { it.copy(message = "Couldn't save the partner change. Try again.") } }
     } }
     fun newPuzzle() {
         val before = _state.value

@@ -44,7 +44,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
         chatHistory.addLast(line)
         while (chatHistory.size > ChatRules.HISTORY_LIMIT) chatHistory.removeFirst()
         peer?.send(Message("chat", line = line))
-        runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell, chat = line)) }
+        runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell, chat = line, peerConnected = peer != null)) }
         return true
     }
     private val lastPartnerPing = mutableMapOf<String, Long>()
@@ -55,7 +55,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
         if (previous != null && now - previous < TimeUnit.MILLISECONDS.toNanos(PartnerPing.MIN_INTERVAL_MS)) return false
         lastPartnerPing[player] = now
         if (player == HOST) peer?.send(Message("partner_ping", partnerPing = marker))
-        else runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell, partnerPing = marker)) }
+        else runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell, partnerPing = marker, peerConnected = peer != null)) }
         return true
     }
     fun partnerPing(marker: PartnerPing): Boolean = synchronized(lock) { forwardPartnerPing(HOST, marker) }
@@ -66,7 +66,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     private val failures = mutableMapOf<String, MutableList<Long>>()
     private fun status() = RoomStatus(hostActive, peer != null && guestActive, session.snapshot().guestName != null)
     private fun syncPresence() { session.setPresence(hostActive, peer != null && guestActive) }
-    private fun emit(outcome: Outcome? = null) { runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell, outcome)) } }
+    private fun emit(outcome: Outcome? = null) { runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell, outcome, peerConnected = peer != null)) } }
     private fun publish(outcome: Outcome? = null) {
         syncPresence()
         peer?.send(Message("state", snapshot = session.snapshotForGuest(), status = status(),
@@ -159,7 +159,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
                             val summary = ProfileExchange.decode(message)
                             receivedProfile = true
                             runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell,
-                                peerProfile = summary, profileReceived = true)) }
+                                peerProfile = summary, profileReceived = true, peerConnected = true)) }
                         }
                         "pong" -> Unit
                         else -> throw IOException("Unsupported game message")

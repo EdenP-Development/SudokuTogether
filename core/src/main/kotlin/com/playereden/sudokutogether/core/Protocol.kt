@@ -30,7 +30,7 @@ const val WIRE_PROTOCOL_VERSION = 11
     val outcome: Outcome? = null, val cell: Int = -1, val active: Boolean = true, val text: String = "",
     val appearance: Appearance = Appearance(), val line: ChatLine? = null, val lines: List<ChatLine> = emptyList(), val partnerPing: PartnerPing? = null
 )
-data class HostEvent(val snapshot: Snapshot, val status: RoomStatus, val partnerCell: Int = -1, val outcome: Outcome? = null, val error: String? = null, val chat: ChatLine? = null, val partnerPing: PartnerPing? = null, val peerProfile: MultiplayerProfileSummary? = null, val profileReceived: Boolean = false)
+data class HostEvent(val snapshot: Snapshot, val status: RoomStatus, val partnerCell: Int = -1, val outcome: Outcome? = null, val error: String? = null, val chat: ChatLine? = null, val partnerPing: PartnerPing? = null, val peerProfile: MultiplayerProfileSummary? = null, val profileReceived: Boolean = false, val peerConnected: Boolean = false)
 data class ClientEvent(val snapshot: Snapshot? = null, val status: RoomStatus? = null, val token: String? = null, val selected: Int? = null, val outcome: Outcome? = null, val disconnected: Boolean = false, val message: String? = null,
     val chat: ChatLine? = null, val history: List<ChatLine>? = null, val partnerPing: PartnerPing? = null, val peerProfile: MultiplayerProfileSummary? = null, val profileReceived: Boolean = false)
 /** Opt-in capability in existing hello/welcome text; v11 peers ignore this field there. */
