@@ -180,6 +180,19 @@ class MultiplayerPolishUiTest {
         compose.onNodeWithText("Copy code").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Room code 123456").assertExists()
     }
+    @Test fun quickChatCategoryChangesKeepPanelAndHistoryBoundsStable() {
+        compose.setContent { SudokuTogetherTheme { RoomChatSheet(polishState(), polishActions(), {}) } }
+        val panel = compose.onNodeWithTag("quick_chat_panel")
+        val history = compose.onNodeWithTag("quick_chat_history")
+        val before = panel.fetchSemanticsNode().boundsInRoot
+        val beforeHistory = history.fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("quick_chat_emotes").performScrollTo().performClick()
+        assertEquals(before, panel.fetchSemanticsNode().boundsInRoot)
+        assertEquals(beforeHistory, history.fetchSemanticsNode().boundsInRoot)
+        compose.onNodeWithText("Responses").performScrollTo().performClick()
+        assertEquals(before, panel.fetchSemanticsNode().boundsInRoot)
+    }
+
     @Test fun approvedRepliesAndEmotesAreReachableWithoutTextEntry() {
         val sent = mutableListOf<String>()
         val state = polishState().copy(chat = listOf(ChatLine("a", HOST, "Yes", 1), ChatLine("b", GUEST, GridMatesEmote.HAPPY.wireValue, 2)))

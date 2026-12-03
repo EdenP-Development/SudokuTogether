@@ -643,11 +643,25 @@ private val TealColor = Color(0xFFDCECE4)
     LaunchedEffect(visibleChat.lastOrNull()?.id, state.communicationMuted) { if (visibleChat.isNotEmpty()) scroll.animateScrollToItem(visibleChat.lastIndex) }
     ModalBottomSheet(onDismissRequest = close, containerColor = Cream,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp).padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Quick Chat & Emotes", fontFamily = FontFamily.Serif, color = Forest, fontSize = 23.sp)
-            Text("Choose a message for your partner. Messages aren't saved.", color = Muted, fontSize = 12.sp)
+        BoxWithConstraints(Modifier.fillMaxWidth().heightIn(max = 560.dp)) {
+            // Keep a stable sheet height across categories. For very short windows or
+            // enlarged text, preserve the accessible full-sheet scrolling fallback.
+            val compact = maxHeight < 460.dp || LocalDensity.current.fontScale > 1.3f
+            val outer = if (compact) Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                else Modifier.fillMaxWidth().height(maxHeight)
+            Column(outer.padding(horizontal = 16.dp).padding(bottom = 16.dp)
+                .testTag("quick_chat_panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val partnerLook = if (state.role == HOST) state.snapshot?.guestAppearance else state.snapshot?.hostAppearance
+                if (partnerLook != null && state.snapshot?.guestName != null)
+                    AnimalPortrait(partnerLook, Modifier.size(36.dp).clearAndSetSemantics {})
+                Column(Modifier.weight(1f)) {
+                    Text("Quick Chat & Emotes", fontFamily = FontFamily.Serif, color = Forest, fontSize = 20.sp)
+                    Text("Messages aren't saved.", color = Muted, fontSize = 12.sp)
+                }
+                TextButton(close, modifier = Modifier.heightIn(min = 48.dp).testTag("quick_chat_close")) { Text("Close") }
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (state.communicationMuted) "Incoming communication hidden" else "Show incoming communication", modifier = Modifier.weight(1f), fontSize = 13.sp, color = Forest)
                 Switch(checked = !state.communicationMuted, onCheckedChange = { actions.muteCommunication(!it) }, modifier = Modifier.testTag("communication_visibility").semantics { contentDescription = "Show incoming messages, emotes and markers" })
@@ -655,7 +669,8 @@ private val TealColor = Color(0xFFDCECE4)
             if (state.communicationMuted) Text("Your partner can still play and receive your messages. Unmute to see recent messages again.", color = Muted, fontSize = 12.sp)
             if (!enabled) Text("Reconnect to send messages.", color = Muted,
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("quick_chat_disconnected"))
-            LazyColumn(Modifier.fillMaxWidth().height(128.dp).testTag("quick_chat_history"), state = scroll,
+            val historySize = if (compact) Modifier.height(128.dp) else Modifier.weight(1f)
+            LazyColumn(Modifier.fillMaxWidth().then(historySize).testTag("quick_chat_history"), state = scroll,
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (visibleChat.isEmpty()) item {
                     Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
@@ -687,7 +702,8 @@ private val TealColor = Color(0xFFDCECE4)
                     }
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.selectableGroup()) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()
+                .testTag("quick_chat_categories"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 QuickChatGroup.entries.forEach { category ->
                     val label = when (category) {
                         QuickChatGroup.RESPONSE -> "Responses"
@@ -700,6 +716,9 @@ private val TealColor = Color(0xFFDCECE4)
                 FilterChip(selected = group == null, onClick = { group = null },
                     label = { Text("Emotes") }, modifier = Modifier.heightIn(min = 48.dp).testTag("quick_chat_emotes"))
             }
+            val pickerSize = if (compact) Modifier else Modifier.height(174.dp).verticalScroll(rememberScrollState())
+            Column(Modifier.fillMaxWidth().then(pickerSize).testTag("quick_chat_picker"),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val largeText = LocalDensity.current.fontScale > 1.3f
             val emoteColumns = if (largeText) 2 else 3
             val phraseColumns = if (largeText) 1 else 2
@@ -726,6 +745,8 @@ private val TealColor = Color(0xFFDCECE4)
                     }
                     repeat(phraseColumns - pair.size) { Spacer(Modifier.weight(1f)) }
                 }
+            }
+            }
             }
         }
     }
