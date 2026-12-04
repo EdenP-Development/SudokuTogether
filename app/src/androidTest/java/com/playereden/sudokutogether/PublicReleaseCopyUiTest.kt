@@ -46,6 +46,19 @@ class PublicReleaseCopyUiTest {
         org.junit.Assert.assertNull(context.packageManager.resolveContentProvider(context.packageName + ".files", 0))
     }
 
+    @Test fun bundledFontNoticesAreReadableFromAbout() {
+        compose.setContent { SudokuTogetherTheme { AboutGame {} } }
+        compose.onNodeWithText("Credits and licenses").performScrollTo().assertIsDisplayed()
+        val titles = listOf("Original font collection", "Atkinson Hyperlegible Next", "Courier Prime", "Literata", "Oswald")
+        for (title in titles) {
+            compose.onNodeWithText(title).performScrollTo().performClick()
+            compose.onNodeWithTag("font_license_dialog").assertExists()
+            compose.onNodeWithTag("font_license_text").assertTextContains("SIL OPEN FONT LICENSE", substring = true, ignoreCase = true)
+            compose.onNodeWithText("Back to About").performClick()
+            compose.onNodeWithTag("about_gridmates").assertExists()
+        }
+    }
+
     @Test fun expandedRulesStartAtTopAndRemainScrollable() {
         compose.setContent { SudokuTogetherTheme { SudokuHelpDialog({}, null) } }
         compose.onNodeWithText("More rules and controls").performClick()

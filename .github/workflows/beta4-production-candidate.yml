@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/beta4-production-candidate.yml'
       - 'app/build.gradle.kts'
+      - 'app/src/main/java/com/playereden/sudokutogether/AboutGame.kt'
+      - 'app/src/main/assets/font_licenses.txt'
+      - 'app/src/main/assets/licenses/**'
       - 'scripts/prepare_beta3_soundtrack.py'
       - 'scripts/rehearse_beta4_public_ui.py'
       - 'scripts/sign_beta4_rehearsal.sh'
@@ -119,6 +122,12 @@ jobs:
                   entry = z.getinfo('assets/soundtrack/' + p.name)
                   assert entry.compress_type == zipfile.ZIP_STORED
                   assert hashlib.sha256(z.read(entry)).digest() == hashlib.sha256(p.read_bytes()).digest()
+              notices = ['font_licenses.txt'] + ['licenses/fonts/' + family + '/OFL.txt' for family in ('atkinsonhyperlegiblenext','courierprime','literata','oswald')]
+              for notice in notices:
+                  source = pathlib.Path('app/src/main/assets') / notice
+                  assert z.read('assets/' + notice) == source.read_bytes(), notice
+              pathlib.Path('release-audit').mkdir(exist_ok=True)
+              pathlib.Path('release-audit/font-notices.sha256').write_text('\n'.join(hashlib.sha256(z.read('assets/' + n)).hexdigest() + '  ' + n for n in notices) + '\n')
               ids = 'happy approve disapprove appreciation thinking celebration oops greeting confused applause break ready'.split()
               resources = {}
               current = None
