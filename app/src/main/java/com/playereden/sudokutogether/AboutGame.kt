@@ -56,6 +56,12 @@ import androidx.compose.ui.unit.dp
                         Text(notice.title)
                     }
                 }
+                Text("Software licenses", style = MaterialTheme.typography.titleSmall)
+                softwareNotices.forEach { notice ->
+                    TextButton(onClick = { license = notice }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(notice.title)
+                    }
+                }
             }
             }
         },
@@ -71,6 +77,15 @@ private val fontNotices = listOf(
     FontNotice("Courier Prime", "licenses/fonts/courierprime/OFL.txt"),
     FontNotice("Literata", "licenses/fonts/literata/OFL.txt"),
     FontNotice("Oswald", "licenses/fonts/oswald/OFL.txt")
+)
+
+private val softwareNotices = listOf(
+    FontNotice("Software attribution", "licenses/software/attribution.txt"),
+    FontNotice("Apache License 2.0", "licenses/software/apache-2.0.txt"),
+    FontNotice("Kotlin and JSpecify licenses", "licenses/software/kotlin.txt"),
+    FontNotice("Kotlin Coroutines license", "licenses/software/coroutines.txt"),
+    FontNotice("Kotlin Serialization license", "licenses/software/serialization.txt"),
+    FontNotice("JetBrains Annotations license", "licenses/software/annotations.txt")
 )
 
 @Composable private fun FontNoticeDialog(notice: FontNotice, onBack: () -> Unit) {

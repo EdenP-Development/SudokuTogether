@@ -59,6 +59,21 @@ class PublicReleaseCopyUiTest {
         }
     }
 
+    @Test fun bundledSoftwareNoticesAreReadableFromAbout() {
+        compose.setContent { SudokuTogetherTheme { AboutGame {} } }
+        compose.onNodeWithText("Software licenses").performScrollTo().assertIsDisplayed()
+        val titles = listOf("Software attribution", "Apache License 2.0", "Kotlin and JSpecify licenses",
+            "Kotlin Coroutines license", "Kotlin Serialization license", "JetBrains Annotations license")
+        for (title in titles) {
+            compose.onNodeWithText(title).performScrollTo().performClick()
+            compose.onNodeWithTag("font_license_dialog").assertExists()
+            compose.onNodeWithTag("font_license_text").assertTextContains(
+                if (title == "Software attribution") "Guava ListenableFuture 1.0" else "Apache License",
+                substring = true, ignoreCase = true)
+            compose.onNodeWithText("Back to About").performClick()
+        }
+    }
+
     @Test fun expandedRulesStartAtTopAndRemainScrollable() {
         compose.setContent { SudokuTogetherTheme { SudokuHelpDialog({}, null) } }
         compose.onNodeWithText("More rules and controls").performClick()

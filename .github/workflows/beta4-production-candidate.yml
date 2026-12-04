@@ -128,6 +128,10 @@ jobs:
                   assert z.read('assets/' + notice) == source.read_bytes(), notice
               pathlib.Path('release-audit').mkdir(exist_ok=True)
               pathlib.Path('release-audit/font-notices.sha256').write_text('\n'.join(hashlib.sha256(z.read('assets/' + n)).hexdigest() + '  ' + n for n in notices) + '\n')
+              software = ['licenses/software/' + name for name in ('attribution.txt','apache-2.0.txt','kotlin.txt','coroutines.txt','serialization.txt','annotations.txt')]
+              for notice in software:
+                  assert z.read('assets/' + notice) == (pathlib.Path('app/src/main/assets') / notice).read_bytes(), notice
+              pathlib.Path('release-audit/software-notices.sha256').write_text('\n'.join(hashlib.sha256(z.read('assets/' + n)).hexdigest() + '  ' + n for n in software) + '\n')
               ids = 'happy approve disapprove appreciation thinking celebration oops greeting confused applause break ready'.split()
               resources = {}
               current = None
