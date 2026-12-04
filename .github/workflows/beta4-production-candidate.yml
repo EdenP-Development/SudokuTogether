@@ -17,6 +17,10 @@ on:
         description: 'Private production-signed upgrade rehearsal; no APK artifact'
         type: boolean
         default: false
+      retain_owner_apk:
+        description: 'Retain tested signed owner APK (requires signed_rehearsal; no publication)'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -26,6 +30,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Validate explicit owner retention request
+        if: github.event_name == 'workflow_dispatch' && inputs.retain_owner_apk && !inputs.signed_rehearsal
+        run: |
+          echo 'Owner APK retention requires signed rehearsal.' >&2
+          exit 1
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -336,6 +345,30 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
           disable-animations: true
           script: python3 scripts/rehearse_beta4_public_ui.py release-audit/public-ui-34 "$RUNNER_TEMP/gridmates-beta4-rehearsal/beta4-build34.apk" "$RUNNER_TEMP/gridmates-beta4-rehearsal/beta4.apk"
+      - name: Stage exact accepted owner APK
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal && inputs.retain_owner_apk
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/gridmates-beta4-rehearsal"
+          for baseline in 32 33 34; do
+            grep -Fq 'PASS: all 81 accessible cell descriptions preserved after upgrade and restart' "release-audit/public-ui-$baseline/public-ui-result.txt"
+            grep -Fq 'PASS: exact historical APK and compatible production signer/version pair' "release-audit/public-pair-$baseline.txt"
+          done
+          bash scripts/verify_beta4_public_upgrade_pair.sh "$root/beta4-build34.apk" "$root/beta4.apk"
+          mkdir -p owner-playtest
+          name=GridMates-Sudoku-1.0.0-beta.4-build35-OWNER-PLAYTEST.apk
+          cp "$root/beta4.apk" "owner-playtest/$name"
+          cmp "$root/beta4.apk" "owner-playtest/$name"
+          (cd owner-playtest && sha256sum "$name" > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          printf 'source=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > owner-playtest/BUILD-RECEIPT.txt
+      - name: Retain accepted signed owner APK
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal && inputs.retain_owner_apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: GridMates-Sudoku-Beta4-build35-OWNER-PLAYTEST
+          path: owner-playtest/
+          if-no-files-found: error
+          retention-days: 14
       - name: Remove temporary signed APKs
         if: always()
         run: rm -rf "$RUNNER_TEMP/gridmates-beta4-rehearsal" owner-playtest
