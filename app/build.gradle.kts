@@ -579,3 +579,53 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.6.2")
 }
 
+
+// Evidence only: inspect resolved external runtime binaries, not test or BOM entries.
+tasks.register("collectReleaseLicenseEvidence") {
+    val output = layout.buildDirectory.dir("release-license-evidence")
+    outputs.dir(output)
+    outputs.upToDateWhen { false }
+    doLast {
+        val root = output.get().asFile
+        root.deleteRecursively()
+        root.mkdirs()
+        val report = mutableListOf("coordinate\tartifact\tsha256\tmetadataEntries")
+        fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+        val artifacts = configurations.getByName("releaseRuntimeClasspath").incoming.artifacts.artifacts
+        artifacts.sortedBy { it.id.componentIdentifier.displayName + it.file.name }.forEach { artifact ->
+            val component = artifact.id.componentIdentifier as? org.gradle.api.artifacts.component.ModuleComponentIdentifier ?: return@forEach
+            val file = artifact.file
+            if (!file.isFile) return@forEach
+            val coordinate = "${component.group}:${component.module}:${component.version}"
+            val bytes = file.readBytes()
+            val digest = sha(bytes)
+            val destination = root.resolve(coordinate.replace(':', '_')).resolve(digest.take(16))
+            destination.mkdirs()
+            val entries = mutableListOf<String>()
+            fun scan(data: ByteArray, prefix: String, nested: Boolean) {
+                ZipInputStream(data.inputStream()).use { zip ->
+                    while (true) {
+                        val entry = zip.nextEntry ?: break
+                        val name = entry.name
+                        val base = name.substringAfterLast('/').uppercase(Locale.ROOT)
+                        if (!entry.isDirectory && (base.startsWith("LICENSE") || base.startsWith("NOTICE") || base.startsWith("COPYRIGHT") || base in setOf("AL2.0", "LGPL2.1", "COPYING", "DEPENDENCIES"))) {
+                            val text = zip.readBytes()
+                            val label = prefix + name
+                            val target = destination.resolve(sha(label.toByteArray()).take(16) + ".txt")
+                            target.writeBytes(text)
+                            entries += "$label -> ${target.name}"
+                        } else if (!nested && !entry.isDirectory && name.endsWith(".jar")) {
+                            scan(zip.readBytes(), "$name!/", true)
+                        }
+                        zip.closeEntry()
+                    }
+                }
+            }
+            if (file.extension in setOf("aar", "jar", "zip")) scan(bytes, "", false)
+            destination.resolve("entries.txt").writeText(entries.joinToString("\n"))
+            report += listOf(coordinate, file.name, digest, entries.size.toString()).joinToString("\t")
+        }
+        require(report.size > 1) { "No external release artifacts resolved" }
+        root.resolve("inventory.tsv").writeText(report.joinToString("\n") + "\n")
+    }
+}

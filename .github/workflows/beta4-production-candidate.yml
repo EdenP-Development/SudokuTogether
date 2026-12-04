@@ -263,6 +263,11 @@ jobs:
           assert 'androidx.core.content.FileProvider' not in manifest, 'Retired installer FileProvider still packaged'
           print('Release dependency and permission screening passed; manual manifest and traffic review still required.')
           PY
+      - name: Collect exact runtime binary license evidence
+        run: |
+          ./gradlew :app:collectReleaseLicenseEvidence -PgridmatesPermanentIdentityStaging=true -PgridmatesBeta3AudioCandidate=true -PgridmatesBeta3ProductionParity=true -PgridmatesBeta4UpgradeCandidate=true --no-daemon --max-workers=2 --console=plain
+          cp -R app/build/release-license-evidence release-audit/
+          test -s release-audit/release-license-evidence/inventory.tsv
       - name: Recover exact signed Beta 3 and Beta 4 owner APKs
         if: (github.event_name == 'workflow_dispatch' && inputs.signed_rehearsal)
         env:
