@@ -28,6 +28,12 @@ As always, feedback is welcome. I'm enjoying building this little puzzle game an
 
 GridMates — Good puzzles. Good company.
 
+## Final storefront media and support handoff
+
+- Keep existing cover and project unless owner requests replacement. Suggested actual Build35 screenshot order: Home; Solo puzzle; Daily menu; Collection albums; nearby Co-op or Versus. Use genuine installed signed candidate screenshots, without personal information or developer overlays. Integrated QA artifact 15816938031 is an internal reference only, not exact signed capture evidence.
+- Ordinary gameplay feedback: existing itch.io comments, per PORT-WEB-22. Do not request private data or full backups in public comments. Confidential privacy/security contact remains to be approved separately.
+- Existing Eden Practical website links to itch; do not add a broken or unapproved product privacy link. No pricing, audience or storefront changes authorized.
+
 ## Listing and acceptance checklist
 - Retain existing downloadable Android project, In development, English, 1–2 players, local multiplayer, name-your-own-price unless owner changes it. Android 8+ baseline; no browser, online matchmaking, cloud sync, ads or account claims beyond verified implementation.
 - AI Disclosure: verify actual Code, Graphics, Sound and any applicable Text/Dialog category; disclose AI-assisted development and generated music/art honestly. Do not treat ordinary deterministic Sudoku generation as generative AI. https://itch.io/docs/creators/quality-guidelines ; https://itch.io/t/4309690/generative-ai-disclosure-tagging ; https://itch.io/docs/creators/faq (checked Dec1).
