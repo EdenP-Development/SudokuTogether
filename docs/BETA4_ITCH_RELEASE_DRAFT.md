@@ -1,3 +1,6 @@
+## B4-ITCH-01 — Owner-directed itch publication priority (2026-12-05)
+Beta4 Build35 submitted successfully to Amazon on Dec5 at 15:40 PST; estimated go-live before Dec10 16:00 PST, not approval. Hub records submission, reusable storefront lessons and future conditional paid Beta5 research (commits 0345b6f and 3797006). Owner directs moving ahead with itch Beta4 now; use frozen Build35, no new build unless real blocker. Privacy notice published and owner viewed at https://eden-practical.pages.dev/sudoku-privacy; existing private support form monitored per owner. Do not repeat contact, rights-provenance or branding questions already answered. Keep current itch page, optional donations and existing truthful imagery; use actual signed gameplay captures if replacing screenshots. Candidate ZIP and audit expire Dec18; durable independent archive remains open, and unresolved component attribution must not be represented as cleared. Exact public download verification after publication. Amazon review separate; no pricing change or paid release authorized. No itch upload performed by this checkpoint.
+
 # GridMates: Sudoku — Beta 4 | Make It Yours
 DRAFT — not published. Revised 2026-12-05. Preserve existing project https://sir-spudacus.itch.io/gridmates-sudoku . Existing Beta3 devlog publicly lists Beta3 ZIP; exact public download hash not checked.
 
@@ -24,6 +27,8 @@ I've been working on how the game feels to use, from browsing your collections t
 ### Updating
 Back up important progress in Settings → Progress → Back up progress. Extract the APK from the download if it is a ZIP, then install it over your existing compatible Beta 2/3 installation. Do not uninstall or clear game data if installation fails. Beta 1 uses a different package and requires backup/restore transfer. Build35 passed signed install-over Solo continuity from builds 32/33/34; owner reported overall positive playtest. Back up first; if installation fails, stop and report it rather than removing the existing app. Older Medium puzzles and records are preserved; new Medium times are not strictly comparable with historical ones.
 
+Privacy and data handling: https://eden-practical.pages.dev/sudoku-privacy. For private inquiries use https://eden-practical.pages.dev/support; please keep personal information out of public comments.
+
 As always, feedback is welcome. I'm enjoying building this little puzzle game and improving it as we go.
 
 GridMates — Good puzzles. Good company.
@@ -31,8 +36,8 @@ GridMates — Good puzzles. Good company.
 ## Final storefront media and support handoff
 
 - Keep existing cover and project unless owner requests replacement. Suggested actual Build35 screenshot order: Home; Solo puzzle; Daily menu; Collection albums; nearby Co-op or Versus. Use genuine installed signed candidate screenshots, without personal information or developer overlays. Integrated QA artifact 15816938031 is an internal reference only, not exact signed capture evidence.
-- Ordinary gameplay feedback: existing itch.io comments, per PORT-WEB-22. Do not request private data or full backups in public comments. Confidential privacy/security contact remains to be approved separately.
-- Existing Eden Practical website links to itch; do not add a broken or unapproved product privacy link. No pricing, audience or storefront changes authorized.
+- Ordinary gameplay feedback: existing itch.io comments, per PORT-WEB-22. Do not request private data or full backups in public comments. Confidential privacy/security inquiries: use the owner-confirmed monitored private contact route https://eden-practical.pages.dev/support.
+- Product-specific Beta4 policy is live and owner-verified: https://eden-practical.pages.dev/sudoku-privacy. Add it to the itch listing and devlog. No pricing, audience or storefront changes authorized.
 
 ## Listing and acceptance checklist
 - Retain existing downloadable Android project, In development, English, 1–2 players, local multiplayer, name-your-own-price unless owner changes it. Android 8+ baseline; no browser, online matchmaking, cloud sync, ads or account claims beyond verified implementation.
