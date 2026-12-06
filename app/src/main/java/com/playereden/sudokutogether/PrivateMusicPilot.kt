@@ -196,7 +196,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     }
 }
 
-private class PilotPlayer(private val context: Context) {
+internal class PilotPlayer(private val context: Context) {
+    // Debug-only diagnostics; no persistence, identifiers or production logging.
+    internal var debugStarts = 0
+        private set
+    internal var debugReleases = 0
+        private set
+    internal fun debugPositionMs(): Int? = if (BuildConfig.DEBUG) runCatching { media?.currentPosition }.getOrNull() else null
     private val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var media: MediaPlayer? = null
     private var activeUri: Uri? = null
@@ -242,7 +248,7 @@ private class PilotPlayer(private val context: Context) {
             next.setOnCompletionListener { if (media === it) { stop(); onFinished() } }
             next.setOnPreparedListener {
                 if (media === it) {
-                    try { it.setVolume(level, level); it.start(); onStarted() }
+                    try { it.setVolume(level, level); it.start(); if (BuildConfig.DEBUG) debugStarts++; onStarted() }
                     catch (_: Exception) { fail(it) }
                 }
             }
@@ -267,6 +273,7 @@ private class PilotPlayer(private val context: Context) {
     @Suppress("DEPRECATION")
     fun stop() {
         val previous = media
+        if (BuildConfig.DEBUG && previous != null) debugReleases++
         media = null
         activeUri = null
         callback = null
