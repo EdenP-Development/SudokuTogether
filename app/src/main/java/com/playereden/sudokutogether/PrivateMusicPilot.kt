@@ -7,6 +7,10 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
+import android.content.ClipData
+import android.content.ClipboardManager
+import kotlinx.coroutines.delay
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -32,7 +36,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val player = remember(context) { PilotPlayer(context) }
     DisposableEffect(player) {
-        if (BuildConfig.DEBUG) StartupMusicDiagnostics.player = player
+        if (BuildConfig.DEBUG) { StartupMusicDiagnostics.player = player; player.trace("controller attached") }
         onDispose { if (BuildConfig.DEBUG && StartupMusicDiagnostics.player === player) StartupMusicDiagnostics.player = null }
     }
     val bundled = remember(context) {
@@ -80,6 +84,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull()?.substringBeforeLast('.') ?: "Track"
     fun playAt(position: Int) {
+        player.trace("play request enabled=$enabled music=$musicEnabled foreground=$foreground")
         if (!enabled || !musicEnabled || order.isEmpty() || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         selectTrack(position)
         val selected = order[index]
@@ -112,6 +117,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     }
     DisposableEffect(lifecycle, player) {
         val observer = LifecycleEventObserver { _, event ->
+            player.trace("lifecycle $event")
             if (event == Lifecycle.Event.ON_RESUME) foreground = true
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
                 foreground = false
@@ -125,6 +131,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
         onDispose { lifecycle.removeObserver(observer); player.stop() }
     }
     LaunchedEffect(enabled, foreground, musicEnabled) {
+        player.trace("gate enabled=$enabled foreground=$foreground music=$musicEnabled")
         if (!enabled || !foreground || !musicEnabled) {
             if (!enabled || !musicEnabled) player.stop() else player.suspendForLifecycle()
             preparing = false
@@ -134,9 +141,25 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             playAt(index)
         }
     }
+    LaunchedEffect(player) {
+        if (BuildConfig.DEBUG) repeat(80) {
+            delay(250)
+            player.traceSample()
+        }
+    }
     return {
         GamePanel(Modifier.fillMaxWidth()) {
             SectionTitle("The Music Corner")
+            if (BuildConfig.DEBUG) {
+                var copied by remember { mutableStateOf(false) }
+                TextButton(onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Startup audio trace", StartupMusicDiagnostics.report()))
+                    copied = true
+                }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(if (copied) "Copy startup audio trace again" else "Copy startup audio trace")
+                }
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text("Background music", modifier = Modifier.weight(1f), color = Forest)
                 Switch(checked = musicEnabled, enabled = enabled, colors = gameSwitchColors(), onCheckedChange = { value ->
@@ -205,6 +228,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 // Test observer only; cleared on composition disposal.
 internal object StartupMusicDiagnostics {
     internal var player: PilotPlayer? = null
+    private val origin = SystemClock.elapsedRealtime()
+    private val events = ArrayDeque<String>()
+    @Synchronized fun record(event: String) {
+        if (!BuildConfig.DEBUG) return
+        if (events.size >= 240) events.removeFirst()
+        events.addLast("+${SystemClock.elapsedRealtime() - origin}ms $event")
+    }
+    @Synchronized fun report(): String = "GridMates startup audio QA (local trace)\n" + events.joinToString("\n")
 }
 
 internal class PilotPlayer(private val context: Context) {
@@ -220,12 +251,16 @@ internal class PilotPlayer(private val context: Context) {
     private var resumeUri: Uri? = null
     private var resumePositionMs = 0
     private var hasStarted = false
+    private val traceId = System.identityHashCode(this)
+    fun trace(event: String) { if (BuildConfig.DEBUG) StartupMusicDiagnostics.record("controller=$traceId $event") }
+    fun traceSample() { if (BuildConfig.DEBUG && media != null && hasStarted) trace("sample pos=${debugPositionMs()} playing=${runCatching { media?.isPlaying }.getOrNull()}") }
     private var focus: AudioFocusRequest? = null
     private var callback: (() -> Unit)? = null
     private var level = .50f
     private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
     private val listener = AudioManager.OnAudioFocusChangeListener { change ->
+        trace("focus change=$change")
         if (change < 0) {
             val notify = callback
             stop()
@@ -237,6 +272,7 @@ internal class PilotPlayer(private val context: Context) {
 
     @Suppress("DEPRECATION")
     fun start(uri: Uri, volume: Float, looping: Boolean, onStarted: () -> Unit, onFinished: () -> Unit, onStopped: () -> Unit): Boolean {
+        trace("start request track=${if (uri.scheme == "file" && uri.path?.startsWith("/android_asset/soundtrack/") == true) uri.lastPathSegment else "private"} resume=$resumePositionMs")
         if (media != null && activeUri == uri) return true
         if (resumeUri != uri) clearResumePosition()
         releasePlayer()
@@ -249,9 +285,11 @@ internal class PilotPlayer(private val context: Context) {
                 focus = request
                 manager.requestAudioFocus(request)
             } else manager.requestAudioFocus(listener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+            trace("focus result=$granted")
             if (granted != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { stop(); return false }
             val next = MediaPlayer()
             media = next
+            trace("media created")
             activeUri = uri
             next.setAudioAttributes(attributes)
             if (uri.scheme == "file" && uri.path?.startsWith("/android_asset/") == true) {
@@ -260,13 +298,15 @@ internal class PilotPlayer(private val context: Context) {
                 }
             } else next.setDataSource(context, uri)
             next.isLooping = looping
-            next.setOnCompletionListener { if (media === it) { stop(); onFinished() } }
+            next.setOnCompletionListener { if (media === it) { trace("completion"); stop(); onFinished() } }
+            if (BuildConfig.DEBUG) next.setOnInfoListener { _, what, extra -> trace("media info=$what extra=$extra"); false }
             fun begin(prepared: MediaPlayer) {
                 if (media !== prepared || hasStarted) return
                 try {
                     prepared.setVolume(level, level)
                     prepared.start()
                     hasStarted = true
+                    trace("actual start pos=${debugPositionMs()}")
                     clearResumePosition()
                     if (BuildConfig.DEBUG) debugStarts++
                     onStarted()
@@ -276,14 +316,15 @@ internal class PilotPlayer(private val context: Context) {
                 if (media === it) {
                     try {
                         val target = if (resumeUri == uri) resumePositionMs else 0
+                        trace("prepared target=$target duration=${it.duration}")
                         if (target > 0 && target < it.duration) {
-                            it.setOnSeekCompleteListener { sought -> begin(sought) }
+                            it.setOnSeekCompleteListener { sought -> trace("seek complete"); begin(sought) }
                             it.seekTo(target.toLong(), MediaPlayer.SEEK_CLOSEST)
                         } else begin(it)
                     } catch (_: Exception) { fail(it) }
                 }
             }
-            next.setOnErrorListener { failed, _, _ -> fail(failed); true }
+            next.setOnErrorListener { failed, what, extra -> trace("media error=$what extra=$extra"); fail(failed); true }
             next.prepareAsync()
             true
         } catch (_: Exception) { stop(); false }
@@ -309,6 +350,7 @@ internal class PilotPlayer(private val context: Context) {
     // A temporary lifecycle interruption retains only in-memory track position.
     // Repeated pause/stop events must not erase an already captured position.
     fun suspendForLifecycle() {
+        trace("suspend pos=${debugPositionMs()}")
         val previous = media
         if (previous != null && hasStarted) {
             val position = runCatching { previous.currentPosition }.getOrDefault(0)
@@ -319,6 +361,7 @@ internal class PilotPlayer(private val context: Context) {
     }
 
     fun stop() {
+        trace("stop pos=${debugPositionMs()}")
         clearResumePosition()
         releasePlayer()
     }
@@ -326,6 +369,7 @@ internal class PilotPlayer(private val context: Context) {
     @Suppress("DEPRECATION")
     private fun releasePlayer() {
         val previous = media
+        if (previous != null) trace("release pos=${debugPositionMs()}")
         hasStarted = false
         if (BuildConfig.DEBUG && previous != null) debugReleases++
         media = null
