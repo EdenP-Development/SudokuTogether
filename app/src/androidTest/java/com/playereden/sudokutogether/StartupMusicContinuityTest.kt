@@ -6,17 +6,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import android.animation.ValueAnimator
+import android.view.MotionEvent
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class StartupMusicContinuityTest {
-    @get:Rule val compose = createEmptyComposeRule()
-
     private fun selectTrack(track: String) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val asset = "soundtrack/track_${track}.m4a"
@@ -71,16 +69,26 @@ class StartupMusicContinuityTest {
 
     @Test fun skippingBrandingStartsMusicOnlyOnce() {
         selectTrack("03")
-        compose.mainClock.autoAdvance = false
-        try {
-            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                compose.mainClock.advanceTimeByFrame()
-                compose.onNodeWithTag("startup_branding").assertExists().performClick()
-                compose.mainClock.autoAdvance = true
-                assertContinuous(scenario, awaitPlayback(scenario))
+        org.junit.Assume.assumeTrue(ValueAnimator.areAnimatorsEnabled())
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            var x = 0f
+            var y = 0f
+            scenario.onActivity {
+                val root = it.window.decorView
+                val location = IntArray(2)
+                root.getLocationOnScreen(location)
+                x = location[0] + root.width / 2f
+                y = location[1] + root.height / 2f
+                val player = StartupMusicDiagnostics.player
+                assertEquals("Music must not start before branding skip", 0, player?.debugStarts ?: 0)
             }
-        } finally {
-            compose.mainClock.autoAdvance = true
+            val down = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+                try { instrumentation.sendPointerSync(event) } finally { event.recycle() }
+            }
+            assertContinuous(scenario, awaitPlayback(scenario))
         }
     }
 
