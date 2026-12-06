@@ -70,7 +70,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     }
     fun selectTrack(position: Int) {
         if (order.isEmpty()) return
-        index = position.mod(order.size)
+        val nextIndex = position.mod(order.size)
+        if (nextIndex != index) player.clearResumePosition()
+        index = nextIndex
         if (order[index] in bundled) preferences.edit().putString("last_track", order[index].toString()).apply()
     }
     fun title(uri: Uri): String = runCatching {
@@ -113,7 +115,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
             if (event == Lifecycle.Event.ON_RESUME) foreground = true
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
                 foreground = false
-                player.stop()
+                player.suspendForLifecycle()
                 preparing = false
                 playing = false
                 if (!interrupted && order.isNotEmpty()) message = "Music stopped."
@@ -124,7 +126,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     }
     LaunchedEffect(enabled, foreground, musicEnabled) {
         if (!enabled || !foreground || !musicEnabled) {
-            player.stop()
+            if (!enabled || !musicEnabled) player.stop() else player.suspendForLifecycle()
             preparing = false
             playing = false
             if (!interrupted && order.isNotEmpty()) message = "Music stopped."
@@ -215,6 +217,9 @@ internal class PilotPlayer(private val context: Context) {
     private val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var media: MediaPlayer? = null
     private var activeUri: Uri? = null
+    private var resumeUri: Uri? = null
+    private var resumePositionMs = 0
+    private var hasStarted = false
     private var focus: AudioFocusRequest? = null
     private var callback: (() -> Unit)? = null
     private var level = .50f
@@ -233,7 +238,8 @@ internal class PilotPlayer(private val context: Context) {
     @Suppress("DEPRECATION")
     fun start(uri: Uri, volume: Float, looping: Boolean, onStarted: () -> Unit, onFinished: () -> Unit, onStopped: () -> Unit): Boolean {
         if (media != null && activeUri == uri) return true
-        stop()
+        if (resumeUri != uri) clearResumePosition()
+        releasePlayer()
         level = volume
         callback = onStopped
         return try {
@@ -255,10 +261,26 @@ internal class PilotPlayer(private val context: Context) {
             } else next.setDataSource(context, uri)
             next.isLooping = looping
             next.setOnCompletionListener { if (media === it) { stop(); onFinished() } }
+            fun begin(prepared: MediaPlayer) {
+                if (media !== prepared || hasStarted) return
+                try {
+                    prepared.setVolume(level, level)
+                    prepared.start()
+                    hasStarted = true
+                    clearResumePosition()
+                    if (BuildConfig.DEBUG) debugStarts++
+                    onStarted()
+                } catch (_: Exception) { fail(prepared) }
+            }
             next.setOnPreparedListener {
                 if (media === it) {
-                    try { it.setVolume(level, level); it.start(); if (BuildConfig.DEBUG) debugStarts++; onStarted() }
-                    catch (_: Exception) { fail(it) }
+                    try {
+                        val target = if (resumeUri == uri) resumePositionMs else 0
+                        if (target > 0 && target < it.duration) {
+                            it.setOnSeekCompleteListener { sought -> begin(sought) }
+                            it.seekTo(target.toLong(), MediaPlayer.SEEK_CLOSEST)
+                        } else begin(it)
+                    } catch (_: Exception) { fail(it) }
                 }
             }
             next.setOnErrorListener { failed, _, _ -> fail(failed); true }
@@ -279,9 +301,32 @@ internal class PilotPlayer(private val context: Context) {
         runCatching { media?.setVolume(level, level) }
     }
 
-    @Suppress("DEPRECATION")
-    fun stop() {
+    fun clearResumePosition() {
+        resumeUri = null
+        resumePositionMs = 0
+    }
+
+    // A temporary lifecycle interruption retains only in-memory track position.
+    // Repeated pause/stop events must not erase an already captured position.
+    fun suspendForLifecycle() {
         val previous = media
+        if (previous != null && hasStarted) {
+            val position = runCatching { previous.currentPosition }.getOrDefault(0)
+            resumeUri = activeUri
+            resumePositionMs = position.coerceAtLeast(0)
+        }
+        releasePlayer()
+    }
+
+    fun stop() {
+        clearResumePosition()
+        releasePlayer()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun releasePlayer() {
+        val previous = media
+        hasStarted = false
         if (BuildConfig.DEBUG && previous != null) debugReleases++
         media = null
         activeUri = null
