@@ -1,3 +1,25 @@
+## B4-ITCH-06 — Final devlog and owner publication preparation (2026-12-05)
+Copy-ready devlog HTML below supersedes earlier candidate copy; title GridMates: Sudoku — Beta 4 | Make It Yours; Major Update. Owner review/publication remains pending. Retain existing project, cover, gallery, description and optional donation pricing. Upload unchanged GridMates-Sudoku-Beta4.apk (56105620 bytes, SHA256 99dcd2c59c5712b06a24ed312af7c85ff587d54cfe5a2f8f0739858f94c88f39), mark Android; deliberately hide superseded Beta3 download after verifying new upload, do not delete historical archive. Use approved PNG at docs/promo/beta4/make-it-yours-approved.png for devlog only; Drive metadata rechecked size and SHA256 matching prior receipt, not fresh byte retrieval. Add Sound disclosure to existing Code/Graphics and review applicable Text/Dialog. Preview before owner publishes. No new APK, no storefront mutation. Bounded rights review in hub SUDOKU_RIGHTS_PILOT.md B4-ITCH-02 found no concrete rebuild trigger; full notice reconciliation and required physical/upgrade evidence disposition remain open. Resolve actual mandatory gaps before publication; no blanket clearance. Post-publication verify page/devlog/download SHA256, then update product/hub registry.
+
+### Final proposed devlog HTML
+```html
+<p>Hey everyone!</p>
+<p>Beta 4 is all about making GridMates a little more comfortable, a little more personal, and a little more your own.</p>
+<p>I've been spending time improving the little things that make playing Sudoku more enjoyable, whether you're relaxing with a puzzle by yourself or sharing a game with someone else.</p>
+<h2>What's new?</h2>
+<ul><li><strong>More personality:</strong> Five companions now have their own set of expressions and reactions.</li><li><strong>Make it yours:</strong> Browse player icons through themed collection albums and keep track of your collection progress.</li><li><strong>Daily puzzles:</strong> A dedicated Daily menu makes it easier to find your daily challenge and revisit your recent activity.</li><li><strong>A better puzzle experience:</strong> Rebalanced Medium difficulty, refined menus, accessibility improvements and smoother navigation.</li><li><strong>Better together:</strong> Improved Co-op and Versus layouts, player profiles, achievements and Quick Chat.</li></ul>
+<p>I've also made various stability improvements and added offline access to credits and licenses.</p>
+<h2>Updating your game</h2>
+<p>Before updating, I recommend backing up your progress through Settings → Progress → Back up progress.</p>
+<p>If you're coming from a compatible Beta 2 or Beta 3 installation, install the new APK over your existing game. If installation fails, please don't uninstall the game or clear its data.</p>
+<p>Players still using Beta 1 will need to transfer their progress using the backup and restore feature. New Medium puzzle times are not directly comparable with older Medium records.</p>
+<h2>A little more GridMates</h2>
+<p>My goal is still to create a welcoming little puzzle game that anyone can enjoy, without making things unnecessarily complicated.</p>
+<p>I use AI-assisted tools for parts of development, artwork and music while continuing to guide the game's design and test its development.</p>
+<p>Thank you to everyone who has given GridMates a try. As always, suggestions and feedback are welcome!</p>
+<p>— Spudacus</p><p><em>GridMates — Good puzzles. Good company.</em></p>
+```
+
 ## B4-ITCH-05A — Approved devlog artwork preserved (2026-12-05)
 Original approved ChatGPT generation 16c150fa-3aa6-48f6-806c-f79adc1671cd, PNG RGB 1672x941, 1977642 bytes, SHA256 0deb5ef6d377b2b9ee4ac9783965910ddb9551ed77d0a1ceb0230b7f70b04e7c. Original conversation bytes and independently retrieved private Drive copy match SHA256 and format. No processing or regeneration; exact approved original is also the upload export. Git blob 00716722415c63792c690e6bab4c30a134680179 at docs/promo/beta4/make-it-yours-approved.png; promotional only, not gameplay screenshot or runtime asset. Initial design superseded, existing evergreen art unchanged. Private archive locator omitted. Git checkout verification separate from transfer. Follow ARTWORK_PIPELINE.md sections 3, 8 and 9. Owner approved artwork, no storefront publication yet.
 
