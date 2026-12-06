@@ -1,10 +1,13 @@
-name: Build signed Android APK and App Bundle
+name: Legacy Beta 1 signed Android APK and App Bundle (retired)
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   android:
+    # Legacy release path is retired on the cumulative Beta 4 baseline.
+    # Historical workflow revisions remain recoverable; do not sign current source with the legacy key.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
