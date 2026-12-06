@@ -1,0 +1,44 @@
+name: Beta 4 soundtrack source audit
+on:
+  push:
+    branches: [fix/beta4-startup-music]
+    paths: ['.github/workflows/beta4-soundtrack-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/fix/beta4-startup-music'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Recover exact bundled soundtrack
+        run: python3 scripts/prepare_beta3_soundtrack.py
+      - name: Inspect AAC timing and decode continuity
+        run: |
+          set -euo pipefail
+          mkdir -p audio-audit
+          for track in build/beta3-audio-assets/soundtrack/*.m4a; do
+            name="$(basename "$track" .m4a)"
+            ffprobe -v error -show_format -show_streams -of json "$track" > "audio-audit/$name-metadata.json"
+            ffprobe -v error -select_streams a:0 -read_intervals '%+15' -show_packets -show_entries packet=pts_time,dts_time,duration_time,flags -of json "$track" > "audio-audit/$name-intro-packets.json"
+            ffmpeg -v error -xerror -i "$track" -f null -
+          done
+          python3 - <<'PY'
+          import json, pathlib
+          for p in sorted(pathlib.Path('audio-audit').glob('*-intro-packets.json')):
+              packets = json.loads(p.read_text())['packets']
+              pts = [float(x['pts_time']) for x in packets if 'pts_time' in x]
+              assert pts, p
+              assert all(b > a for a,b in zip(pts,pts[1:])), f'Nonmonotonic intro timestamps: {p}'
+              print(p.name, 'packets=', len(pts), 'first=', pts[0], 'last=', pts[-1])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Beta4-soundtrack-timing-audit
+          path: audio-audit/
+          retention-days: 7
