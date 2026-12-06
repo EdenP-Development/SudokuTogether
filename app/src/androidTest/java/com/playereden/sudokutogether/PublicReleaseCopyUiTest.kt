@@ -23,7 +23,7 @@ class PublicReleaseCopyUiTest {
     @Test fun aboutUsesCurrentVersionAndExplainsSafeProgressAndTrustedWifi() {
         compose.setContent {
             SudokuTogetherTheme {
-                AboutGame(onDismiss = {}, share = null)
+                AboutGame(onDismiss = {})
             }
         }
         compose.onNodeWithTag("about_gridmates").assertExists()
@@ -36,11 +36,65 @@ class PublicReleaseCopyUiTest {
         // this test's fixed input, so no fake navigation is asserted.
     }
 
-    @Test fun permittedSharingExplainsThatSavedProgressIsNeverInAnApk() {
-        compose.setContent { SudokuTogetherTheme { AboutGame({}, share = {}) } }
-        compose.onNodeWithText("Share game installer").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Shares the installed game APK, not your saved puzzles or progress.",
-            substring = true).performScrollTo().assertIsDisplayed()
+    @Test fun installerSharingIsRetiredAndOfficialDownloadGuidanceRemains() {
+        compose.setContent { SudokuTogetherTheme { AboutGame {} } }
+        compose.onNodeWithText("Getting the game").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Use the official GridMates download page", substring = true)
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Share game installer").assertDoesNotExist()
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        org.junit.Assert.assertNull(context.packageManager.resolveContentProvider(context.packageName + ".files", 0))
+    }
+
+    @Test fun bundledFontNoticesAreReadableFromAbout() {
+        compose.setContent { SudokuTogetherTheme { AboutGame {} } }
+        compose.onNodeWithText("Credits and licenses").performScrollTo().assertIsDisplayed()
+        val titles = listOf("Original font collection", "Atkinson Hyperlegible Next", "Courier Prime", "Literata", "Oswald")
+        for (title in titles) {
+            compose.onNodeWithText(title).performScrollTo().performClick()
+            compose.onNodeWithTag("font_license_dialog").assertExists()
+            compose.onNodeWithTag("font_license_text").assertTextContains("SIL OPEN FONT LICENSE", substring = true, ignoreCase = true)
+            compose.onNodeWithText("Back to About").performClick()
+            compose.onNodeWithTag("about_gridmates").assertExists()
+        }
+    }
+
+    @Test fun bundledSoftwareNoticesAreReadableFromAbout() {
+        compose.setContent { SudokuTogetherTheme { AboutGame {} } }
+        compose.onNodeWithText("Software licenses").performScrollTo().assertIsDisplayed()
+        val titles = listOf("Software attribution", "Apache License 2.0", "Kotlin and JSpecify licenses",
+            "Kotlin Coroutines license", "Kotlin Serialization license", "JetBrains Annotations license")
+        for (title in titles) {
+            compose.onNodeWithText(title).performScrollTo().performClick()
+            compose.onNodeWithTag("font_license_dialog").assertExists()
+            compose.onNodeWithTag("font_license_text").assertTextContains(
+                if (title == "Software attribution") "Guava ListenableFuture 1.0" else "Apache License",
+                substring = true, ignoreCase = true)
+            compose.onNodeWithText("Back to About").performClick()
+        }
+    }
+
+    @Test fun expandedRulesStartAtTopAndRemainScrollable() {
+        compose.setContent { SudokuTogetherTheme { SudokuHelpDialog({}, null) } }
+        compose.onNodeWithText("More rules and controls").performClick()
+        compose.onNodeWithText("Board controls").assertIsDisplayed()
+        compose.onNodeWithText("Nearby play").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Back to basics").performClick()
+        compose.onNodeWithText("More rules and controls").performClick()
+        compose.onNodeWithText("Board controls").assertIsDisplayed()
+    }
+
+    @Test fun soundtrackSelectionIsExposedAndClickable() {
+        var clicked = false
+        compose.setContent { SudokuTogetherTheme {
+            androidx.compose.foundation.layout.Column {
+                SoundtrackChoice("Current track", true, true) {}
+                SoundtrackChoice("Other track", false, true) { clicked = true }
+            }
+        } }
+        compose.onNodeWithText("Current track").assertIsSelected()
+        compose.onNodeWithText("Other track").assertIsNotSelected().performClick()
+        compose.runOnIdle { assertTrue(clicked) }
     }
 
     @Test fun restorePreviewShowsRealEarnedItemCountForLegacyBackups() {

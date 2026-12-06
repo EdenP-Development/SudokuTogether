@@ -35,6 +35,49 @@ class LocalPlayerStoreTest {
         return LocalPlayerData(playerId = "existing-player", activeSolo = solo)
     }
 
+    @Test fun oversizedUpdateCannotModifyEitherCommittedCopy() {
+        val original = saved()
+        val bytes = json.encodeToString(original).toByteArray(Charsets.UTF_8)
+        val file = target().also { it.writeBytes(bytes) }
+        val recovery = File(file.path + ".recovery").also { it.writeBytes(bytes) }
+        val store = LocalPlayerStore(file, bytes.size.toLong() + 1024)
+        val before = store.current()
+        val oversized = before.activeSolo!!.copy(id = "x".repeat(4096))
+        assertThrows(IOException::class.java) { store.update { it.copy(activeSolo = oversized) } }
+        assertEquals(before, store.current())
+        assertArrayEquals(bytes, file.readBytes())
+        assertArrayEquals(bytes, recovery.readBytes())
+        assertEquals(before, LocalPlayerStore(file, bytes.size.toLong() + 1024).current())
+    }
+
+    @Test fun oversizedRestoreCannotModifyEitherCommittedCopy() {
+        val original = saved()
+        val bytes = json.encodeToString(original).toByteArray(Charsets.UTF_8)
+        val file = target().also { it.writeBytes(bytes) }
+        val recovery = File(file.path + ".recovery").also { it.writeBytes(bytes) }
+        val store = LocalPlayerStore(file, bytes.size.toLong() + 1024)
+        val before = store.current()
+        val oversized = before.copy(activeSolo = before.activeSolo!!.copy(id = "x".repeat(4096)))
+        assertThrows(IOException::class.java) { store.replaceForRestore(oversized, rollback = false) }
+        assertEquals(before, store.current())
+        assertArrayEquals(bytes, file.readBytes())
+        assertArrayEquals(bytes, recovery.readBytes())
+    }
+
+    @Test fun malformedUtf8CannotSilentlyChangePlayerIdentity() {
+        val serialized = json.encodeToString(saved())
+        val encoded = serialized.toByteArray(Charsets.UTF_8)
+        val index = serialized.indexOf("existing-player")
+        assertTrue(index >= 0)
+        val offset = serialized.substring(0, index).toByteArray(Charsets.UTF_8).size
+        encoded[offset] = 0xff.toByte()
+        val file = target().also { it.writeBytes(encoded) }
+        val store = LocalPlayerStore(file)
+        assertFalse(store.canSave)
+        assertThrows(IOException::class.java) { store.update { it } }
+        assertArrayEquals(encoded, file.readBytes())
+    }
+
     @Test fun unreadableProfileCannotBeOverwrittenByANewEmptyProfile() {
         val file = target().also { it.writeText("broken original progress") }
         val store = LocalPlayerStore(file)
@@ -197,6 +240,35 @@ class LocalPlayerStoreTest {
         assertEquals("wife-test-profile", reopened.playerId)
         assertTrue(Cosmetics.allowed("rose", reopened.records, reopened.ownedCosmeticIds))
         assertTrue("woodland_robin" in reopened.ownedCosmeticIds)
+    }
+
+    @Test fun actualRecordRetentionBoundaryKeepsEarnedSoloRewardsAfterRestart() {
+        val file = target()
+        val store = LocalPlayerStore(file)
+        val solo = (1..5).map {
+            GameRecord("old-solo-$it", SOLO, "SOLVED", "puzzle", 1000L, 30, it.toLong(), "EASY")
+        }
+        val coop = (1..(MAX_RECORDS - solo.size)).map {
+            GameRecord("coop-$it", COOP, "SOLVED", "puzzle", 1000L, 30, (it + 5).toLong())
+        }
+        val initial = store.update { it.copy(records = solo + coop) }
+        assertEquals(MAX_RECORDS, initial.records.size)
+        assertTrue("steady-hand" in initial.earnedAchievementIds)
+        assertTrue("rose" in initial.ownedCosmeticIds)
+        val appended = (1..5).map { n -> coop.last().copy(id = "new-coop-$n",
+            finishedAtMs = (MAX_RECORDS + n).toLong()) }
+        val trimmed = store.update { it.copy(records = (it.records + appended).takeLast(MAX_RECORDS),
+            earnedAchievementIds = emptyList(), ownedCosmeticIds = emptyList()) }
+        assertEquals(MAX_RECORDS, trimmed.records.size)
+        assertTrue(trimmed.records.none { it.mode == SOLO })
+        val reopened = LocalPlayerStore(file).current()
+        assertEquals(trimmed, reopened)
+        assertEquals(initial.playerId, reopened.playerId)
+        assertTrue(reopened.earnedAchievementIds.containsAll(initial.earnedAchievementIds))
+        assertTrue(reopened.ownedCosmeticIds.containsAll(initial.ownedCosmeticIds))
+        assertTrue(Achievements.progress(reopened.records, reopened.earnedAchievementIds)
+            .single { it.id == "steady-hand" }.unlocked)
+        assertTrue(Cosmetics.allowed("rose", reopened.records, reopened.ownedCosmeticIds))
     }
 
     @Test fun aTamperedCosmeticOwnershipListCannotReplaceExistingProgress() {

@@ -1,0 +1,51 @@
+name: Beta 4 experimental difficulty bands
+on:
+  push:
+    branches: [feat/beta4-calibration]
+    paths: ['.github/workflows/beta4-experimental-bands.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Evaluate fresh intermediate candidates
+        env:
+          GRIDMATES_DIFFICULTY_AUDIT: '1'
+        run: |
+          set -o pipefail
+          ./gradlew :core:test --tests '*Beta4ExperimentalBandsTest' --rerun-tasks --no-daemon --max-workers=2 --console=plain | tee experimental-bands.txt
+      - name: Extract and validate CSV
+        run: |
+          python3 - <<'PY'
+          import csv, re
+          from pathlib import Path
+          lines = Path('experimental-bands.txt').read_text().splitlines()
+          rows = [l.strip() for l in lines if re.match(r'^\s*(34|32|30|29),\d+,', l)]
+          assert len(rows) == 1200, len(rows)
+          header = 'floor,seed,legacy,band,clues,elims,oneSingle,meanSingles,maxElimRun'
+          Path('experimental-bands.csv').write_text(header+'\n'+'\n'.join(rows)+'\n')
+          from collections import Counter
+          parsed = list(csv.DictReader([header]+rows))
+          assert len({(r['floor'],r['seed']) for r in parsed}) == 1200
+          assert all(int(r['clues']) >= int(r['floor']) for r in parsed)
+          for floor in ('34','32','30','29'):
+              print(floor, Counter(r['band'] for r in parsed if r['floor']==floor))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beta4-experimental-bands
+          path: |
+            experimental-bands.txt
+            experimental-bands.csv
+            core/build/test-results/test/
+          retention-days: 14

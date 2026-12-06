@@ -8,28 +8,39 @@ import java.util.concurrent.Executors
 class GuestClient(private val socketFactory: () -> Socket = { Socket() }, private val listener: (ClientEvent) -> Unit = {}) : AutoCloseable {
     private val reader = Executors.newSingleThreadExecutor(threads("sudoku-input"))
     @Volatile private var link: Link? = null
+    @Volatile private var latestSnapshot: Snapshot? = null
+    @Volatile private var latestStatus: RoomStatus? = null
     private fun emit(event: ClientEvent) { runCatching { listener(event) } }
-    fun connect(host: String, port: Int, code: String, name: String, resumeToken: String? = null, appearance: Appearance = Appearance()) {
+    fun connect(host: String, port: Int, code: String, name: String, resumeToken: String? = null, appearance: Appearance = Appearance(), expectedSessionId: String? = null, profileSummary: MultiplayerProfileSummary? = null) {
         require(Cosmetics.valid(appearance))
+        require(profileSummary == null || profileSummary.isValid())
+        if (NameCollection.parseCanonical(name) == null) throw IOException("Choose an approved player name.")
         if (host.isBlank() || port !in 1..65535) throw IOException("Enter a valid host address and port.")
         check(link == null) { "Already connected" }
         val socket = socketFactory()
         try {
             socket.connect(InetSocketAddress(host, port), 5000); socket.soTimeout = 8000; socket.tcpNoDelay = true
-            Protocol.write(socket.getOutputStream(), Message("hello", code = code, name = cleanName(name, "Partner"), token = resumeToken, appearance = appearance))
+            Protocol.write(socket.getOutputStream(), Message("hello", code = code, name = name, token = resumeToken, appearance = appearance, text = ProfileExchange.CAPABILITY))
             val welcome = try { Protocol.read(socket.getInputStream()) }
                 catch (e: java.io.EOFException) {
                     throw IOException("Connection closed. Check that both phones use the same app version, then try again.", e)
                 }
-            if (welcome.type == "error") throw IOException(welcome.text.take(300))
+            if (welcome.type == "error") throw IOException(approvedRoomError(welcome.text))
             if (welcome.type != "welcome" || welcome.version != WIRE_PROTOCOL_VERSION || welcome.snapshot == null || welcome.status == null || welcome.token == null) throw IOException("The host is running an incompatible app version.")
+            validateNetworkIdentity(welcome.snapshot)
             validateSnapshot(welcome.snapshot)
+            if (expectedSessionId != null && welcome.snapshot.sessionId != expectedSessionId)
+                throw IOException("This is a different puzzle room. Rejoin your original room or start a new join.")
             if (welcome.token.length !in 32..128) throw IOException("Invalid rejoin credential")
             socket.soTimeout = 10_000
             val current = Link(socket) { drop(it, "Connection paused. Reconnect to the host to continue.") }; link = current
+            latestSnapshot = welcome.snapshot; latestStatus = welcome.status
+            val profileCapable = welcome.text == ProfileExchange.CAPABILITY
             emit(ClientEvent(welcome.snapshot, welcome.status, welcome.token, history = welcome.lines))
+            if (profileCapable) current.send(ProfileExchange.message(profileSummary))
             reader.execute {
                 var latest: Snapshot = welcome.snapshot
+                var receivedProfile = false
                 try {
                     while (!socket.isClosed) {
                         val message = Protocol.read(socket.getInputStream()); current.lastRead = System.nanoTime()
@@ -38,9 +49,15 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
                             "state" -> {
                                 val snapshot = message.snapshot ?: throw IOException("Missing puzzle")
                                 val status = message.status ?: throw IOException("Missing room state")
+                                validateNetworkIdentity(snapshot)
                                 validateSnapshot(snapshot)
+                                // The host publishes the same guest-facing state in both fields.
+                                // Equality avoids a second expensive puzzle validation and rejects
+                                // any hidden or inconsistent board/name data in the outcome.
+                                if (message.outcome?.let { it.snapshot != snapshot } == true)
+                                    throw IOException("Inconsistent move result")
                                 if (snapshot.sessionId != latest.sessionId || (snapshot.epoch == latest.epoch && snapshot.revision < latest.revision)) throw IOException("Out-of-order puzzle state")
-                                latest = snapshot; emit(ClientEvent(snapshot, status, outcome = message.outcome))
+                                latest = snapshot; latestSnapshot = snapshot; latestStatus = status; emit(ClientEvent(snapshot, status, outcome = message.outcome))
                             }
                             "select" -> {
                                 if (message.cell !in -1..80) throw IOException("Invalid selection")
@@ -51,8 +68,19 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
                                 if (line.player !in listOf(HOST, GUEST) || line.text.isBlank()) throw IOException("Invalid chat sender")
                                 emit(ClientEvent(chat = line))
                             }
+                            "partner_ping" -> {
+                                val marker = message.partnerPing ?: throw IOException("Missing partner marker")
+                                if (marker.matches(latest) && latestStatus?.let { it.hostActive && it.guestActive } == true)
+                                    emit(ClientEvent(partnerPing = marker))
+                            }
+                            "profile_summary" -> {
+                                if (!profileCapable || receivedProfile) throw IOException("Unexpected profile summary")
+                                val summary = ProfileExchange.decode(message)
+                                receivedProfile = true
+                                emit(ClientEvent(peerProfile = summary, profileReceived = true))
+                            }
                             "ping" -> current.send(Message("pong"))
-                            "error" -> throw IOException(message.text.take(300))
+                            "error" -> throw IOException(approvedRoomError(message.text))
                             else -> throw IOException("Unsupported game message")
                         }
                     }
@@ -63,7 +91,7 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
     private fun drop(current: Link, reason: String) {
         synchronized(this) {
             if (link !== current) return
-            link = null; current.close(); emit(ClientEvent(disconnected = true, message = reason))
+            link = null; latestSnapshot = null; latestStatus = null; current.close(); emit(ClientEvent(disconnected = true, message = reason))
         }
     }
     fun submit(operation: Operation) {
@@ -71,9 +99,16 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
         current.send(Message("move", operation = operation))
     }
     fun select(cell: Int) { if (cell in -1..80) link?.send(Message("select", cell = cell)) }
+    fun partnerPing(marker: PartnerPing): Boolean {
+        val current = link ?: return false
+        val snapshot = latestSnapshot ?: return false
+        if (!marker.matches(snapshot) || latestStatus?.let { it.hostActive && it.guestActive } != true) return false
+        current.send(Message("partner_ping", partnerPing = marker))
+        return true
+    }
     fun sendChat(text: String) {
-        val content = ChatRules.clean(text)
-        if (content.isNotEmpty()) (link ?: throw IOException("Reconnect to chat.")).send(Message("chat", text = content))
+        require(QuickChat.isPreset(text)) { "Choose an approved Quick Chat message." }
+        (link ?: throw IOException("Reconnect to chat.")).send(Message("chat", text = text))
     }
     fun changeAppearance(appearance: Appearance) {
         require(Cosmetics.valid(appearance))
@@ -81,6 +116,20 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
     }
     fun setForeground(active: Boolean) { link?.send(Message("presence", active = active)) }
     override fun close() {
-        synchronized(this) { val current = link; link = null; current?.close(); reader.shutdownNow() }
+        synchronized(this) { val current = link; link = null; latestSnapshot = null; latestStatus = null; current?.close(); reader.shutdownNow() }
     }
 }
+
+private fun validateNetworkIdentity(snapshot: Snapshot) {
+    if (NameCollection.parseCanonical(snapshot.hostName) == null ||
+        snapshot.guestName?.let { NameCollection.parseCanonical(it) == null } == true)
+        throw IOException("Invalid player name in room state.")
+}
+
+internal fun approvedRoomError(text: String): String = if (text in setOf(
+    "This room has closed.", "Install the same app version on both phones.",
+    "This room already has two players.", "Too many incorrect codes. Try again in a minute.",
+    "That room code is incorrect.", "Choose an approved player name.",
+    "This game already has a partner. Use the same phone to rejoin, or ask the host to replace the partner.",
+    "That saved invitation is no longer valid. Join again with the room code."
+)) text else "Could not join this room."

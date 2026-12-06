@@ -1,0 +1,51 @@
+name: Beta 4 difficulty baseline
+on:
+  push:
+    branches: [feat/beta4-calibration]
+    paths: ['.github/workflows/beta4-difficulty-baseline.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Run fixed seed raw candidate audit
+        env:
+          GRIDMATES_DIFFICULTY_AUDIT: '1'
+        run: |
+          set -o pipefail
+          ./gradlew :core:test --tests '*Beta4DifficultyBaselineTest' --rerun-tasks --no-daemon --max-workers=2 --console=plain | tee difficulty-baseline.txt
+      - name: Extract and validate CSV
+        run: |
+          python3 - <<'PY'
+          import csv, re
+          from pathlib import Path
+          lines = Path('difficulty-baseline.txt').read_text().splitlines()
+          rows = [l.strip() for l in lines if re.match(r'^\s*(36|29|24),\d+,', l)]
+          assert len(rows) == 1002, len(rows)
+          header = 'floor,seed,grade,solved,unique,clues,placements,eliminations,highest,techniques,elapsedMicros'
+          Path('difficulty-baseline.csv').write_text(header+'\n'+'\n'.join(rows)+'\n')
+          from collections import Counter
+          parsed = list(csv.DictReader([header]+rows))
+          assert len({(r['floor'],r['seed']) for r in parsed}) == 1002
+          assert all(r['unique'] == 'true' for r in parsed)
+          for floor in ('36','29','24'):
+              print(floor, Counter(r['grade'] for r in parsed if r['floor']==floor))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beta4-difficulty-baseline
+          path: |
+            difficulty-baseline.txt
+            difficulty-baseline.csv
+            core/build/test-results/test/
+          retention-days: 14

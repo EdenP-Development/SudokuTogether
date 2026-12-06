@@ -15,6 +15,13 @@ object SudokuAssistance {
         val explanation: String get() = steps.first().explanation
     }
 
+    /** Why an alternative square in the hidden single's group cannot contain the digit. */
+    enum class ExclusionKind { OCCUPIED, PEER_DIGIT, EARLIER_DEDUCTION }
+    data class PlacementExclusion(val cell: Int, val kind: ExclusionKind, val blocker: Int? = null)
+
+    /** A digit ruled out of a naked single by a visible peer or a prior proof step. */
+    data class DigitExclusion(val digit: Int, val blocker: Int?, val earlierStep: Int?)
+
     data class CoachStep(
         val technique: HumanSudoku.Technique,
         val sourceCells: List<Int>,
@@ -23,7 +30,12 @@ object SudokuAssistance {
         val digits: List<Int>,
         val explanation: String,
         /** Candidates removed from each target at this step, empty for placements. */
-        val eliminations: Map<Int, List<Int>>
+        val eliminations: Map<Int, List<Int>>,
+        /** Actual candidates in proof squares immediately before this deduction. */
+        val proofCandidates: Map<Int, List<Int>> = emptyMap(),
+        val placementGroup: List<Int> = emptyList(),
+        val placementExclusions: List<PlacementExclusion> = emptyList(),
+        val digitExclusions: List<DigitExclusion> = emptyList()
     )
 
     enum class CheckKind { CONFLICT, INCORRECT_ENTRY, CORRECT_SO_FAR, NO_ENTRIES }
@@ -41,7 +53,8 @@ object SudokuAssistance {
         val conflicts = Sudoku.conflicts(visible)
         if (conflicts.isNotEmpty()) {
             val target = entries.firstOrNull { it in conflicts } ?: return null
-            return EntryCheck(CheckKind.CONFLICT, target, conflicts)
+            val related = conflicts.filter { it == target || (isPeer(target, it) && visible[it] == visible[target]) }.toSet()
+            return EntryCheck(CheckKind.CONFLICT, target, related)
         }
         for (cell in entries) {
             val trial = puzzle.clues.toMutableList().also { it[cell] = visible[cell] }

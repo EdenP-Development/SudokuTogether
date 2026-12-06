@@ -9,7 +9,10 @@ import java.io.IOException
 import java.util.UUID
 
 /** A verified primary plus a last-good private recovery snapshot. Schema 1 stays compatible. */
-class LocalPlayerStore(file: File) {
+class LocalPlayerStore internal constructor(file: File, private val profileMaxBytes: Long) {
+    constructor(file: File) : this(file, LOCAL_PROFILE_MAX_BYTES)
+
+    init { require(profileMaxBytes in 1..LOCAL_PROFILE_MAX_BYTES) }
     private val atomic = AtomicFile(file)
     private val recovery = AtomicFile(File(file.path + ".recovery"))
     private val json = Json { encodeDefaults = true }
@@ -29,7 +32,7 @@ class LocalPlayerStore(file: File) {
         if (loaded != null) {
             // Old saves remain readable. Keep already-earned unlocks in memory;
             // only write the upgraded profile during a normal verified save.
-            data = Cosmetics.preserveEarned(loaded)
+            data = Achievements.preserveEarned(Cosmetics.preserveEarned(loaded))
             val preserve = buildList {
                 if (primary == null || hasSidecars(atomic)) addAll(sources(atomic))
                 if (backup == null || hasSidecars(recovery)) addAll(sources(recovery))
@@ -62,8 +65,9 @@ class LocalPlayerStore(file: File) {
         val legacyBackup = File(file.baseFile.path + ".bak")
         val candidate = if (legacyBackup.exists()) legacyBackup else file.baseFile
         val text = candidate.inputStream().use {
-            if (it.channel.size() > LOCAL_PROFILE_MAX_BYTES) throw IOException("Local progress is too large to read safely.")
-            it.readBytes().toString(Charsets.UTF_8)
+            if (it.channel.size() > profileMaxBytes) throw IOException("Local progress is too large to read safely.")
+            // Reject malformed UTF-8 instead of silently changing saved identity or text.
+            it.readBytes().decodeToString(throwOnInvalidSequence = true)
         }
         return json.decodeFromString<LocalPlayerData>(text).also(::validateLocalPlayerData)
     }
@@ -85,14 +89,18 @@ class LocalPlayerStore(file: File) {
         // Normal updates are monotonic for earned rewards: even a future caller
         // rebuilding a profile cannot accidentally drop previous ownership.
         // Explicit, confirmed portable restore uses replaceForRestore instead.
-        val next = Cosmetics.preserveEarned(proposed.copy(
-            ownedCosmeticIds = (data.ownedCosmeticIds + proposed.ownedCosmeticIds).distinct()
-        ))
+        val next = Achievements.preserveEarned(Cosmetics.preserveEarned(proposed.copy(
+            ownedCosmeticIds = (data.ownedCosmeticIds + proposed.ownedCosmeticIds).distinct(),
+            earnedAchievementIds = (data.earnedAchievementIds + proposed.earnedAchievementIds).distinct()
+        )))
         require(next.playerId == data.playerId)
         validateLocalPlayerData(next)
         if (next == data && !needsRepair) return data
-        writeProfile(recovery, data)
-        writeProfile(atomic, next)
+        // Preflight both payloads before touching either committed copy.
+        val nextBytes = encodeProfile(next)
+        val previousBytes = encodeProfile(data)
+        writeVerifiedAtomic(recovery, previousBytes)
+        writeVerifiedAtomic(atomic, nextBytes)
         data = next; needsRepair = false
         return data
     }
@@ -103,12 +111,13 @@ class LocalPlayerStore(file: File) {
         }
         // Only replaying our private journal can recover an identity that had not yet been saved.
         require(rollback || next.playerId == data.playerId)
-        val migrated = Cosmetics.preserveEarned(next)
+        val migrated = Achievements.preserveEarned(Cosmetics.preserveEarned(next))
         validateLocalPlayerData(migrated)
         // The separate transaction journal protects the previous pair. Both normal
         // profile copies must agree with the settings after the restore commits.
-        writeProfile(recovery, migrated)
-        writeProfile(atomic, migrated)
+        val bytes = encodeProfile(migrated)
+        writeVerifiedAtomic(recovery, bytes)
+        writeVerifiedAtomic(atomic, bytes)
         if (read(atomic) != migrated || read(recovery) != migrated) throw IOException("Restored progress could not be reloaded.")
         data = migrated
         needsRepair = false
@@ -121,8 +130,11 @@ class LocalPlayerStore(file: File) {
         if (!canSave || persisted != data) throw IOException("Restored progress could not be reloaded.")
     }
 
-    private fun writeProfile(file: AtomicFile, saved: LocalPlayerData) =
-        writeVerifiedAtomic(file, json.encodeToString(saved).toByteArray(Charsets.UTF_8))
+    private fun encodeProfile(saved: LocalPlayerData): ByteArray {
+        val bytes = json.encodeToString(saved).toByteArray(Charsets.UTF_8)
+        if (bytes.size.toLong() > profileMaxBytes) throw IOException("Local progress is too large to save safely.")
+        return bytes
+    }
 }
 
 internal const val LOCAL_PROFILE_MAX_BYTES = 64L * 1024 * 1024
@@ -149,6 +161,9 @@ internal fun validateLocalPlayerData(saved: LocalPlayerData) {
     require(saved.ownedCosmeticIds.size <= Cosmetics.knownIds.size &&
         saved.ownedCosmeticIds.toSet().size == saved.ownedCosmeticIds.size &&
         saved.ownedCosmeticIds.all { it in Cosmetics.knownIds })
+    require(saved.earnedAchievementIds.size <= Achievements.knownIds.size &&
+        saved.earnedAchievementIds.toSet().size == saved.earnedAchievementIds.size &&
+        saved.earnedAchievementIds.all { it in Achievements.knownIds })
     fun validCell(cell: Cell): Boolean = cell.value in 0..9 && cell.notes in 0..511 &&
         cell.revision >= 0 && (cell.value == 0 || cell.notes == 0)
     fun validateProgress(solo: SoloProgress) {

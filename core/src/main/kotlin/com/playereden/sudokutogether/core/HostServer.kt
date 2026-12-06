@@ -1,6 +1,8 @@
 package com.playereden.sudokutogether.core
 
 import java.io.IOException
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.SecureRandom
@@ -18,6 +20,13 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     private val admissions = Semaphore(4)
     private var socket: ServerSocket? = null
     private var peer: Link? = null
+    private var profileSummary: MultiplayerProfileSummary? = null
+    /** Configure before starting a room; no sharing unless explicitly supplied. */
+    fun configureProfileSummary(summary: MultiplayerProfileSummary?) = synchronized(lock) {
+        check(socket == null && !closed)
+        require(summary == null || summary.isValid())
+        profileSummary = summary
+    }
     private var hostActive = true
     private var guestActive = false
     private var partnerCell = -1
@@ -26,8 +35,8 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     private val lastChatMs = mutableMapOf<String, Long>()
     private fun addChat(player: String, raw: String): Boolean {
         if (closed || (player == GUEST && peer == null)) return false
-        val clean = ChatRules.clean(raw)
-        if (clean.isBlank()) return false
+        if (!QuickChat.isPreset(raw)) return false
+        val clean = raw
         val now = System.currentTimeMillis()
         if (now - (lastChatMs[player] ?: 0) < ChatRules.MIN_INTERVAL_MS) return false
         lastChatMs[player] = now
@@ -35,9 +44,21 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
         chatHistory.addLast(line)
         while (chatHistory.size > ChatRules.HISTORY_LIMIT) chatHistory.removeFirst()
         peer?.send(Message("chat", line = line))
-        runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell, chat = line)) }
+        runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell, chat = line, peerConnected = peer != null)) }
         return true
     }
+    private val lastPartnerPing = mutableMapOf<String, Long>()
+    private fun forwardPartnerPing(player: String, marker: PartnerPing): Boolean {
+        if (closed || peer == null || !hostActive || !guestActive || !marker.matches(session.snapshot())) return false
+        val now = System.nanoTime()
+        val previous = lastPartnerPing[player]
+        if (previous != null && now - previous < TimeUnit.MILLISECONDS.toNanos(PartnerPing.MIN_INTERVAL_MS)) return false
+        lastPartnerPing[player] = now
+        if (player == HOST) peer?.send(Message("partner_ping", partnerPing = marker))
+        else runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell, partnerPing = marker, peerConnected = peer != null)) }
+        return true
+    }
+    fun partnerPing(marker: PartnerPing): Boolean = synchronized(lock) { forwardPartnerPing(HOST, marker) }
     fun chat(text: String): Boolean = synchronized(lock) { addChat(HOST, text) }
     fun setHostAppearance(appearance: Appearance) = synchronized(lock) {
         session.setAppearance(HOST, appearance); publish()
@@ -45,17 +66,25 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     private val failures = mutableMapOf<String, MutableList<Long>>()
     private fun status() = RoomStatus(hostActive, peer != null && guestActive, session.snapshot().guestName != null)
     private fun syncPresence() { session.setPresence(hostActive, peer != null && guestActive) }
-    private fun emit(outcome: Outcome? = null) { runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell, outcome)) } }
+    private fun emit(outcome: Outcome? = null) { runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell, outcome, peerConnected = peer != null)) } }
     private fun publish(outcome: Outcome? = null) {
         syncPresence()
         peer?.send(Message("state", snapshot = session.snapshotForGuest(), status = status(),
             outcome = outcome?.copy(snapshot = session.snapshotForGuest())))
         emit(outcome)
     }
-    fun start(): Int = synchronized(lock) {
+    fun start(bindAddress: InetAddress? = null): Int = synchronized(lock) {
         check(!closed) { "Room is closed" }
-        socket?.let { return@synchronized it.localPort }
-        val server = ServerSocket(0); socket = server
+        socket?.let {
+            check(bindAddress == null || it.inetAddress == bindAddress) { "Room already bound to another address" }
+            return@synchronized it.localPort
+        }
+        require(NameCollection.parseCanonical(session.snapshot().hostName) != null) { "Choose an approved host name." }
+        require(session.snapshot().guestName?.let { NameCollection.parseCanonical(it) != null } != false)
+        val server = ServerSocket()
+        try { server.bind(InetSocketAddress(bindAddress, 0)) }
+        catch (e: Exception) { runCatching { server.close() }; throw e }
+        socket = server
         acceptor.execute {
             while (!server.isClosed) {
                 val incoming = try { server.accept() } catch (_: IOException) { break }
@@ -74,6 +103,8 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     }
     private fun handle(incoming: Socket) {
         var admitted: Link? = null
+        var profileCapable = false
+        var receivedProfile = false
         try {
             incoming.soTimeout = 5000; incoming.tcpNoDelay = true
             val hello = Protocol.read(incoming.getInputStream())
@@ -88,14 +119,17 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
                 val attempts = failures.getOrPut(address) { mutableListOf() }.also { it.removeAll { time -> now - time > 60_000 } }
                 if (attempts.size >= 5) reject("Too many incorrect codes. Try again in a minute.")
                 if (session.requiresCode && hello.token == null && hello.code != code) { attempts.add(now); reject("That room code is incorrect.") }
-                val identity = try { session.admitGuest(hello.name, hello.token, hello.appearance) } catch (e: Exception) { reject(e.message ?: "Could not join this room.") }
+                val identity = try { session.admitCanonicalGuest(hello.name, hello.token, hello.appearance) } catch (e: Exception) { reject(approvedRoomError(e.message.orEmpty())) }
                 incoming.soTimeout = 10_000
                 val snapshot = session.snapshotForGuest()
                 val link = Link(incoming, ::drop); admitted = link; peer = link; partnerCell = -1
                 // A returning rival is ready for a rematch after sending foreground presence.
                 guestActive = snapshot.mode != VERSUS || !snapshot.completed
                 syncPresence()
-                Protocol.write(incoming.getOutputStream(), Message("welcome", snapshot = snapshot, status = status(), token = identity.token, lines = chatHistory.toList()))
+                profileCapable = hello.text == ProfileExchange.CAPABILITY
+                Protocol.write(incoming.getOutputStream(), Message("welcome", snapshot = snapshot, status = status(), token = identity.token, lines = chatHistory.toList(),
+                    text = if (profileCapable) ProfileExchange.CAPABILITY else ""))
+                if (profileCapable) link.send(ProfileExchange.message(profileSummary))
                 emit()
             }
             val link = admitted!!
@@ -115,9 +149,17 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
                         }
                         "presence" -> { guestActive = message.active; if (!guestActive) partnerCell = -1; publish() }
                         "chat" -> addChat(GUEST, message.text)
+                        "partner_ping" -> forwardPartnerPing(GUEST, message.partnerPing ?: throw IOException("Missing partner marker"))
                         "style" -> {
                             session.setAppearance(GUEST, message.appearance)
                             publish()
+                        }
+                        "profile_summary" -> {
+                            if (!profileCapable || receivedProfile) throw IOException("Unexpected profile summary")
+                            val summary = ProfileExchange.decode(message)
+                            receivedProfile = true
+                            runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell,
+                                peerProfile = summary, profileReceived = true, peerConnected = true)) }
                         }
                         "pong" -> Unit
                         else -> throw IOException("Unsupported game message")
@@ -145,12 +187,22 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     }
     fun replaceGuest() = synchronized(lock) {
         session.replaceGuest()
+        chatHistory.clear(); lastChatMs.clear(); lastPartnerPing.clear()
         val previous = peer; peer = null; guestActive = false; partnerCell = -1
         previous?.close(); publish()
     }
     // Preserve the seed overload for older tests and deterministic fixtures.
     fun newPuzzle(seed: Long) = newPuzzle(Sudoku.generate(seed))
     fun newPuzzle(puzzle: Puzzle) = synchronized(lock) { startPuzzle(puzzle) }
+
+    /** Reject a stale Co-op next-puzzle request without replacing the current board. */
+    fun nextCoopPuzzle(epoch: String, puzzle: Puzzle, canStart: () -> Boolean = { true }): Boolean = synchronized(lock) {
+        val current = session.snapshot()
+        if (closed || current.mode != COOP || current.epoch != epoch || !canStart())
+            return@synchronized false
+        startPuzzle(puzzle)
+        true
+    }
 
     fun nextRace(epoch: String, puzzle: Puzzle, afterFinish: Boolean, canStart: () -> Boolean = { true }): Boolean = synchronized(lock) {
         val current = session.snapshot()
@@ -164,6 +216,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
 
     private fun startPuzzle(puzzle: Puzzle) {
         session.newPuzzle(puzzle)
+        lastPartnerPing.clear()
         partnerCell = -1
         peer?.send(Message("select", cell = -1))
         publish()

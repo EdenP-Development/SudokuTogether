@@ -40,10 +40,10 @@ class NearbyRoomModelTest {
         app = FixtureApplication(instrumentation.targetContext, root)
     }
     @After fun clean() { main { models.forEach { it.home() } };root.deleteRecursively() }
-    @Test fun newRoomsDefaultOpenAndAnExplicitChoiceIsRemembered() {
-        val (first, _) = model();assertFalse(first.state.value.requireRoomCode)
-        main { first.setRequireRoomCode(true) };assertTrue(first.state.value.requireRoomCode)
-        val (restored, _) = model();assertTrue(restored.state.value.requireRoomCode)
+    @Test fun newRoomsDefaultProtectedAndAnExplicitChoiceIsRemembered() {
+        val (first, _) = model();assertTrue(first.state.value.requireRoomCode)
+        main { first.setRequireRoomCode(false) };assertFalse(first.state.value.requireRoomCode)
+        val (restored, _) = model();assertFalse(restored.state.value.requireRoomCode)
     }
     @Test fun theChosenCodePolicySurvivesHomeAndTheNextFreshRoom() {
         val (value, queue) = model()
@@ -89,4 +89,68 @@ class NearbyRoomModelTest {
         main { restored.chooseCosmetic("portrait","woodland_cat") }
         assertEquals("",restored.state.value.appearance.portrait)
     }
+
+    @Test fun nearbyRoomLabelsUseOnlyTheRoomIdentifier() {
+        assertEquals("GridMates puzzle A7F291", nearbyRoomLabel("12345678-abcd-4321-9876-123456a7f291"))
+        assertEquals("GridMates puzzle LOCAL", nearbyRoomLabel(""))
+        assertNotEquals(nearbyRoomLabel("123456"), nearbyRoomLabel("654321"))
+        assertTrue(nearbyRoomLabel(UUID.randomUUID().toString()).matches(Regex("GridMates puzzle [0-9A-F]{6}")))
+    }
+
+    @Test fun profileNameSelectionRejectsUnknownAndUnearnedWordsAndPersistsApprovedNames() {
+        val (first, _) = model()
+        val original = first.state.value.name
+        main { first.setName("Arbitrary nickname") }
+        assertEquals(original, first.state.value.name)
+        main { first.setName("First Acorn Solver") }
+        assertEquals(original, first.state.value.name)
+        main { first.setName("Clever Maple Fox") }
+        assertEquals("Clever Maple Fox", first.state.value.name)
+        val (restored, _) = model()
+        assertEquals("Clever Maple Fox", restored.state.value.name)
+    }
+
+    @Test fun freshInstallationGetsAnApprovedNameWithoutMigrationNotice() {
+        val (first, _) = model()
+        assertNotNull(NameCollection.parseCanonical(first.state.value.name))
+        assertFalse(first.state.value.nameMigrationNotice)
+        val (reopened, _) = model()
+        assertEquals(first.state.value.name, reopened.state.value.name)
+        assertFalse(reopened.state.value.nameMigrationNotice)
+    }
+
+    @Test fun legacyNameNoticePersistsUntilDismissedWithoutChangingProgress() {
+        val store = LocalPlayerStore(File(root, "local-player.json"))
+        val saved = store.update { it.copy(records = listOf(GameRecord("one", SOLO, "SOLVED", "p", 1000, 1, 1000))) }
+        app.getSharedPreferences("settings", 0).edit().putString("name", "Old nickname").commit()
+        val (first, _) = model()
+        assertTrue(first.state.value.nameMigrationNotice)
+        assertNotNull(NameCollection.parseCanonical(first.state.value.name))
+        assertEquals(saved, first.state.value.profile)
+        main { first.home(); first.showProfile() }
+        assertTrue(first.state.value.nameMigrationNotice)
+        val (reopened, _) = model()
+        assertTrue(reopened.state.value.nameMigrationNotice)
+        assertEquals(first.state.value.name, reopened.state.value.name)
+        main { reopened.dismissNameMigrationNotice() }
+        assertFalse(reopened.state.value.nameMigrationNotice)
+        val (dismissed, _) = model()
+        assertFalse(dismissed.state.value.nameMigrationNotice)
+        assertEquals(first.state.value.name, dismissed.state.value.name)
+        assertEquals(saved, dismissed.state.value.profile)
+    }
+
+    @Test fun rejectedNameDoesNotDismissNoticeButConfirmedApprovedNameDoes() {
+        app.getSharedPreferences("settings", 0).edit().putString("name", "Legacy player").commit()
+        val (first, _) = model()
+        assertTrue(first.state.value.nameMigrationNotice)
+        main { first.setName("Arbitrary nickname"); first.setName("First Acorn Solver") }
+        assertTrue(first.state.value.nameMigrationNotice)
+        main { first.setName("Clever Maple Fox") }
+        assertFalse(first.state.value.nameMigrationNotice)
+        val (reopened, _) = model()
+        assertFalse(reopened.state.value.nameMigrationNotice)
+        assertEquals("Clever Maple Fox", reopened.state.value.name)
+    }
+
 }

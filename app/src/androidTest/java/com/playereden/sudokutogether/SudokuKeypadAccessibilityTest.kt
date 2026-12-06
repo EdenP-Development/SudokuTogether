@@ -36,13 +36,29 @@ class SudokuKeypadAccessibilityTest {
 
         val one = compose.onNodeWithTag("number_1")
         one.assertIsEnabled().assertContentDescriptionEquals("Number 1, 1 remaining")
+        one.assert(SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsProperties.Text))
+        compose.onNodeWithText("Notes").assertIsNotSelected()
+        for (tool in listOf("Erase", "Undo")) {
+            compose.onNodeWithText(tool).assert(
+                SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected))
+        }
+        compose.onNodeWithContentDescription("Request a solo Sudoku hint").assert(
+            SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected))
         compose.onNodeWithTag("number_remaining_1", useUnmergedTree = true).assertExists()
         one.performClick()
         compose.runOnIdle { assertEquals(1, lastPressed) }
 
+        val boardBefore = compose.onNodeWithTag("board_frame").getUnclippedBoundsInRoot()
+        val dockBefore = compose.onNodeWithTag("input_dock").getUnclippedBoundsInRoot()
         compose.runOnIdle { state.value = state.value.copy(notes = true) }
-        one.assertIsEnabled().assertContentDescriptionEquals("Add pencil mark 1")
-        compose.onNodeWithText("Notes on").assertExists()
+        compose.onNodeWithTag("keypad_mode_guidance").assertExists()
+        val boardAfter = compose.onNodeWithTag("board_frame").getUnclippedBoundsInRoot()
+        val dockAfter = compose.onNodeWithTag("input_dock").getUnclippedBoundsInRoot()
+        assertEquals(boardBefore.right - boardBefore.left, boardAfter.right - boardAfter.left)
+        assertEquals(dockBefore.bottom - dockBefore.top, dockAfter.bottom - dockAfter.top)
+        one.assertIsEnabled().assertContentDescriptionEquals("Add pencil mark 1").assertIsNotSelected()
+        compose.onNodeWithText("Erase").assertIsNotEnabled()
+        compose.onNodeWithText("Notes on").assertIsSelected()
         compose.onNodeWithTag("number_remaining_1", useUnmergedTree = true).assertDoesNotExist()
         one.performClick()
         compose.runOnIdle { assertEquals(1, lastPressed) }
@@ -55,7 +71,9 @@ class SudokuKeypadAccessibilityTest {
                 if (index == 0) cell.copy(notes = 1) else cell
             }))
         }
-        one.assertContentDescriptionEquals("Remove pencil mark 1")
+        one.assertContentDescriptionEquals("Remove pencil mark 1").assertIsSelected()
+        compose.onNodeWithTag("number_2").assertIsNotSelected()
+        compose.onNodeWithText("Erase").assertIsEnabled()
         one.performClick()
         compose.runOnIdle { assertEquals(1, lastPressed) }
 
@@ -71,7 +89,9 @@ class SudokuKeypadAccessibilityTest {
                 if (index == 0) cell.copy(value = 1, notes = 0) else cell
             }))
         }
-        one.assertIsNotEnabled()
+        one.assertIsNotEnabled().assertIsNotSelected()
+        compose.onNodeWithText("Erase the entry to add pencil marks").assertExists()
+        compose.onNodeWithText("Erase").assertIsEnabled()
         compose.onNodeWithText("R1 · C1 · Erase entry before adding pencil marks").assertIsDisplayed()
         compose.runOnIdle { state.value = state.value.copy(notes = false) }
         one.assertIsEnabled()

@@ -1,0 +1,92 @@
+name: Beta 4 synthetic migration rehearsal
+on:
+  push:
+    branches: [feat/beta4-calibration]
+    paths:
+      - '.github/workflows/beta4-synthetic-upgrade.yml'
+      - 'scripts/upgrade-fixtures/**'
+      - 'scripts/run_beta4_test_install_over.sh'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    if: github.ref == 'refs/heads/feat/beta4-calibration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b61d46477c0d8e9a8ac38be349594153393f6d7f
+          path: beta3
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: beta4
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Build isolated historical and candidate debug fixtures
+        run: |
+          set -euo pipefail
+          cp beta4/scripts/upgrade-fixtures/Beta3ToBeta4SeederTest.kt beta3/app/src/androidTest/java/com/playereden/sudokutogether/
+          cp beta4/scripts/upgrade-fixtures/Beta3ToBeta4VerifierTest.kt beta4/app/src/androidTest/java/com/playereden/sudokutogether/
+          # Disposable checkouts only: set debug fixture versions without touching signing.
+          python3 - <<'PY'
+          from pathlib import Path
+          for folder, code in [('beta3',32),('beta4',33)]:
+              p = Path(folder)/'app/build.gradle.kts'
+              s = p.read_text()
+              old = '(qaVersion ?: 31)'
+              assert s.count(old) == 1
+              p.write_text(s.replace(old, f'(qaVersion ?: {code})'))
+          PY
+          chmod +x beta3/gradlew beta4/gradlew
+          (cd beta3 && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --max-workers=2 --console=plain)
+          (cd beta4 && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --max-workers=2 --console=plain)
+      - name: Verify exact test identity and increasing version
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          old=beta3/app/build/outputs/apk/debug/app-debug.apk
+          new=beta4/app/build/outputs/apk/debug/app-debug.apk
+          for apk in "$old" "$new"; do
+            "$tools/apksigner" verify --print-certs "$apk"
+          done
+          old_signer=$("$tools/apksigner" verify --print-certs "$old" | awk '/certificate SHA-256 digest:/ {print $NF}')
+          new_signer=$("$tools/apksigner" verify --print-certs "$new" | awk '/certificate SHA-256 digest:/ {print $NF}')
+          test -n "$old_signer" && test "$old_signer" = "$new_signer"
+          "$tools/aapt" dump badging "$old" > old-badging.txt
+          "$tools/aapt" dump badging "$new" > new-badging.txt
+          grep -F "package: name='com.playereden.sudokutogether.qa' versionCode='32'" old-badging.txt
+          grep -F "package: name='com.playereden.sudokutogether.qa' versionCode='33'" new-badging.txt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
+          disable-animations: true
+          script: bash beta4/scripts/run_beta4_test_install_over.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Beta4-synthetic-upgrade-evidence
+          path: |
+            old-badging.txt
+            new-badging.txt
+            beta3-seed.txt
+            beta4-verify.txt
+            beta4-restart.txt
+          if-no-files-found: warn
+          retention-days: 7

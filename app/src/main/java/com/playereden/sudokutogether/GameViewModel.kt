@@ -31,7 +31,7 @@ enum class Page { HOME, JOIN, PLAY, PROFILE }
 data class GameUiState(
     val page: Page = Page.HOME, val name: String = "Player", val role: String = HOST,
     val snapshot: Snapshot? = null, val status: RoomStatus = RoomStatus(), val selected: Int = -1,
-    val partnerCell: Int = -1, val notes: Boolean = false, val pendingId: String? = null,
+    val partnerCell: Int = -1, val partnerPing: PartnerPing? = null, val partnerPingUntil: Long = 0L, val notes: Boolean = false, val pendingId: String? = null,
     val busy: Boolean = false, val connected: Boolean = false, val roomCode: String = "",
     val address: String = "", val rooms: List<NearbyRoom> = emptyList(), val resumeHost: Boolean = false,
     val resumeGuest: Boolean = false, val resumingGuest: Boolean = false, val saveIssue: String? = null, val message: String? = null,
@@ -39,8 +39,14 @@ data class GameUiState(
     val resumeRace: Boolean = false, val appearance: Appearance = Appearance(),
     val chat: List<ChatLine> = emptyList(), val unreadChat: Int = 0,
     val chatVisible: Boolean = false,
+    val appForeground: Boolean = true,
+    val incomingPreview: ChatLine? = null,
+    val incomingPreviewAt: Long = 0L,
+    val incomingChimeAt: Long = 0L,
+    val communicationMuted: Boolean = false,
     val uniformNumbers: Boolean = false,
     val touchFeedback: Boolean = true,
+    val soundEffects: Boolean = true,
     val selectedDifficulty: String = "EASY",
     val autoCleanNotes: Boolean = false,
     val hint: SudokuAssistance.CoachHint? = null,
@@ -51,7 +57,13 @@ data class GameUiState(
     val todayDate: String = DailyChallenge.today(),
     val hintUnavailable: Boolean = false,
     val entryCheck: SudokuAssistance.EntryCheck? = null,
-    val requireRoomCode: Boolean = false
+    val requireRoomCode: Boolean = true,
+    val backupSuccessMessage: String? = null,
+    val completionRewardRecordId: String? = null,
+    val completionRewards: CompletionHighlights = CompletionHighlights(),
+    val nameMigrationNotice: Boolean = false,
+    val peerProfile: MultiplayerProfileSummary? = null,
+    val featuredAchievementIds: List<String> = emptyList()
 ) {
     val canEdit: Boolean get() = snapshot != null && !snapshot.completed && !busy && pendingId == null && ((role == SOLO && !localSaveBlocked) || (role != SOLO && !status.paused && (snapshot.mode != VERSUS || status.guestActive) && (role == HOST || connected)))
     internal val canRematch: Boolean get() = role == HOST && !busy && status.hostActive && status.guestActive &&
@@ -81,12 +93,27 @@ class GameViewModel @JvmOverloads constructor(
     private var soloElapsedAnchor: Long = 0L
     private fun GameUiState.withStoredPlayerSettings(): GameUiState = copy(
         name = preferences.getString("name", "Player") ?: "Player",
+        nameMigrationNotice = preferences.getBoolean("nameMigrationNotice", false),
         uniformNumbers = preferences.getBoolean("uniformNumbers", false),
         touchFeedback = preferences.getBoolean("touchFeedback", true),
+        soundEffects = preferences.getBoolean("soundEffects", true),
         autoCleanNotes = preferences.getBoolean("autoCleanNotes", false),
-        requireRoomCode = preferences.getBoolean("requireRoomCode", false),
+        requireRoomCode = preferences.getBoolean("requireRoomCode", true),
+        featuredAchievementIds = preferences.getString("featuredAchievementIds", "").orEmpty().split('|')
+            .filter { it in Achievements.knownIds }.distinct().take(MultiplayerProfileSummary.MAX_FEATURED),
         selectedDifficulty = preferences.getString("difficulty", "EASY")
             .let { if (it in listOf("EASY", "MEDIUM", "HARD")) it!! else "EASY" })
+    private fun normalizeStoredName(profile: LocalPlayerData): String {
+        val existing = preferences.getString("name", "Player") ?: "Player"
+        val approved = NameCollection.normalizedProfileName(existing, profile)
+        if (approved != existing) {
+            val hadStoredName = preferences.contains("name")
+            preferences.edit().putString("name", approved).apply {
+                if (hadStoredName) putBoolean("nameMigrationNotice", true)
+            }.apply()
+        }
+        return approved
+    }
     private val _state = MutableStateFlow(GameUiState(busy = true).withStoredPlayerSettings())
     val state = _state.asStateFlow()
     private val _progressBackup = MutableStateFlow(ProgressBackupUiState())
@@ -120,7 +147,9 @@ class GameViewModel @JvmOverloads constructor(
         val hosted = hostStore.load(); val raced = raceStore.load(); val joined = guestStore.load()
         guestResume = when (joined) { is LoadResult.Loaded -> joined.data; is LoadResult.Recovered -> joined.data; else -> null }
         val restoreBlocked = _progressBackup.value.recoveryRequired
-        _state.update { it.withStoredPlayerSettings().copy(busy = restoreBlocked, profile = profile, resumeSolo = profile.activeSolo != null,
+        // A read-only placeholder cannot establish which name words the player earned.
+        val approvedName = if (restoreBlocked || !localPlayer.canSave) NameCollection.normalizedProfileName(preferences.getString("name", "Player") ?: "Player", profile) else normalizeStoredName(profile)
+        _state.update { it.withStoredPlayerSettings().copy(name = approvedName, busy = restoreBlocked, profile = profile, resumeSolo = profile.activeSolo != null,
             appearance = savedAppearance(), localSaveBlocked = restoreBlocked || !localPlayer.canSave,
             resumeHost = hosted is LoadResult.Loaded || hosted is LoadResult.Recovered,
             resumeGuest = guestResume != null, resumeRace = raced is LoadResult.Loaded || raced is LoadResult.Recovered,
@@ -137,7 +166,7 @@ class GameViewModel @JvmOverloads constructor(
         val output = getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
             ?: throw IOException("Progress destination is unavailable.")
         output.use { it.write(bytes) }
-        ProgressBackupUiState(message = "Progress backup saved.")
+        ProgressBackupUiState(message = "Progress backup saved.", succeeded = true)
     }
 
     internal fun previewProgressBackup(uri: Uri) = runBackupOperation {
@@ -156,14 +185,18 @@ class GameViewModel @JvmOverloads constructor(
             val restored = synchronized(localStartLock) {
                 backupStore.restore(localPlayer, preview).also { recentCoach.clear() }
             }
+            val approvedName = normalizeStoredName(restored)
             _state.update {
                 it.withStoredPlayerSettings().copy(
+                    name = approvedName,
+                    completionRewardRecordId = null,
+                    completionRewards = CompletionHighlights(),
                     profile = restored,
                     resumeSolo = restored.activeSolo != null,
                     appearance = savedAppearance()
                 )
             }
-            ProgressBackupUiState(message = "Progress restored.")
+            ProgressBackupUiState(message = "Progress restored.", succeeded = true)
         }
     }
 
@@ -175,13 +208,14 @@ class GameViewModel @JvmOverloads constructor(
             return
         }
         _progressBackup.value = ProgressBackupUiState(working = true)
-        _state.update { it.copy(busy = true) }
+        _state.update { it.copy(busy = true, backupSuccessMessage = null) }
         viewModelScope.launch(workDispatcher) {
             try {
                 val result = operation()
                 _progressBackup.value = result
                 if (result.message != null) _state.update {
-                    if (it.page == Page.HOME) it.copy(message = result.message) else it
+                    if (it.page == Page.HOME) it.copy(message = result.message,
+                        backupSuccessMessage = result.message.takeIf { _ -> result.succeeded }) else it
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -207,6 +241,7 @@ class GameViewModel @JvmOverloads constructor(
         _state.update {
             it.copy(
                 message = if (it.page == Page.HOME) message else it.message,
+                backupSuccessMessage = null,
                 localSaveBlocked = recoveryRequired || it.localSaveBlocked,
                 saveIssue = if (recoveryRequired) message else it.saveIssue
             )
@@ -215,14 +250,39 @@ class GameViewModel @JvmOverloads constructor(
 
     fun setName(name: String) {
         if (settingsLocked) return
-        val value = cleanPlayerName(name)
-        _state.update { it.copy(name = value) }; preferences.edit().putString("name", value).apply()
+        val selection = NameCollection.parseCanonical(name) ?: return
+        if (!NameCollection.canEquip(selection, NameCollection.earnedIds(_state.value.profile))) return
+        val value = NameCollection.display(selection) ?: return
+        preferences.edit().putString("name", value).remove("nameMigrationNotice").apply()
+        _state.update { it.copy(name = value, nameMigrationNotice = false) }
+    }
+    fun dismissNameMigrationNotice() {
+        if (settingsLocked) return
+        preferences.edit().remove("nameMigrationNotice").apply()
+        _state.update { it.copy(nameMigrationNotice = false) }
     }
     fun setRequireRoomCode(enabled: Boolean) {
         if (settingsLocked) return
         preferences.edit().putBoolean("requireRoomCode", enabled).apply()
         _state.update { it.copy(requireRoomCode = enabled) }
     }
+    fun toggleFeaturedAchievement(id: String) {
+        if (settingsLocked || _state.value.page == Page.PLAY) return
+        val state = _state.value
+        val earned = Achievements.progress(state.profile.records, state.profile.earnedAchievementIds)
+            .filter { it.unlocked }.map { it.id }.toSet()
+        val selected = state.featuredAchievementIds.filter { it in earned }.distinct()
+        if (id !in earned) return
+        val next = if (id in selected) selected - id else {
+            if (selected.size >= MultiplayerProfileSummary.MAX_FEATURED) return
+            selected + id
+        }
+        preferences.edit().putString("featuredAchievementIds", next.joinToString("|")).apply()
+        _state.update { it.copy(featuredAchievementIds = next) }
+    }
+    private fun GameUiState.outgoingProfile(): MultiplayerProfileSummary? =
+        MultiplayerProfileSummary.from(profile, !localSaveBlocked, featuredAchievementIds)
+
     fun chooseCosmetic(group: String, id: String) {
         if (settingsLocked) return
         val state = _state.value
@@ -243,7 +303,8 @@ class GameViewModel @JvmOverloads constructor(
         val current = generation.get()
         viewModelScope.launch(workDispatcher) {
             try {
-                if (generation.get() == current) {
+                // A queued older selection must not overwrite the newer equipped style in a room.
+                if (generation.get() == current && _state.value.appearance == next) {
                     if (state.role == HOST) server?.setHostAppearance(next)
                     else if (state.role == GUEST) guest?.changeAppearance(next)
                 }
@@ -384,6 +445,11 @@ class GameViewModel @JvmOverloads constructor(
             }
         }
     }
+    fun setSoundEffects(enabled: Boolean) {
+        if (settingsLocked) return
+        preferences.edit().putBoolean("soundEffects", enabled).apply()
+        _state.update { it.copy(soundEffects = enabled) }
+    }
     fun setTouchFeedback(enabled: Boolean) {
         if (settingsLocked) return
         preferences.edit().putBoolean("touchFeedback", enabled).apply()
@@ -394,11 +460,28 @@ class GameViewModel @JvmOverloads constructor(
         preferences.edit().putBoolean("uniformNumbers", enabled).apply()
         _state.update { it.copy(uniformNumbers = enabled) }
     }
-    fun chatVisible(open: Boolean) { _state.update { it.copy(chatVisible = open, unreadChat = if (open) 0 else it.unreadChat) } }
-    fun sendChat(raw: String) {
-        val content = ChatRules.clean(raw)
+    fun sendPartnerPing() {
         val s = _state.value
-        if (content.isBlank() || s.role == SOLO || s.page != Page.PLAY || s.snapshot == null) return
+        val snapshot = s.snapshot ?: return
+        val marker = PartnerPing(snapshot.sessionId, snapshot.epoch, s.selected)
+        if (s.page != Page.PLAY || !s.connected || !marker.matches(snapshot) || !s.status.hostActive || !s.status.guestActive) return
+        if (s.role == HOST) server?.partnerPing(marker) else if (s.role == GUEST) guest?.partnerPing(marker)
+    }
+    private fun GameUiState.withPartnerPing(marker: PartnerPing?, next: Snapshot?, status: RoomStatus, clear: Boolean): GameUiState {
+        if (communicationMuted || clear || next == null || !status.hostActive || !status.guestActive || next.completed || next.mode != COOP)
+            return copy(partnerPing = null, partnerPingUntil = 0L)
+        if (marker != null && marker.matches(next)) return copy(partnerPing = marker, partnerPingUntil = SystemClock.elapsedRealtime() + PartnerPing.DISPLAY_MS)
+        return this
+    }
+    fun setCommunicationMuted(muted: Boolean) {
+        _state.update { it.copy(communicationMuted = muted, unreadChat = 0, incomingPreview = null, partnerPing = null, partnerPingUntil = 0L) }
+    }
+    fun chatVisible(open: Boolean) { _state.update { it.copy(chatVisible = open, unreadChat = if (open) 0 else it.unreadChat, incomingPreview = null) } }
+    fun sendChat(raw: String) {
+        if (!QuickChat.isPreset(raw)) return
+        val content = raw
+        val s = _state.value
+        if (s.role == SOLO || s.page != Page.PLAY || s.snapshot == null) return
         val current = generation.get()
         viewModelScope.launch(workDispatcher) {
             try {
@@ -412,7 +495,7 @@ class GameViewModel @JvmOverloads constructor(
             }
         }
     }
-    @Synchronized private fun nextPuzzle(level: String, token: Long): Puzzle {
+    @Synchronized private fun nextPuzzle(level: String, token: Long, soloOnly: Boolean = false): Puzzle {
         // History is deliberately independent of saved solo/host/guest sessions:
         // installing this update doesn't modify or invalidate unfinished games.
         val recent = preferences.getString("recentPuzzleIds", "")
@@ -423,7 +506,9 @@ class GameViewModel @JvmOverloads constructor(
             "HARD" -> HumanSudoku.Grade.HARD
             else -> error("Choose Easy, Medium or Hard before starting a new puzzle.")
         }
-        val puzzle = PuzzleSupply.nextRated(grade, recent, puzzleRandom::nextLong).puzzle
+        val puzzle = if (soloOnly && grade == HumanSudoku.Grade.MEDIUM)
+            ExperimentalMediumSupply.next(recent, puzzleRandom::nextLong)
+        else PuzzleSupply.nextRated(grade, recent, puzzleRandom::nextLong).puzzle
         val updated = PuzzleSupply.remember(recent, puzzle.id).joinToString("|")
         synchronized(localStartLock) {
             if (generation.get() == token && !backupLocked) {
@@ -476,7 +561,7 @@ class GameViewModel @JvmOverloads constructor(
                 if (generation.get() != current) return@launch
                 val existing = localPlayer.current().activeSolo
                 val prepared = if (resume && existing != null) existing
-                    else PersonalPlay.newSolo(nextPuzzle(difficulty, current), System.currentTimeMillis())
+                    else PersonalPlay.newSolo(nextPuzzle(difficulty, current, soloOnly = true), System.currentTimeMillis())
                 synchronized(localStartLock) {
                     if (generation.get() != current) return@launch
                     val saved = localPlayer.update { data ->
@@ -489,7 +574,7 @@ class GameViewModel @JvmOverloads constructor(
                     startSoloClock(progress)
                 }
             } catch (e: Exception) {
-                if (generation.get() == current) _state.update { it.copy(page = Page.HOME, busy = false, message = "Could not save the solo puzzle: " + (e.message ?: "storage unavailable")) }
+                if (generation.get() == current) _state.update { it.copy(page = Page.HOME, busy = false, message = "Couldn't save the new puzzle. Check available storage and try again.") }
             }
         }
     }
@@ -533,6 +618,8 @@ class GameViewModel @JvmOverloads constructor(
                     busy = false, dailyDate = null, todayDate = DailyChallenge.today(),
                     message = if (e.message?.contains("Too many unfinished") == true)
                         "Your daily progress is safe. Finish an older Daily Challenge before starting a new one."
+                    else if (e.message?.contains("already completed") == true)
+                        "You already completed that Daily Challenge. Its review board is no longer saved."
                     else "Couldn't open that daily puzzle. Your Solo progress is still saved.") }
             }
         }
@@ -551,7 +638,8 @@ class GameViewModel @JvmOverloads constructor(
     private fun closeRoom(): Long {
         val current = synchronized(localStartLock) {
             generation.incrementAndGet().also {
-                _state.update { ui -> ui.copy(hint = null, hintUnavailable = false, entryCheck = null) }
+                _state.update { ui -> ui.copy(hint = null, hintUnavailable = false, entryCheck = null, chat = emptyList(), unreadChat = 0, chatVisible = false, partnerPing = null, partnerPingUntil = 0L,
+                    completionRewardRecordId = null, completionRewards = CompletionHighlights(), peerProfile = null, incomingPreview = null, incomingPreviewAt = 0L, incomingChimeAt = 0L) }
             }
         }
         guest?.close(); guest = null; server?.close(); server = null; discovery.stop()
@@ -565,9 +653,10 @@ class GameViewModel @JvmOverloads constructor(
         _state.update { GameUiState(name = it.name, resumeHost = it.resumeHost,
             resumeGuest = guestResume != null, saveIssue = localPlayer.recoveryWarning ?: it.saveIssue, profile = saved, localSaveBlocked = !localPlayer.canSave,
             resumeSolo = saved.activeSolo != null, resumeRace = it.resumeRace, appearance = it.appearance,
-            uniformNumbers = it.uniformNumbers, touchFeedback = it.touchFeedback,
+            uniformNumbers = it.uniformNumbers, touchFeedback = it.touchFeedback, soundEffects = it.soundEffects,
             autoCleanNotes = it.autoCleanNotes, selectedDifficulty = it.selectedDifficulty, requireRoomCode = it.requireRoomCode,
-            todayDate = DailyChallenge.today()) }
+            todayDate = DailyChallenge.today(), nameMigrationNotice = it.nameMigrationNotice, appForeground = it.appForeground,
+            featuredAchievementIds = it.featuredAchievementIds) }
     }
     fun host(resume: Boolean) = hostInternal(resume, versus = false)
 
@@ -581,7 +670,9 @@ class GameViewModel @JvmOverloads constructor(
         // should not rewrite the same durable record for every such event.
         if (localPlayer.current().records.any { it.id == id }) return
         try {
+            var before: LocalPlayerData? = null
             val saved = localPlayer.update { data ->
+                before = data
                 if (data.records.any { it.id == id }) data
                 else {
                     val now = System.currentTimeMillis()
@@ -593,7 +684,10 @@ class GameViewModel @JvmOverloads constructor(
                     data.copy(records = (data.records + record).takeLast(MAX_RECORDS))
                 }
             }
-            _state.update { it.copy(profile = saved) }
+            val rewards = before?.let { CompletionRewards.forSavedTransition(it, saved, id) } ?: CompletionHighlights()
+            _state.update { if (before?.records?.any { record -> record.id == id } == false)
+                it.copy(profile = saved, completionRewardRecordId = id, completionRewards = rewards)
+                else it.copy(profile = saved) }
         } catch (_: Exception) {
             _state.update { it.copy(message = "Match finished, but this phone could not save your record.") }
         }
@@ -606,9 +700,11 @@ class GameViewModel @JvmOverloads constructor(
         val store = if (versus) raceStore else hostStore
         val selectedStyle = _state.value.appearance
         val requireCode = _state.value.requireRoomCode
+        val outgoingProfile = _state.value.outgoingProfile()
         _state.update { it.copy(page = Page.PLAY, role = HOST, snapshot = null, busy = true, pendingId = null, selected = -1, notes = false, partnerCell = -1, message = null) }
         viewModelScope.launch(workDispatcher) {
             try {
+                val bindAddress = discovery.hostWifiAddress()
                 val session = if (resume) {
                     val saved = when (val loaded = store.load()) { is LoadResult.Loaded -> loaded.data; is LoadResult.Recovered -> loaded.data; else -> error("The saved puzzle is unavailable. It has not been replaced.") }
                     GameSession(saved, store::save).also { it.setAppearance(HOST, selectedStyle) }
@@ -620,11 +716,17 @@ class GameViewModel @JvmOverloads constructor(
                     }
                 }
                 if (generation.get() != current) return@launch
+                session.prepareCanonicalNames(name)
                 val hosted = HostServer(session) { event -> if (generation.get() == current) {
                     recordMultiplayer(event.snapshot, HOST)
                     _state.update { previous ->
                         val changed = previous.isNewMultiplayerRound(event.snapshot)
                         previous.copy(snapshot = event.snapshot, status = event.status, connected = event.status.guestActive,
+                            peerProfile = when {
+                                !event.peerConnected || event.snapshot.guestName == null -> null
+                                event.profileReceived -> event.peerProfile
+                                else -> previous.peerProfile
+                            },
                             partnerCell = if (changed) -1 else event.partnerCell,
                             selected = if (changed) -1 else previous.selected,
                             notes = if (changed) false else previous.notes,
@@ -632,15 +734,20 @@ class GameViewModel @JvmOverloads constructor(
                             message = if (event.outcome != null) event.outcome?.let { if (it.accepted) null else explain(it.code) } else if (changed) null else previous.message,
                             resumeRace = if (versus) true else previous.resumeRace,
                             chat = if (event.chat != null) (previous.chat + listOfNotNull(event.chat)).takeLast(ChatRules.HISTORY_LIMIT) else previous.chat,
-                            unreadChat = if (previous.chatVisible) 0 else previous.unreadChat + if (event.chat?.player == GUEST) 1 else 0)
+                            unreadChat = if (previous.communicationMuted || previous.chatVisible) 0 else previous.unreadChat + if (event.chat?.player == GUEST) 1 else 0)
+                            .withPartnerPing(event.partnerPing, event.snapshot, event.status, changed)
+                            .withIncomingPreview(previous, event.chat, clear = !event.peerConnected || changed, now = SystemClock.elapsedRealtime())
                     }
                 } }
-                server = hosted; val port = hosted.start(); publishRoomPresence()
+                hosted.configureProfileSummary(outgoingProfile)
+                server = hosted
+                val port = try { hosted.start(bindAddress) } catch (e: Exception) { hosted.close(); throw e }
+                publishRoomPresence()
                 if (generation.get() != current) { hosted.close(); return@launch }
-                val address = discovery.localAddresses().firstOrNull()?.let { "$it:$port" } ?: "Connect this phone to home Wi-Fi"
+                val address = "${bindAddress.hostAddress}:$port"
                 _state.update { it.copy(busy = false, roomCode = if (session.requiresCode) hosted.code else "", address = address, resumeHost = if (versus) it.resumeHost else true, resumeRace = if (versus) true else it.resumeRace, saveIssue = null) }
-                discovery.startHosting(session.snapshot().hostName, port, session.snapshot().sessionId, session.requiresCode)
-            } catch (e: Exception) { if (generation.get() == current) _state.update { it.copy(page = Page.HOME, busy = false, message = e.message ?: "Couldn't open the saved puzzle.") } }
+                discovery.startHosting(port, session.snapshot().sessionId, session.requiresCode)
+            } catch (e: Exception) { if (generation.get() == current) _state.update { it.copy(page = Page.HOME, busy = false, message = if (resume) "Couldn't open the saved game. Try again." else "Couldn't start a nearby game. Check Wi-Fi and available storage, then try again.") } }
         }
     }
     fun showJoin(resume: Boolean = false) {
@@ -656,10 +763,12 @@ class GameViewModel @JvmOverloads constructor(
         }
     }
     fun join(endpoint: Endpoint, code: String) {
+        if (_state.value.busy || _state.value.page != Page.JOIN) return
         val resume = _state.value.resumingGuest
         val identity = if (resume) guestResume?.guest else null
         val expectedSession = if (resume) guestResume?.snapshot?.sessionId else null
         val current = closeRoom(); val name = cleanName(_state.value.name, "Partner")
+        val outgoingProfile = _state.value.outgoingProfile()
         _state.update { it.copy(busy = true, role = GUEST, connected = false, pendingId = null, message = null, selected = -1, notes = false, partnerCell = -1, chat = emptyList(), unreadChat = 0, chatVisible = false) }
         viewModelScope.launch(workDispatcher) {
             var savedToken = identity?.token
@@ -667,20 +776,25 @@ class GameViewModel @JvmOverloads constructor(
                 if (generation.get() == current) {
                     if (event.token != null) savedToken = event.token
                     val snapshot = event.snapshot
+                    if (snapshot != null && expectedSession != null && snapshot.sessionId != expectedSession) {
+                        guest?.close()
+                        _state.update { it.copy(busy = false, connected = false, message = "This is a different puzzle room. Rejoin your original room or start a new join.") }
+                        return@GuestClient
+                    }
                     if (snapshot != null) recordMultiplayer(snapshot, GUEST)
                     var saveMessage: String? = null
                     if (snapshot != null && savedToken != null) {
-                        if (expectedSession != null && snapshot.sessionId != expectedSession) {
-                            guest?.close()
-                            _state.update { it.copy(busy = false, connected = false, message = "This is a different puzzle room. Join it again with its room code.") }
-                            return@GuestClient
-                        }
                         val mirror = SavedSession(snapshot = snapshot, guest = GuestIdentity(snapshot.guestName ?: name, savedToken!!))
                         try { guestStore.save(mirror); guestResume = mirror } catch (_: Exception) { saveMessage = "This phone couldn't save its rejoin information. Your host still has the shared puzzle." }
                     }
                     _state.update { previous ->
                         val changed = snapshot != null && previous.isNewMultiplayerRound(snapshot)
                         previous.copy(page = if (snapshot != null || previous.snapshot != null) Page.PLAY else previous.page,
+                            peerProfile = when {
+                                event.disconnected || event.history != null -> null
+                                event.profileReceived -> event.peerProfile
+                                else -> previous.peerProfile
+                            },
                             snapshot = snapshot ?: previous.snapshot, status = if (event.disconnected) previous.status.copy(guestActive = false, reserved = true) else event.status ?: previous.status,
                             connected = if (event.disconnected) false else if (snapshot != null) true else previous.connected,
                             busy = false, resumeGuest = guestResume != null,
@@ -690,20 +804,22 @@ class GameViewModel @JvmOverloads constructor(
                             pendingId = if (changed || event.disconnected || event.outcome?.operationId == previous.pendingId) null else previous.pendingId,
                             message = when { saveMessage != null -> saveMessage; event.message != null -> event.message; event.outcome != null -> event.outcome?.let { if (it.accepted) null else explain(it.code) }; changed -> null; else -> previous.message },
                             chat = event.history ?: if (event.chat != null) (previous.chat + listOfNotNull(event.chat)).takeLast(ChatRules.HISTORY_LIMIT) else previous.chat,
-                            unreadChat = if (event.history != null || previous.chatVisible) 0 else previous.unreadChat + if (event.chat?.player == HOST) 1 else 0)
+                            unreadChat = if (previous.communicationMuted || event.history != null || previous.chatVisible) 0 else previous.unreadChat + if (event.chat?.player == HOST) 1 else 0)
+                            .withPartnerPing(event.partnerPing, snapshot ?: previous.snapshot, event.status ?: previous.status, changed || event.disconnected || event.history != null)
+                            .withIncomingPreview(previous, event.chat, clear = changed || event.disconnected || event.history != null, now = SystemClock.elapsedRealtime())
                     }
                 }
             }
             try {
                 guest = client
-                client.connect(endpoint.host, endpoint.port, code, name, identity?.token, _state.value.appearance)
+                client.connect(endpoint.host, endpoint.port, code, name, identity?.token, _state.value.appearance, expectedSessionId = expectedSession, profileSummary = outgoingProfile)
                 if (generation.get() != current) { client.close(); return@launch }
                 publishRoomPresence()
                 val formatted = if (endpoint.host.contains(':')) "[${endpoint.host}]:${endpoint.port}" else "${endpoint.host}:${endpoint.port}"
                 preferences.edit().putString("lastAddress", formatted).apply()
             } catch (e: Exception) {
                 client.close()
-                if (generation.get() == current) _state.update { it.copy(busy = false, connected = false, message = if (!discovery.hasWifi()) "Wi-Fi disconnected. Connect both phones to the same home Wi-Fi and join again." else e.message ?: "Couldn't reach the host. Check that both phones are on the same Wi-Fi.") }
+                if (generation.get() == current) _state.update { it.copy(busy = false, connected = false, message = if (!discovery.hasWifi()) "Wi-Fi disconnected. Connect both phones to the same home Wi-Fi and join again." else nearbyJoinFailureMessage(e.message)) }
             }
         }
     }
@@ -732,7 +848,9 @@ class GameViewModel @JvmOverloads constructor(
             viewModelScope.launch(workDispatcher) {
                 try {
                     var acceptedProgress: SoloProgress? = null
+                    var before: LocalPlayerData? = null
                     val saved = localPlayer.update { data ->
+                        before = data
                         val changed = PersonalPlay.applyEdit(data, value.dailyDate, operation, elapsed,
                             System.currentTimeMillis(), value.autoCleanNotes)
                         acceptedProgress = changed.progress
@@ -746,7 +864,9 @@ class GameViewModel @JvmOverloads constructor(
                             soloElapsedAnchor = progress.elapsedMs
                             soloStartedAt = if (visible) SystemClock.elapsedRealtime() else null
                         }
+                        val rewards = if (progress.completed) before?.let { CompletionRewards.forSavedTransition(it, saved, progress.id) } ?: CompletionHighlights() else CompletionHighlights()
                         _state.update { it.copy(snapshot = progress.snapshot(), profile = saved,
+                            completionRewardRecordId = progress.id.takeIf { progress.completed }, completionRewards = rewards,
                             soloElapsedMs = progress.elapsedMs, soloClockStartedAt = soloStartedAt, pendingId = null, finishedSolo = progress.takeIf { p -> p.completed }) }
                     }
                 } catch (_: Exception) {
@@ -762,6 +882,7 @@ class GameViewModel @JvmOverloads constructor(
         }
     }
     fun foreground(active: Boolean) {
+        _state.update { it.copy(appForeground = active, incomingPreview = if (active) it.incomingPreview else null) }
         visible = active
         if (_state.value.role == SOLO && _state.value.snapshot != null) {
             if (!active) stopSoloClock()
@@ -777,11 +898,12 @@ class GameViewModel @JvmOverloads constructor(
     }
     private fun publishRoomPresence() = synchronized(roomPresenceLock) {
         val active = visible
+        if (!active) _state.update { it.copy(partnerPing = null, partnerPingUntil = 0L) }
         server?.setForeground(active)
         guest?.setForeground(active)
     }
     fun replacePartner() { viewModelScope.launch(workDispatcher) {
-        try { server?.replaceGuest() } catch (_: Exception) { _state.update { it.copy(message = "Couldn't save the partner change. Try again.") } }
+        try { server?.replaceGuest(); _state.update { it.copy(chat = emptyList(), unreadChat = 0, chatVisible = false, partnerPing = null, partnerPingUntil = 0L, peerProfile = null, incomingPreview = null) } } catch (_: Exception) { _state.update { it.copy(message = "Couldn't save the partner change. Try again.") } }
     } }
     fun newPuzzle() {
         val before = _state.value
@@ -811,7 +933,7 @@ class GameViewModel @JvmOverloads constructor(
                 val puzzle = nextPuzzle(difficulty, token)
                 if (generation.get() != token) return@launch
                 if (snapshot.mode != VERSUS) {
-                    host.newPuzzle(puzzle)
+                    host.nextCoopPuzzle(snapshot.epoch, puzzle) { generation.get() == token && visible }
                     return@launch
                 }
                 val started = host.nextRace(snapshot.epoch, puzzle, afterFinish = snapshot.completed) {

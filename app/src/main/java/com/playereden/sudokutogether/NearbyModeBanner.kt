@@ -7,6 +7,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -16,6 +18,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,22 +34,36 @@ import androidx.compose.ui.unit.*
 @Composable internal fun NearbyModeBanner(mode: String, modifier: Modifier = Modifier) {
     val together = mode == "together"
     val largeText = LocalDensity.current.fontScale > 1.3f
-    // Names resolve dynamically while the V5 binary art import is pending.
-    // Original V4 scene and Collection sprites remain a safe fallback.
+    // Versus V7 is a new 1774x887 original forest scene with the exact
+    // canonical Collection Fox/Owl portraits composited behind verified 9x9
+    // decorative boards. Keep V5 assets in repo for safe visual comparison.
+    // Co-op continues using its original approved V5 banner unchanged.
     val context = LocalContext.current
-    val assetName = if (together) "gm_mode_coop_woodland_v5_hd"
+    val existingV5Name = if (together) "gm_mode_coop_woodland_v5_hd"
         else "gm_mode_versus_woodland_v5_hd"
-    val distinctAssetId = context.resources.getIdentifier(
-        assetName, "drawable", context.packageName
+    val existingV5Id = context.resources.getIdentifier(
+        existingV5Name, "drawable", context.packageName
     )
-    val hasV5Art = distinctAssetId != 0
-    val backgroundId = if (hasV5Art) distinctAssetId
-        else R.drawable.gm_woodland_storybook_hd_v4
-    // V5 supports independent mode illustrations without losing the working V4 fallback.
+    // Dedicated V9 is a single scene, not static portrait overlays.
+    // Resolve by name until its pinned PNG has been imported into the branch.
+    val v9Id = context.resources.getIdentifier("gm_mode_versus_woodland_v9_hd", "drawable", context.packageName)
+    val usingVersusV9 = !together && v9Id != 0 &&
+        context.resources.getBoolean(R.bool.gridmates_versus_v9_enabled)
+    val usingVersusV8B = !together && !usingVersusV9 &&
+        context.resources.getBoolean(R.bool.gridmates_versus_v8b_enabled)
+    val usingVersusV7 = !together && !usingVersusV9 && !usingVersusV8B
+    val backgroundId = when {
+        usingVersusV9 -> v9Id
+        usingVersusV8B -> R.drawable.gm_mode_versus_woodland_v8_empty
+        usingVersusV7 -> R.drawable.gm_mode_versus_woodland_v7_hd
+        existingV5Id != 0 -> existingV5Id
+        else -> R.drawable.gm_woodland_storybook_hd_v4
+    }
+    val artworkIncludesMascots = !usingVersusV8B && (usingVersusV9 || usingVersusV7 || existingV5Id != 0)
     val eyebrow = if (together) "PLAY TOGETHER" else "FRIENDLY COMPETITION"
     val heading = if (together) "Shared board" else "Race to finish"
 
-    Box(modifier.height(if (largeText) 128.dp else 137.dp)
+    Box(modifier.height(if (usingVersusV8B && !largeText) 153.dp else if (largeText) 128.dp else 137.dp)
         .clip(RoundedCornerShape(topStart = 19.dp, topEnd = 19.dp))
         .testTag(if (together) "nearby_art_coop" else "nearby_art_versus")) {
         Image(
@@ -55,9 +72,14 @@ import androidx.compose.ui.unit.*
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize().testTag("nearby_art_image")
         )
-        // V5 artwork already contains both animals; do not draw duplicates.
-        if (hasV5Art) {
-            Box(Modifier.matchParentSize().testTag("nearby_art_v5"))
+        // The V6 Versus asset includes canonical mascots; Co-op V5 includes
+        // its existing mascots. Never overlay another Fox/Owl on either image.
+        if (usingVersusV8B) {
+            VersusV8NaturalArt(Modifier.matchParentSize())
+        } else if (artworkIncludesMascots) {
+            Box(Modifier.matchParentSize().testTag(
+                when { usingVersusV9 -> "nearby_art_v9"; usingVersusV7 -> "nearby_art_v7"; else -> "nearby_art_v5" }
+            ))
         } else {
             // Reuse real high-fidelity portrait assets already packaged for Collection.
             // These are decorative mascots, not a claim that a player owns them.
@@ -112,7 +134,11 @@ import androidx.compose.ui.unit.*
             .54f to NightForest.copy(alpha = .08f),
             1f to Color.Transparent
         )))
-        Column(Modifier.fillMaxHeight().fillMaxWidth(.59f)
+        // Co-op's approved illustration places the fox and shared board close
+        // to the middle of the banner. Reserve a narrower text-only zone
+        // instead of letting "Shared board" cross the character's face.
+        val titleSafeWidth = if (together) .48f else if (usingVersusV8B || usingVersusV9) .41f else .59f
+        Column(Modifier.fillMaxHeight().fillMaxWidth(titleSafeWidth)
             .padding(start = 17.dp, top = 14.dp, bottom = 13.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.Start) {
@@ -126,8 +152,14 @@ import androidx.compose.ui.unit.*
             Text(heading, color = OnForest,
                 fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = if (largeText) 15.sp else 23.sp,
-                lineHeight = if (largeText) 19.sp else 27.sp,
+                fontSize = if (largeText) 15.sp else if (together) 21.sp else 21.sp,
+                lineHeight = if (largeText) 19.sp else 25.sp,
+                // A small dark halo preserves white type over woodland detail,
+                // without embedding text into the image or dulling the whole scene.
+                style = if (together) TextStyle(shadow = Shadow(
+                    color = NightForest.copy(alpha = .96f),
+                    offset = Offset(0f, 1.2f), blurRadius = 2.8f
+                )) else TextStyle.Default,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis)
         }

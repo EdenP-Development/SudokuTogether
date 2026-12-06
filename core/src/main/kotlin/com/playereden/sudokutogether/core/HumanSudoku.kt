@@ -16,6 +16,10 @@ object HumanSudoku {
         NAKED_PAIR("Naked pair"),
         HIDDEN_PAIR("Hidden pair"),
         X_WING("X-Wing"),
+        NAKED_TRIPLE("Naked triple"),
+        HIDDEN_TRIPLE("Hidden triple"),
+        NAKED_QUADRUPLE("Naked quadruple"),
+        HIDDEN_QUADRUPLE("Hidden quadruple"),
         SOLUTION_REVEAL("One-number reveal")
     }
     enum class Grade { EASY, MEDIUM, HARD, BEYOND_CURRENT_LOGIC, INVALID }
@@ -59,6 +63,76 @@ object HumanSudoku {
     private fun box(cell: Int) = cell / 27 * 3 + cell % 9 / 3
     private fun digits(mask: Int) = (1..9).filter { mask and (1 shl it) != 0 }
     private fun single(mask: Int) = mask != 0 && mask and (mask - 1) == 0
+
+    internal data class SubsetPattern(val positions: List<Int>, val mask: Int)
+
+    /** Input: one house's nine candidate masks; zero means an occupied square. */
+    internal fun nakedTriple(masks: List<Int>): SubsetPattern? {
+        if (masks.size != 9 || masks.any { it and ALL.inv() != 0 }) return null
+        val eligible = masks.indices.filter { Integer.bitCount(masks[it]) in 2..3 }
+        for (a in eligible.indices) for (b in a + 1 until eligible.size)
+            for (c in b + 1 until eligible.size) {
+                val positions = listOf(eligible[a], eligible[b], eligible[c])
+                val mask = positions.fold(0) { union, index -> union or masks[index] }
+                if (Integer.bitCount(mask) != 3) continue
+                if (masks.indices.any { it !in positions && masks[it] and mask != 0 })
+                    return SubsetPattern(positions, mask)
+            }
+        return null
+    }
+
+    /** Three digits confined to three positions, with other candidates to remove. */
+    internal fun hiddenTriple(masks: List<Int>): SubsetPattern? {
+        if (masks.size != 9 || masks.any { it and ALL.inv() != 0 }) return null
+        val positions = IntArray(10) { digit ->
+            masks.indices.fold(0) { union, index ->
+                if (masks[index] and (1 shl digit) != 0) union or (1 shl index) else union
+            }
+        }
+        for (a in 1..7) for (b in a+1..8) for (c in b+1..9) {
+            if (listOf(a,b,c).any { Integer.bitCount(positions[it]) !in 2..3 }) continue
+            val union = positions[a] or positions[b] or positions[c]
+            if (Integer.bitCount(union) != 3) continue
+            val cells = masks.indices.filter { union and (1 shl it) != 0 }
+            val keep = (1 shl a) or (1 shl b) or (1 shl c)
+            if (cells.any { masks[it] and keep.inv() != 0 }) return SubsetPattern(cells, keep)
+        }
+        return null
+    }
+
+    /** Four cells reserve exactly four candidates in a single house. */
+    internal fun nakedQuadruple(masks: List<Int>): SubsetPattern? {
+        if (masks.size != 9 || masks.any { it and ALL.inv() != 0 }) return null
+        val eligible = masks.indices.filter { Integer.bitCount(masks[it]) in 2..4 }
+        for (a in eligible.indices) for (b in a+1 until eligible.size)
+            for (c in b+1 until eligible.size) for (d in c+1 until eligible.size) {
+                val positions = listOf(eligible[a], eligible[b], eligible[c], eligible[d])
+                val mask = positions.fold(0) { union, index -> union or masks[index] }
+                if (Integer.bitCount(mask) != 4) continue
+                if (masks.indices.any { it !in positions && masks[it] and mask != 0 })
+                    return SubsetPattern(positions, mask)
+            }
+        return null
+    }
+
+    /** Four digits confined to four cells, with unrelated candidates to remove. */
+    internal fun hiddenQuadruple(masks: List<Int>): SubsetPattern? {
+        if (masks.size != 9 || masks.any { it and ALL.inv() != 0 }) return null
+        val positions = IntArray(10) { digit ->
+            masks.indices.fold(0) { union, index ->
+                if (masks[index] and (1 shl digit) != 0) union or (1 shl index) else union
+            }
+        }
+        for (a in 1..6) for (b in a+1..7) for (c in b+1..8) for (d in c+1..9) {
+            if (listOf(a,b,c,d).any { Integer.bitCount(positions[it]) !in 2..4 }) continue
+            val union = positions[a] or positions[b] or positions[c] or positions[d]
+            if (Integer.bitCount(union) != 4) continue
+            val cells = masks.indices.filter { union and (1 shl it) != 0 }
+            val keep = (1 shl a) or (1 shl b) or (1 shl c) or (1 shl d)
+            if (cells.any { masks[it] and keep.inv() != 0 }) return SubsetPattern(cells, keep)
+        }
+        return null
+    }
 
     private fun candidatePositions(unit: IntArray, candidates: IntArray, digitBit: Int): Int =
         unit.indices.fold(0) { positions, index ->
@@ -135,8 +209,30 @@ object HumanSudoku {
                 } else {
                     "$location is the only place for $digit in ${unitName(unitIndex)}."
                 }
+                val group = unitIndex?.let { units[it].toList() }.orEmpty()
+                val exclusions = group.filter { it != cell }.map { other ->
+                    val blocker = peers[other].firstOrNull { board[it] == digit }
+                    when {
+                        board[other] != 0 -> SudokuAssistance.PlacementExclusion(other,
+                            SudokuAssistance.ExclusionKind.OCCUPIED)
+                        blocker != null -> SudokuAssistance.PlacementExclusion(other,
+                            SudokuAssistance.ExclusionKind.PEER_DIGIT, blocker)
+                        else -> SudokuAssistance.PlacementExclusion(other,
+                            SudokuAssistance.ExclusionKind.EARLIER_DEDUCTION)
+                    }
+                }
+                val digitExclusions = if (technique == Technique.NAKED_SINGLE) {
+                    (1..9).filter { it != digit }.map { excluded ->
+                        val blocker = peers[cell].firstOrNull { board[it] == excluded }
+                        val earlier = if (blocker == null) proof.indexOfFirst {
+                            excluded in it.eliminations[cell].orEmpty()
+                        }.takeIf { it >= 0 }?.plus(1) else null
+                        SudokuAssistance.DigitExclusion(excluded, blocker, earlier)
+                    }
+                } else emptyList()
                 proof.add(SudokuAssistance.CoachStep(technique, source, target, placedDigit,
-                    explanation, emptyMap()))
+                    explanation, emptyMap(), mapOf(cell to digits(candidates[cell])), group, exclusions,
+                    digitExclusions))
             }
             board[cell] = digit
             candidates[cell] = 0
@@ -154,12 +250,12 @@ object HumanSudoku {
             val affected = targets.filter { board[it] == 0 && candidates[it] and mask != 0 }
                 .distinct().sorted()
             if (affected.isEmpty()) return false
-            val removed = if (technique == Technique.HIDDEN_PAIR) {
+            val removed = if (technique == Technique.HIDDEN_PAIR || technique == Technique.HIDDEN_TRIPLE || technique == Technique.HIDDEN_QUADRUPLE) {
                 digits(affected.fold(0) { result, cell -> result or (candidates[cell] and mask) })
             } else digits(mask)
             if (proof != null) {
                 val eliminations = affected.associateWith { digits(candidates[it] and mask) }
-                val support = if (technique == Technique.HIDDEN_PAIR) digits(ALL and mask.inv()) else removed
+                val support = if (technique == Technique.HIDDEN_PAIR || technique == Technique.HIDDEN_TRIPLE || technique == Technique.HIDDEN_QUADRUPLE) digits(ALL and mask.inv()) else removed
                 val explanation = when (technique) {
                     Technique.NAKED_PAIR ->
                         "Two cells in ${unitName(sourceUnit)} share the candidates ${removed.joinToString(" and ")}. " +
@@ -167,13 +263,20 @@ object HumanSudoku {
                     Technique.HIDDEN_PAIR ->
                         "In ${unitName(sourceUnit)}, ${support.joinToString(" and ")} can only go in these two squares. " +
                             "Keep those two candidates and cross off any others in the two squares."
+                    Technique.HIDDEN_TRIPLE ->
+                        "In ${unitName(sourceUnit)}, ${support.joinToString(", ")} can only go in these three squares. " +
+                            "Keep those candidates where they occur and cross off other digits in the three squares."
+                    Technique.HIDDEN_QUADRUPLE ->
+                        "In ${unitName(sourceUnit)}, ${support.joinToString(", ")} can only go in these four squares. " +
+                            "Keep those candidates where they occur and cross off other digits in the four squares."
                     Technique.LOCKED_CANDIDATE ->
                         "In ${unitName(sourceUnit)}, ${removed.single()} can only go in ${unitName(targetUnit)}. " +
                             "Remove it from candidates elsewhere in ${unitName(targetUnit)}."
                     else -> reason
                 }
                 proof.add(SudokuAssistance.CoachStep(technique, source, affected, support,
-                    explanation, eliminations))
+                    explanation, eliminations,
+                    (source + affected).distinct().sorted().associateWith { digits(candidates[it]) }))
             }
             for (cell in affected) candidates[cell] = candidates[cell] and mask.inv()
             steps.add(Step(technique, affected, removed, reason))
@@ -327,6 +430,42 @@ object HumanSudoku {
                         }
                     }
                 }
+            }
+            if (moved) continue
+
+            // Coach-only subset search; keep existing six-technique priority and grading.
+            for ((unitIndex, unit) in units.withIndex()) {
+                val triple = nakedTriple(unit.map { candidates[it] }) ?: continue
+                val source = triple.positions.map { unit[it] }
+                if (eliminate(unit.asIterable().filter { it !in source }, triple.mask,
+                        Technique.NAKED_TRIPLE,
+                        "Three squares in ${unitName(unitIndex)} reserve ${digits(triple.mask).joinToString(", ")}. " +
+                            "Each square uses only those digits; remove them from the other squares in that group.",
+                        source, unitIndex)) { moved = true; break }
+            }
+            if (moved) continue
+            for ((unitIndex, unit) in units.withIndex()) {
+                val triple = hiddenTriple(unit.map { candidates[it] }) ?: continue
+                val source = triple.positions.map { unit[it] }
+                if (eliminate(source, ALL and triple.mask.inv(), Technique.HIDDEN_TRIPLE,
+                        "Three digits are confined to three squares", source, unitIndex)) { moved = true; break }
+            }
+            if (moved) continue
+            for ((unitIndex, unit) in units.withIndex()) {
+                val quad = nakedQuadruple(unit.map { candidates[it] }) ?: continue
+                val source = quad.positions.map { unit[it] }
+                if (eliminate(unit.asIterable().filter { it !in source }, quad.mask,
+                        Technique.NAKED_QUADRUPLE,
+                        "Four squares in ${unitName(unitIndex)} reserve ${digits(quad.mask).joinToString(", ")}. " +
+                            "Each square uses only those digits; remove them from other squares in that group.",
+                        source, unitIndex)) { moved = true; break }
+            }
+            if (moved) continue
+            for ((unitIndex, unit) in units.withIndex()) {
+                val quad = hiddenQuadruple(unit.map { candidates[it] }) ?: continue
+                val source = quad.positions.map { unit[it] }
+                if (eliminate(source, ALL and quad.mask.inv(), Technique.HIDDEN_QUADRUPLE,
+                        "Four digits are confined to four squares", source, unitIndex)) { moved = true; break }
             }
             if (!moved) break
         }

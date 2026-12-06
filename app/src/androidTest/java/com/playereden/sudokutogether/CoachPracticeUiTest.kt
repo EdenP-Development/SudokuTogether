@@ -22,6 +22,19 @@ import org.junit.Test
 class CoachPracticeUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun curriculumOffersEveryLessonWithoutUnlocksAndReturnsToLibrary() {
+        compose.setContent { SudokuTogetherTheme { CoachPracticeDialog(Appearance(), false) {} } }
+        for (section in CoachPractice.sections) {
+            compose.onNodeWithTag("practice_section_${section.id}").assertExists()
+            for (entry in section.lessons) {
+                compose.onNodeWithTag("practice_lesson_${entry.id}").performScrollTo().assertIsDisplayed()
+            }
+        }
+        compose.onNodeWithTag("practice_lesson_x-wing").performScrollTo().performClick()
+        compose.onNodeWithText("Lessons").performClick()
+        compose.onNodeWithTag("practice_lesson_x-wing").assertIsDisplayed()
+    }
+
     @Test fun xWingCanBePracticedWithLargeText() {
         val lesson = CoachPractice.lessons.single { it.id == "x-wing" }
         compose.setContent { SudokuTogetherTheme { CoachPracticeDialog(Appearance(), false) {} } }
@@ -55,6 +68,56 @@ class CoachPracticeUiTest {
         compose.onNodeWithText("Practice again").performScrollTo().performClick()
         explanation.assertDoesNotExist()
         compose.onNodeWithText("Show why").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun nakedTripleOffersAllThreeValidRemovalsAndCanBeReplayed() {
+        val lesson = CoachPractice.lessons.single { it.id == "naked-triple" }
+        compose.setContent { SudokuTogetherTheme { CoachPracticeDialog(Appearance(), false) {} } }
+        compose.onNodeWithTag("practice_lesson_naked-triple").performScrollTo().performClick()
+        compose.onNodeWithText("Show setup steps").performScrollTo().performClick()
+        compose.onNodeWithText(lesson.setup.first().explanation).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Hide setup steps").performScrollTo().performClick()
+        for (digit in lesson.correctDigits) {
+            compose.onNodeWithTag("practice_choice_$digit").performScrollTo().performClick()
+            compose.onNodeWithText("Correct").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Practice again").performScrollTo().performClick()
+        }
+    }
+
+    @Test fun nakedQuadruplePracticeDistinguishesValidAndInvalidRemovals() {
+        val lesson = CoachPractice.lessons.single { it.id == "naked-quadruple" }
+        compose.setContent { SudokuTogetherTheme { CoachPracticeDialog(Appearance(), false) {} } }
+        compose.onNodeWithTag("practice_lesson_naked-quadruple").performScrollTo().performClick()
+        val wrong = lesson.options.first { it !in lesson.correctDigits }
+        compose.onNodeWithTag("practice_choice_$wrong").performScrollTo().performClick()
+        compose.onNodeWithText("Try another number.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("practice_choice_${lesson.correctDigits.single()}").performScrollTo().performClick()
+        compose.onNodeWithText("Correct").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Practice again").performScrollTo().performClick()
+        compose.onNodeWithText("Correct").assertDoesNotExist()
+    }
+
+    @Test fun hiddenQuadruplePracticeCanBeExplainedAndReplayed() {
+        val lesson = CoachPractice.lessons.single { it.id == "hidden-quadruple" }
+        compose.setContent { SudokuTogetherTheme { CoachPracticeDialog(Appearance(), false) {} } }
+        compose.onNodeWithTag("practice_lesson_hidden-quadruple").performScrollTo().performClick()
+        compose.onNodeWithText("Show why").performScrollTo().performClick()
+        compose.onNodeWithText(lesson.step.explanation).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("practice_choice_${lesson.correctDigits.single()}").performScrollTo().performClick()
+        compose.onNodeWithText("Correct").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Practice again").performScrollTo().performClick()
+        compose.onNodeWithText(lesson.step.explanation).assertDoesNotExist()
+    }
+
+    @Test fun hiddenTripleAcceptsEveryVerifiedRemoval() {
+        val lesson = CoachPractice.lessons.single { it.id == "hidden-triple" }
+        compose.setContent { SudokuTogetherTheme { CoachPracticeDialog(Appearance(), false) {} } }
+        compose.onNodeWithTag("practice_lesson_hidden-triple").performScrollTo().performClick()
+        for (digit in lesson.correctDigits) {
+            compose.onNodeWithTag("practice_choice_$digit").performScrollTo().performClick()
+            compose.onNodeWithText("Correct").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Practice again").performScrollTo().performClick()
+        }
     }
 
     @Test fun hiddenPairCanShowTheStepsThatPreparedItsCandidates() {

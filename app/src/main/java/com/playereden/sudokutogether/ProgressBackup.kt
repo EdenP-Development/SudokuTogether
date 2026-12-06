@@ -40,12 +40,14 @@ internal data class BackupSettings(
 @Serializable
 internal data class BackupProgress(
     val activeSolo: SoloProgress?, val dailyProgress: List<DailyProgress>, val records: List<GameRecord>,
-    val ownedCosmeticIds: List<String> = emptyList()
+    val ownedCosmeticIds: List<String> = emptyList(),
+    val earnedAchievementIds: List<String> = emptyList()
 ) {
-    constructor(profile: LocalPlayerData) : this(profile.activeSolo, profile.dailyProgress, profile.records, profile.ownedCosmeticIds)
+    constructor(profile: LocalPlayerData) : this(profile.activeSolo, profile.dailyProgress, profile.records,
+        profile.ownedCosmeticIds, profile.earnedAchievementIds)
     fun forInstallation(playerId: String) = LocalPlayerData(
         playerId = playerId, activeSolo = activeSolo, dailyProgress = dailyProgress, records = records,
-        ownedCosmeticIds = ownedCosmeticIds
+        ownedCosmeticIds = ownedCosmeticIds, earnedAchievementIds = earnedAchievementIds
     )
 }
 
@@ -122,8 +124,9 @@ internal object ProgressBackup {
         require(backup.exportedAtMs >= 0 && appVersionPattern.matches(backup.appVersion))
         validateLocalPlayerData(backup.progress.forInstallation("portable"))
         val settings = backup.settings
-        require(settings.name.length <= 24 && settings.name.none { it.isISOControl() } &&
-            Charsets.UTF_8.newEncoder().canEncode(settings.name))
+        // Keep accepting legacy backup names while allowing longer canonical names.
+        require((settings.name.length <= 24 || NameCollection.parseCanonical(settings.name) != null) &&
+            settings.name.none { it.isISOControl() } && Charsets.UTF_8.newEncoder().canEncode(settings.name))
         require(Cosmetics.valid(settings.appearance) && isDifficulty(settings.difficulty))
         require(settings.recentPuzzleIds.size <= PuzzleSupply.RECENT_LIMIT &&
             settings.recentPuzzleIds.toSet().size == settings.recentPuzzleIds.size &&

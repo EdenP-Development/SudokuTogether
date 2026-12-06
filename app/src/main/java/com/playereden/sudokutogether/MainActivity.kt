@@ -1,11 +1,8 @@
 package com.playereden.sudokutogether
 
 import android.os.Bundle
-import android.content.ClipData
-import android.content.Intent
 import android.net.Uri
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,13 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 
 class MainActivity : ComponentActivity() {
     private val model: GameViewModel by viewModels()
@@ -32,10 +23,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val background = Cream.toArgb()
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(background, Forest.toArgb()), navigationBarStyle = SystemBarStyle.light(background, Forest.toArgb()))
-        val shareStandaloneApk = if (canShareInstalledApk(BuildConfig.DEBUG, !applicationInfo.splitSourceDirs.isNullOrEmpty())) ::shareApk else null
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
             val progressBackup by model.progressBackup.collectAsStateWithLifecycle()
+            var startupFinished by remember { mutableStateOf(false) }
+            val musicPanel: @Composable () -> Unit = if (BuildConfig.DEBUG || BuildConfig.BETA3_AUDIO_CANDIDATE) {
+                rememberPrivateMusicPilot(enabled = startupFinished && !progressBackup.working && !progressBackup.recoveryRequired, allowPrivateImport = BuildConfig.DEBUG && !BuildConfig.BETA3_FULL_QA)
+            } else { {} }
             var pendingExport by rememberSaveable { mutableStateOf<Uri?>(null) }
             var pendingRestore by rememberSaveable { mutableStateOf<Uri?>(null) }
             val saveProgress = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -64,7 +58,9 @@ class MainActivity : ComponentActivity() {
                     model::sendChat, model::chatVisible, model::chooseCosmetic, model::setUniformNumbers,
                     model::setTouchFeedback, model::setDifficulty, model::requestHint, model::dismissHint,
                     model::setAutoCleanNotes, model::daily, model::openDaily, model::checkWork,
-                    model::setRequireRoomCode, rematch = model::rematch
+                    model::setRequireRoomCode, rematch = model::rematch, soundEffects = model::setSoundEffects, partnerPing = model::sendPartnerPing, muteCommunication = model::setCommunicationMuted,
+                    dismissNameMigrationNotice = model::dismissNameMigrationNotice,
+                    toggleFeaturedAchievement = model::toggleFeaturedAchievement
                 )
             }
             DisposableEffect(state.page) {
@@ -73,12 +69,14 @@ class MainActivity : ComponentActivity() {
                 onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             }
             SudokuTogetherTheme {
+                androidx.compose.foundation.layout.Box {
                 SudokuApp(
                     state,
                     actions,
-                    shareStandaloneApk,
+                    null,
                     settingsLocked = progressBackup.working || progressBackup.recoveryRequired,
                     settingsExtra = {
+                        musicPanel()
                         ProgressBackupSettings(
                             progressBackup,
                             enabled = !state.busy && !state.localSaveBlocked,
@@ -93,28 +91,11 @@ class MainActivity : ComponentActivity() {
                     dismiss = model::dismissProgressBackupPreview,
                     restore = model::confirmProgressBackupRestore
                 )
+                StartupBranding(showInitially = savedInstanceState == null, seriesDrawable = R.drawable.gridmates_v1_runtime_transparent, onFinished = { startupFinished = true })
+                }
             }
         }
     }
     override fun onStart() { super.onStart(); model.foreground(true) }
     override fun onStop() { if (!isChangingConfigurations) model.foreground(false); super.onStop() }
-    private fun shareApk() { lifecycleScope.launch {
-        try {
-            val file = withContext(Dispatchers.IO) {
-                File(cacheDir, "shared/GridMates-Sudoku-${BuildConfig.VERSION_NAME}.apk").also { target ->
-                    target.parentFile!!.mkdirs(); File(applicationInfo.sourceDir).copyTo(target, overwrite = true)
-                }
-            }
-            val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", file)
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "application/vnd.android.package-archive"; putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newRawUri("GridMates: Sudoku APK", uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(Intent.createChooser(intent, "Share GridMates: Sudoku"))
-        } catch (_: Exception) { Toast.makeText(this@MainActivity, "Couldn't prepare the APK to share. Try sharing your downloaded APK file.", Toast.LENGTH_LONG).show() }
-    } }
 }
-
-/** Avoid distributing developer/QA APKs or incomplete split installs as if they were public releases. */
-internal fun canShareInstalledApk(debugBuild: Boolean, hasSplits: Boolean): Boolean =
-    !debugBuild && !hasSplits

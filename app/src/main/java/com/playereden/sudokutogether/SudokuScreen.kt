@@ -10,6 +10,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,14 +38,24 @@ data class GameActions(
     val openDaily: (String) -> Unit,
     val checkWork: () -> Unit = {},
     val requireRoomCode: (Boolean) -> Unit = {},
-    val rematch: (String) -> Unit = {}
+    val rematch: (String) -> Unit = {},
+    val soundEffects: (Boolean) -> Unit = {},
+    val partnerPing: () -> Unit = {},
+    val muteCommunication: (Boolean) -> Unit = {},
+    val dismissNameMigrationNotice: () -> Unit = {},
+    val toggleFeaturedAchievement: (String) -> Unit = {}
 )
 
+// The unused legacy callback preserves existing synthetic UI fixture call sites; no APK sharing path remains.
+@Suppress("UNUSED_PARAMETER")
 @Composable fun SudokuApp(
     state: GameUiState, actions: GameActions, share: (() -> Unit)?,
     settingsLocked: Boolean = false, settingsExtra: @Composable () -> Unit = {}
 ) {
     var confirmation by remember { mutableStateOf<String?>(null) }
+    var dailyMenuOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.page) { if (state.page != Page.HOME) dailyMenuOpen = false }
+    BackHandler(state.page == Page.HOME && dailyMenuOpen) { dailyMenuOpen = false }
     var helpOpen by rememberSaveable { mutableStateOf(false) }
     var practiceOpen by rememberSaveable { mutableStateOf(false) }
     var journalTab by rememberSaveable { mutableStateOf(JournalTab.RECORDS) }
@@ -69,17 +82,18 @@ data class GameActions(
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (state.page) {
-                    Page.HOME -> HomeScreen(state, actions, { if (state.resumeHost || state.saveIssue != null) confirmation = "fresh" else actions.host(false) },
+                    Page.HOME -> if (dailyMenuOpen) DailyMenuScreen(state, actions) { dailyMenuOpen = false }
+                    else HomeScreen(state, actions, { if (state.resumeHost || state.saveIssue != null) confirmation = "fresh" else actions.host(false) },
                         { if (state.resumeSolo && state.profile.activeSolo?.completed == false) confirmation = "freshSolo" else actions.solo(false) },
-                        { if (state.resumeRace) confirmation = "freshRace" else actions.hostRace(false) }, { helpOpen = true }, { journal(JournalTab.RECORDS) })
+                        { if (state.resumeRace) confirmation = "freshRace" else actions.hostRace(false) }, { helpOpen = true }, { journal(JournalTab.RECORDS) }, { dailyMenuOpen = true })
                     Page.JOIN -> JoinScreen(state, actions)
                     Page.PLAY -> PlayScreen(state, routedActions, { if (state.role == SOLO) actions.home() else confirmation = "leave" }, { confirmation = "new" }, { confirmation = "partner" }, { helpOpen = true })
                     Page.PROFILE -> JournalScreen(state, actions, journalTab, profileSection,
                         openSection = { profileSection = it }, collection = { journal(JournalTab.COLLECTION) },
-                        help = { helpOpen = true }, share = share, settingsLocked = settingsLocked, settingsExtra = settingsExtra)
+                        help = { helpOpen = true }, settingsLocked = settingsLocked, settingsExtra = settingsExtra)
                 }
             }
-            if (state.page == Page.HOME || state.page == Page.PROFILE)
+            if ((state.page == Page.HOME && !dailyMenuOpen) || state.page == Page.PROFILE)
                 GameNavigation(state.page, journalTab, actions.home, { journal(it) }, enabled = !state.busy && !settingsLocked)
         }
     }
@@ -91,10 +105,17 @@ data class GameActions(
     )
     if (practiceOpen) CoachPracticeDialog(state.appearance, state.uniformNumbers) { practiceOpen = false }
     confirmation?.let { kind ->
-        val title = when (kind) { "leave" -> "Leave the room?"; "partner" -> "Replace your partner?"; else -> "Start a new puzzle?" }
+        val title = when (kind) {
+            "leave" -> "Leave the room?"
+            "partner" -> "Replace your partner?"
+            "fresh" -> "Start a new shared game?"
+            "freshRace" -> "Start a new race?"
+            else -> "Start a new puzzle?"
+        }
         val body = when (kind) {
             "leave" -> "Confirmed progress is saved. You can resume or rejoin this puzzle later."
             "partner" -> "Your current partner will be disconnected. A partner can join again using the room code. The puzzle stays as it is."
+            "fresh" -> "Starting a new shared game replaces the saved Co-op room and its puzzle entries and notes. Completed records are kept."
             "freshSolo" -> "Starting again replaces your unfinished solo puzzle. Your previous completed records are kept."
             "freshRace" -> "Starting a fresh race replaces the saved head-to-head room and its unfinished match."
             else -> if (state.role == SOLO) "This replaces your current solo puzzle. Completed records are kept." else if (state.snapshot?.mode == VERSUS) "This starts another race on both phones and resets their entries." else "This replaces your saved shared puzzle, including its entries and notes."
@@ -103,12 +124,12 @@ data class GameActions(
             confirmButton = { TextButton(onClick = {
                 confirmation = null
                 when (kind) { "leave" -> actions.home(); "partner" -> actions.replacePartner(); "fresh" -> actions.host(false); "freshSolo" -> actions.solo(false); "freshRace" -> actions.hostRace(false); else -> actions.newPuzzle() }
-            }) { Text(if (kind == "leave") "Leave room" else if (kind == "partner") "Replace partner" else "Start new") } },
-            dismissButton = { TextButton(onClick = { confirmation = null }) { Text("Keep playing") } })
+            }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (kind == "leave") "Leave room" else if (kind == "partner") "Replace partner" else "Start new") } },
+            dismissButton = { TextButton(onClick = { confirmation = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (state.page == Page.PLAY) "Keep playing" else "Cancel") } })
     }
 }
 
-@Composable private fun SudokuHelpDialog(close: () -> Unit, openPractice: (() -> Unit)?) {
+@Composable internal fun SudokuHelpDialog(close: () -> Unit, openPractice: (() -> Unit)?) {
     var more by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { if (more) more = false else close() },
@@ -116,8 +137,13 @@ data class GameActions(
             Text(if (more) "Rules and controls" else "How to play Sudoku", color = Forest, fontFamily = FontFamily.Serif)
         },
         text = {
-            val scroll = key(more) { rememberScrollState() }
-            Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            key(more) {
+            val scroll = rememberScrollState()
+            LaunchedEffect(more) { scroll.scrollTo(0) }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (more && (scroll.canScrollForward || scroll.canScrollBackward))
+                Text("Scroll to read all rules", color = Muted, style = MaterialTheme.typography.bodySmall)
+            Column(Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("help_scroll"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (more) {
                     SectionTitle("Board controls")
                     Text("The counter under each number shows how many are still missing. Erase clears a square. Undo reverses your last safe move.", color = Ink)
@@ -137,6 +163,8 @@ data class GameActions(
                         Text("More rules and controls")
                     }
                 }
+            }
+            }
             }
         },
         confirmButton = {
@@ -171,11 +199,17 @@ internal fun difficultyName(level: String?): String = when (level) {
     else -> "Legacy"
 }
 
-@Composable internal fun Notice(message: String) {
-    Surface(color = Color(0xFFF8E8E0), shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()) {
+@Composable internal fun Notice(message: String, success: Boolean = false) {
+    val tone = if (success) Forest else Brick
+    Surface(color = if (success) GreenTint else Color(0xFFF8E8E0),
+        shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()
+            .testTag(if (success) "notice_success" else "notice_default")) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            GameIcon(GameSymbol.HELP, Brick, Modifier.size(19.dp))
-            Text(message, fontSize = 12.sp, lineHeight = 18.sp, color = Brick, modifier = Modifier.weight(1f))
+            GameIcon(if (success) GameSymbol.CHECK else GameSymbol.HELP, tone,
+                Modifier.size(19.dp).then(if (success) Modifier.semantics {
+                    contentDescription = "Success"
+                } else Modifier))
+            Text(message, fontSize = 12.sp, lineHeight = 18.sp, color = tone, modifier = Modifier.weight(1f))
         }
     }
 }

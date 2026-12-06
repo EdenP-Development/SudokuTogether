@@ -1,0 +1,13 @@
+Software attribution
+
+GridMates uses open-source Android and Kotlin libraries. The license texts available here are reproduced from upstream sources.
+
+AndroidX and Jetpack Compose — Android Open Source Project and respective contributors. Apache License 2.0.
+Kotlin standard library 2.1.20 — JetBrains and Kotlin contributors. Apache License 2.0.
+Kotlin Coroutines 1.10.2 — Copyright 2000-2020 JetBrains s.r.o. and Kotlin Programming Language contributors.
+Kotlin Serialization 1.8.1 — Kotlin project and respective contributors. Apache License 2.0.
+JetBrains Annotations 23.0.0 — Copyright 2000-2016 JetBrains s.r.o.
+JSpecify 1.0.0 — Copyright 2018-2020 The JSpecify Authors (Nullable source). Apache License 2.0; its release license text matches the Kotlin Apache text.
+Guava ListenableFuture 1.0 — Guava Authors; upstream ListenableFuture source at Guava v27.0 contains Copyright (C) 2007 The Guava Authors. Apache License 2.0; separate artifact attribution under review.
+
+Additional component-specific notice reconciliation is ongoing for this beta. This page does not change the licenses of the listed libraries or the game.

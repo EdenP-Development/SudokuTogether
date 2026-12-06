@@ -38,7 +38,7 @@ class BrandConceptCaptureTest {
                         Surface(color = Cream) {
                             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                                    HomeScreen(state, actions, {}, {}, {}, {}, {}, style)
+                                    HomeScreen(state, actions, {}, {}, {}, {}, {}, {}, markStyle = style)
                                 }
                                 GameNavigation(Page.HOME, JournalTab.RECORDS, {}, {})
                             }

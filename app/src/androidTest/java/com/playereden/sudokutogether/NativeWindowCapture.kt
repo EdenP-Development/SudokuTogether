@@ -39,7 +39,17 @@ internal object NativeWindowCapture {
             view.invalidate()
         }
         try {
-            check(ready.await(15, TimeUnit.SECONDS)) { "Native frame completion/copy did not finish in 15 seconds" }
+            // A resized emulator window can miss the first invalidation while
+            // rebuilding its surface. Request another frame if none has arrived;
+            // never accept a stale screenshot or skip a failed capture.
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+            while (ready.count != 0L && System.nanoTime() < deadline) {
+                if (ready.await(2, TimeUnit.SECONDS)) break
+                if (!requested.get()) instrumentation.runOnMainSync {
+                    activity.window.decorView.postInvalidateOnAnimation()
+                }
+            }
+            check(ready.count == 0L) { "Native frame completion/copy did not finish in 30 seconds" }
             check(status.get() == PixelCopy.SUCCESS) { "Native PixelCopy failed: ${status.get()}" }
             target.parentFile!!.mkdirs()
             target.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }

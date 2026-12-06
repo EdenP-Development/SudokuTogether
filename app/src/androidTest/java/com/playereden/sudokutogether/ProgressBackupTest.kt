@@ -77,7 +77,7 @@ class ProgressBackupTest {
         val restored = ProgressBackupStore(profileFile, preferences).restore(destination, preview)
         assertEquals(incoming.copy(playerId = original.playerId), restored)
         assertEquals(restored, LocalPlayerStore(profileFile).current())
-        assertEquals("River", preferences.getString("name", null))
+        assertEquals(NameCollection.normalizedProfileName("River", restored), preferences.getString("name", null))
         assertEquals(expectedAppearance, readAppearance())
         assertTrue(preferences.getBoolean("uniformNumbers", false))
         assertFalse(preferences.getBoolean("touchFeedback", true))
@@ -88,6 +88,41 @@ class ProgressBackupTest {
         assertEquals("192.0.2.11:4321", preferences.getString("lastAddress", null))
         assertEquals("destination-token", preferences.getString("guestToken", null))
         rooms.forEach { assertEquals("saved room ${it.name}", it.readText()) }
+    }
+
+    @Test fun outstandingCommittedMarkerBlocksNewBackupOperationsUntilStartupRecovery() {
+        val player = LocalPlayerStore(profileFile)
+        val store = ProgressBackupStore(profileFile, preferences)
+        val restored = store.restore(player, incomingPreview())
+        val before = profileFile.readBytes()
+        val settingsBefore = preferences.all
+        // Simulate a completed transaction whose marker could not be removed.
+        val marker = File(profileFile.path + ".restore.committed").also { it.writeText("retained marker") }
+        assertEquals(ProgressBackupException.Reason.RECOVERY_REQUIRED,
+            assertThrows(ProgressBackupException::class.java) { store.export(player, "1.0.0-beta.3") }.reason)
+        assertEquals(ProgressBackupException.Reason.RECOVERY_REQUIRED,
+            assertThrows(ProgressBackupException::class.java) { store.restore(player, incomingPreview()) }.reason)
+        assertArrayEquals(before, profileFile.readBytes())
+        assertEquals(settingsBefore, preferences.all)
+        assertTrue(marker.exists())
+        val reopened = LocalPlayerStore(profileFile)
+        assertFalse(store.recoverPendingRestore(reopened))
+        assertFalse(marker.exists())
+        assertEquals(restored, reopened.current())
+        assertTrue(store.export(reopened, "1.0.0-beta.3").isNotEmpty())
+    }
+
+    @Test fun soundPreferenceIsDeviceLocalAndSurvivesPortableRestore() {
+        val player = LocalPlayerStore(profileFile)
+        check(preferences.edit().putBoolean("soundEffects", true).commit())
+        val store = ProgressBackupStore(profileFile, preferences)
+        val exported = store.export(player, "1.0.0-beta.3")
+        assertFalse(exported.toString(Charsets.UTF_8).contains("soundEffects"))
+        store.restore(player, incomingPreview())
+        assertTrue(preferences.getBoolean("soundEffects", false))
+        check(preferences.edit().putBoolean("soundEffects", false).commit())
+        store.restore(player, incomingPreview())
+        assertFalse(preferences.getBoolean("soundEffects", true))
     }
 
     @Test fun exportUsesCurrentDefaultsForRetiredStyleAndDifficultyPreferences() {
@@ -209,7 +244,7 @@ class ProgressBackupTest {
         assertThrows(TestInterruption::class.java) {
             ProgressBackupStore(profileFile, interrupted).restore(player, incomingPreview())
         }
-        assertEquals("River", preferences.getString("name", null))
+        assertEquals(NameCollection.normalizedProfileName("River", player.current()), preferences.getString("name", null))
         val reopened = LocalPlayerStore(profileFile)
         assertEquals("unfinished-solo", reopened.current().activeSolo?.id)
 
@@ -327,4 +362,102 @@ class ProgressBackupTest {
         assertEquals("rose", preferences.getString("cosmeticInk", null))
         assertTrue(Cosmetics.allowed("rose", restored.records, restored.ownedCosmeticIds))
     }
+
+    @Test fun earnedVeteranMedalsSurvivePortableBackupAndLegacyBackupStillImports() {
+        val records = (1..100).map {
+            GameRecord("veteran-$it", SOLO, "SOLVED", "p-$it", 1_200_000L, 32, it.toLong(),
+                difficulty = "EASY", assisted = true)
+        }
+        val earned = Achievements.preserveEarned(LocalPlayerData(playerId = "veteran",
+            records = records)).copy(records = emptyList())
+        assertTrue("solo-100" in earned.earnedAchievementIds)
+        val bytes = ProgressBackup.encode(earned, BackupSettings(), "1.0.0-beta.2", 1000L)
+        val imported = ProgressBackup.decode(bytes.inputStream()).progress.forInstallation("recipient")
+        assertEquals(earned.earnedAchievementIds, imported.earnedAchievementIds)
+        assertTrue(Achievements.progress(imported.records, imported.earnedAchievementIds)
+            .first { it.id == "solo-100" }.unlocked)
+
+        // Prior Beta 1 backups omit the new optional field; they must stay valid.
+        val envelope = Json.parseToJsonElement(bytes.decodeToString()).jsonObject.toMutableMap()
+        val progress = envelope.getValue("progress").jsonObject.toMutableMap()
+        progress.remove("earnedAchievementIds")
+        envelope["progress"] = JsonObject(progress)
+        val legacy = ProgressBackup.decode(JsonObject(envelope).toString().byteInputStream())
+        assertTrue(legacy.progress.earnedAchievementIds.isEmpty())
+
+        progress["earnedAchievementIds"] = JsonArray(listOf(JsonPrimitive("forged-medal")))
+        envelope["progress"] = JsonObject(progress)
+        try {
+            ProgressBackup.decode(JsonObject(envelope).toString().byteInputStream())
+            fail("Unknown achievement IDs cannot be restored")
+        } catch (expected: ProgressBackupException) {
+            assertEquals(ProgressBackupException.Reason.INVALID, expected.reason)
+        }
+    }
+
+    @Test fun longCanonicalNameSurvivesExportRestoreAndRestartWithEarnedWords() {
+        val name = "Everlasting Constellation Hummingbird"
+        val earned = listOf("daily-60", "hard-50", "quick-thinker")
+        val sourceFile = File(root, "name-source.json")
+        val source = LocalPlayerStore(sourceFile)
+        val incoming = source.update { fixture(it.playerId).copy(earnedAchievementIds = earned) }
+        check(preferences.edit().putString("name", name).commit())
+        val bytes = ProgressBackupStore(sourceFile, preferences).export(source, "1.0.0-beta.3")
+        val preview = ProgressBackup.decode(bytes.inputStream())
+        assertEquals(name, preview.settings.name)
+        val destination = LocalPlayerStore(profileFile)
+        val destinationId = destination.current().playerId
+        check(preferences.edit().putString("name", "Legacy").commit())
+        val restored = ProgressBackupStore(profileFile, preferences).restore(destination, preview)
+        assertEquals(incoming.copy(playerId = destinationId), restored)
+        val reloaded = LocalPlayerStore(profileFile).current()
+        assertEquals(restored, reloaded)
+        assertEquals(name, preferences.getString("name", null))
+        assertTrue(NameCollection.canEquip(requireNotNull(NameCollection.parseCanonical(name)), NameCollection.earnedIds(reloaded)))
+        assertEquals(name, ProgressBackup.decode(ProgressBackupStore(profileFile, preferences).export(destination, "1.0.0-beta.3").inputStream()).settings.name)
+    }
+
+    @Test fun legacyNicknameRemainsReadableButOversizeArbitraryTextIsRejected() {
+        val legacy = ProgressBackup.decode(incomingBytes().inputStream())
+        assertEquals("River", legacy.settings.name)
+        val invalid = backupJson().withField(JsonPrimitive("x".repeat(25)), "settings", "name")
+        assertEquals(ProgressBackupException.Reason.INVALID,
+            assertThrows(ProgressBackupException::class.java) {
+                ProgressBackup.decode(invalid.toString().byteInputStream())
+            }.reason)
+    }
+
+    @Test fun restoreReevaluatesLocalMigrationNoticeWithoutExportingIt() {
+        val player = LocalPlayerStore(profileFile)
+        val id = player.current().playerId
+        val store = ProgressBackupStore(profileFile, preferences)
+        store.restore(player, incomingPreview())
+        assertTrue(preferences.getBoolean("nameMigrationNotice", false))
+        assertEquals(NameCollection.normalizedProfileName("River", player.current()), preferences.getString("name", null))
+        assertEquals(id, player.current().playerId)
+        assertFalse(store.export(player, "1.0.0-beta.3").decodeToString().contains("nameMigrationNotice"))
+
+        val name = "Everlasting Constellation Hummingbird"
+        val source = LocalPlayerData(playerId = "source", earnedAchievementIds =
+            listOf("daily-60", "hard-50", "quick-thinker"), ownedCosmeticIds = listOf("rose"))
+        val canonical = ProgressBackup.decode(ProgressBackup.encode(source,
+            BackupSettings(name = name), "1.0.0-beta.3", 1000L).inputStream())
+        val restored = store.restore(player, canonical)
+        assertFalse(preferences.getBoolean("nameMigrationNotice", false))
+        assertEquals(name, preferences.getString("name", null))
+        assertEquals(id, restored.playerId)
+        assertEquals(source.earnedAchievementIds.toSet(), restored.earnedAchievementIds.toSet())
+        assertTrue("rose" in restored.ownedCosmeticIds)
+        assertTrue(NameCollection.canEquip(requireNotNull(NameCollection.parseCanonical(name)), NameCollection.earnedIds(restored)))
+
+        check(preferences.edit().putBoolean("nameMigrationNotice", false).commit())
+        val before = preferences.all
+        val failing = onFirstPreferenceCommit { false }
+        assertThrows(ProgressBackupException::class.java) {
+            ProgressBackupStore(profileFile, failing).restore(player, incomingPreview())
+        }
+        assertEquals(before, preferences.all)
+        assertEquals(restored, player.current())
+    }
+
 }

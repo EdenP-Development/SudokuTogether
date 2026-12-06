@@ -1,0 +1,107 @@
+name: Beta 4 integrated interface QA
+on:
+  push:
+    branches: [feat/beta4-calibration]
+    paths:
+      - '.github/workflows/beta4-integrated-interface.yml'
+      - 'app/src/main/java/com/playereden/sudokutogether/HomeScreen.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/HomeChapterArt.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/DailyMenuScreen.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/AboutGame.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/ProgressBackupSettings.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/PrivateMusicPilot.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/SudokuScreen.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/PublicReleaseCopyUiTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/PlaySmokeTest.kt'
+      - 'core/src/test/kotlin/com/playereden/sudokutogether/core/Beta4GameplayAuditTest.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/LocalPlayerStore.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/ProgressBackup*.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/StrictBackupJson.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/LocalPlayerStoreTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/ProgressBackup*Test.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/HomeLivingBookUiTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/FinishAndDailyPresentationUiTest.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/PlayScreen.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/VersusPresence.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/MultiplayerProfileDialog.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/IncomingChatPreviewState.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/PuzzleFeedback.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/CosmeticUi.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/GameViewModel.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/JournalScreen.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/MultiplayerPolishUiTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/VersusPresenceUiTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/MultiplayerRoundInputModeTest.kt'
+      - 'app/src/test/java/com/playereden/sudokutogether/IncomingChatPreviewStateTest.kt'
+      - 'app/src/test/java/com/playereden/sudokutogether/PuzzleFeedbackTest.kt'
+      - 'core/src/main/kotlin/com/playereden/sudokutogether/core/MultiplayerProfileSummary.kt'
+      - 'core/src/main/kotlin/com/playereden/sudokutogether/core/Protocol.kt'
+      - 'core/src/main/kotlin/com/playereden/sudokutogether/core/HostServer.kt'
+      - 'core/src/main/kotlin/com/playereden/sudokutogether/core/GuestClient.kt'
+      - 'core/src/test/kotlin/com/playereden/sudokutogether/core/ProfileExchangeSocketTest.kt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture normal build and exercise collection navigation
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            chmod +x gradlew
+            ./gradlew :core:test :app:testDebugUnitTest --no-daemon --max-workers=2 --console=plain
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.Beta3VisualCaptureTest,com.playereden.sudokutogether.CollectionPolishUiTest,com.playereden.sudokutogether.HomeLivingBookUiTest,com.playereden.sudokutogether.FinishAndDailyPresentationUiTest,com.playereden.sudokutogether.PublicReleaseCopyUiTest,com.playereden.sudokutogether.LocalPlayerStoreTest,com.playereden.sudokutogether.ProgressBackupTest,com.playereden.sudokutogether.ProgressBackupSettingsUiTest,com.playereden.sudokutogether.PlaySmokeTest,com.playereden.sudokutogether.CompactPlayLayoutTest,com.playereden.sudokutogether.SudokuKeypadAccessibilityTest,com.playereden.sudokutogether.Beta3BoardClarityTest,com.playereden.sudokutogether.CoachProofUiTest,com.playereden.sudokutogether.MultiplayerPolishUiTest,com.playereden.sudokutogether.VersusPresenceUiTest,com.playereden.sudokutogether.MultiplayerRoundInputModeTest --no-daemon --max-workers=2 --console=plain || { echo failed > /tmp/gridmates-beta4-test-failed; }
+            mkdir -p integrated-visual
+            adb pull /sdcard/Pictures/GridMates-Beta3-Visual/. integrated-visual/ || true
+            adb shell wm size > integrated-visual/device.txt
+            git rev-parse HEAD > integrated-visual/source-commit.txt
+            test ! -f /tmp/gridmates-beta4-test-failed
+      - name: Validate capture set
+        run: |
+          python -m pip install Pillow==11.3.0
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          root = Path('integrated-visual')
+          expected = {'01-home','01b-daily-menu','02-profile','03-name-collection','04-name-builder','05-name-dropdown','06a-albums','06b-woodland-album','06-available-icons','07-number-fonts','08-settings','09-gameplay','10-focused-coach'}
+          assert {p.stem for p in root.glob('*.png')} == expected
+          for p in root.glob('*.png'):
+              with Image.open(p) as im:
+                  assert im.format == 'PNG' and im.width >= 320 and im.height >= 480
+                  im.verify()
+          PY
+      - name: Retain native captures and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Beta4-integrated-interface
+          path: |
+            integrated-visual/**
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+          if-no-files-found: warn
+          retention-days: 7

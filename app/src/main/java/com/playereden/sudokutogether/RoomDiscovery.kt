@@ -17,10 +17,17 @@ import java.util.ArrayDeque
 
 data class NearbyRoom(val name: String, val host: String, val port: Int, val sessionId: String = "", val requiresCode: Boolean = true)
 
+/** Advertise a room label, never the player-selected profile name. */
+internal fun nearbyRoomLabel(sessionId: String): String =
+    "GridMates puzzle " + sessionId.filter { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }.takeLast(6).uppercase().ifEmpty { "LOCAL" }
+
+@Suppress("UNUSED_PARAMETER") // Never display the remote service name.
 internal fun decodeNearbyRoom(name: String, host: String?, port: Int, attributes: Map<String, ByteArray>): NearbyRoom? {
     if (host.isNullOrBlank() || port !in 1..65535 ||
         attributes["v"]?.toString(Charsets.UTF_8) != WIRE_PROTOCOL_VERSION.toString()) return null
-    return NearbyRoom(name, host, port, attributes["session"]?.toString(Charsets.UTF_8) ?: "",
+    val sessionId = attributes["session"]?.toString(Charsets.UTF_8) ?: return null
+    if (!sessionId.matches(Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"))) return null
+    return NearbyRoom(nearbyRoomLabel(sessionId), host, port, sessionId,
         attributes["locked"]?.toString(Charsets.UTF_8) != "0")
 }
 
@@ -38,7 +45,7 @@ class RoomDiscovery(context: Context, private val onError: (String) -> Unit) {
     private var callback: ((List<NearbyRoom>) -> Unit)? = null
     private val type = "_sudokut._tcp."
 
-    fun startHosting(name: String, port: Int, sessionId: String, requiresCode: Boolean = true) = handler.post {
+    fun startHosting(port: Int, sessionId: String, requiresCode: Boolean = true) = handler.post {
         stopInternal()
         try {
             multicast.acquire()
@@ -50,7 +57,7 @@ class RoomDiscovery(context: Context, private val onError: (String) -> Unit) {
             }
             registration = listener
             manager.registerService(NsdServiceInfo().apply {
-                serviceName = "${name.take(20)}'s puzzle"; serviceType = type; setPort(port)
+                serviceName = nearbyRoomLabel(sessionId); serviceType = type; setPort(port)
                 setAttribute("v", WIRE_PROTOCOL_VERSION.toString()); setAttribute("session", sessionId)
                 setAttribute("locked", if (requiresCode) "1" else "0")
             }, NsdManager.PROTOCOL_DNS_SD, listener)
@@ -123,6 +130,13 @@ class RoomDiscovery(context: Context, private val onError: (String) -> Unit) {
         val network = wifiNetworks().firstOrNull() ?: throw IOException("Connect both phones to the same home Wi-Fi, then join again.")
         return try { network.socketFactory.createSocket() }
         catch (e: IOException) { throw IOException("Wi-Fi changed. Reconnect both phones and join again.", e) }
+    }
+    fun hostWifiAddress(): Inet4Address {
+        val connectivity = app.getSystemService(ConnectivityManager::class.java)
+        return wifiNetworks().flatMap { connectivity.getLinkProperties(it)?.linkAddresses.orEmpty() }
+            .map { it.address }.filterIsInstance<Inet4Address>()
+            .firstOrNull { !it.isLoopbackAddress && !it.isAnyLocalAddress && !it.isLinkLocalAddress }
+            ?: throw IOException("Connect to home Wi-Fi before hosting a nearby game.")
     }
     fun localAddresses(): List<String> {
         val connectivity = app.getSystemService(ConnectivityManager::class.java)

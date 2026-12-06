@@ -12,9 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.text.DateFormat
 import java.util.Date
 
@@ -22,7 +20,8 @@ internal data class ProgressBackupUiState(
     val working: Boolean = false,
     val preview: BackupPreview? = null,
     val message: String? = null,
-    val recoveryRequired: Boolean = false
+    val recoveryRequired: Boolean = false,
+    val succeeded: Boolean = false
 )
 
 @Composable internal fun ProgressBackupSettings(
@@ -32,7 +31,7 @@ internal data class ProgressBackupUiState(
     open: () -> Unit
 ) {
     GamePanel(Modifier.fillMaxWidth()) {
-        Text("Progress", fontFamily = FontFamily.Serif, fontSize = 21.sp, color = Forest)
+        SectionTitle("Progress")
         Text("Save your Solo and Daily puzzles, game records, earned Collection items, and settings to a file you control.", color = Muted)
         Text("Compatible updates normally keep progress. Back up before updating or changing phones for extra protection. Don't uninstall the game to update it.",
             color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -45,7 +44,7 @@ internal data class ProgressBackupUiState(
             Text("Restore backup")
         }
         if (backup.working) Text("Working with your progress file…", color = Muted)
-        backup.message?.let { Notice(it) }
+        backup.message?.let { Notice(it, success = backup.succeeded && !backup.recoveryRequired) }
     }
 
 }

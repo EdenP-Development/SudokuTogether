@@ -1,0 +1,30 @@
+name: Beta 4 companion verification
+on:
+  push:
+    branches: [feat/beta4-calibration]
+    paths: [ 'app/src/main/java/com/playereden/sudokutogether/GameViewModel.kt', 'core/src/main/kotlin/com/playereden/sudokutogether/core/ExperimentalMediumSupply.kt','.github/workflows/beta4-companions.yml', 'core/src/test/kotlin/com/playereden/sudokutogether/core/ProtocolTest.kt', 'app/src/main/java/com/playereden/sudokutogether/CompanionEmotes.kt', 'app/src/test/java/com/playereden/sudokutogether/CompanionEmotesTest.kt']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Verify Owl, Octopus, Honeybee and Cow artwork
+        run: |
+          python -m pip install Pillow==11.3.0
+          python scripts/prepare_owl_emotes.py
+          python scripts/prepare_octopus_emotes.py
+          python scripts/prepare_honeybee_emotes.py
+          python scripts/prepare_cow_emotes.py
+      - name: Verify companion routing and regressions
+        run: ./gradlew :core:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug --no-daemon --max-workers=2 --console=plain

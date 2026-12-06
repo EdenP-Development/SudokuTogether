@@ -17,15 +17,15 @@ class WoodlandCollectionTest {
             assertTrue("Restoring an unknown portrait must not block joining", Cosmetics.valid(restored))
         }
     }
-    @Test fun legacyIdentityKeepsSixEmblemsAndNoPortrait() {
+    @Test fun legacyIdentityRetainsOriginalSixEmblemsAndNoPortrait() {
         val old = Json.decodeFromString<Appearance>("""{"ink":"cobalt","board":"linen","font":"serif","emblem":"leaf"}""")
         assertEquals("", old.portrait);assertEquals("leaf", old.emblem);assertTrue(Cosmetics.valid(old))
-        assertEquals(listOf("tile", "leaf", "duo", "flash", "star", "laurel"), Cosmetics.emblems.map { it.id })
+        assertEquals(listOf("tile", "leaf", "duo", "flash", "star", "laurel"), Cosmetics.emblems.map { it.id }.take(6))
     }
-    @Test fun twelveAnimalsHaveTwoStarterChoicesAndVisibleMilestones() {
+    @Test fun expandedWoodlandRetainsTwoStarterChoicesAndVisibleMilestones() {
         val woodland = Cosmetics.portraits.filter { it.id.startsWith("woodland_") }
-        assertEquals(12, woodland.size)
-        assertEquals(12, woodland.map { it.id }.toSet().size)
+        assertEquals(17, woodland.size)
+        assertEquals(17, woodland.map { it.id }.toSet().size)
         assertEquals(setOf("woodland_owl", "woodland_fox"), woodland.filter { Cosmetics.allowed(it.id, emptyList()) }.map { it.id }.toSet())
         assertFalse(Cosmetics.allowed("woodland_rabbit", emptyList()))
         assertTrue(Cosmetics.allowed("woodland_rabbit", listOf(record("first", assisted = true))))

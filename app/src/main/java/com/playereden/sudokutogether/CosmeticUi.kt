@@ -23,10 +23,12 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.playereden.sudokutogether.core.*
@@ -38,7 +40,30 @@ fun emblemSymbol(id: String): String = when (id) {
     "flash" -> "ϟ"
     "star" -> "★"
     "laurel" -> "♛"
+    "constellation" -> "✦"
+    "sunrise" -> "☀"
+    "focus" -> "◉"
+    "compass" -> "✧"
+    "moonlight" -> "☾"
+    "grid_master" -> "❖"
     else -> "◆"
+}
+
+/** Two Sudoku glyphs, with visible spacing so a sample is not misread as fifty-nine. */
+internal const val NUMBER_PREVIEW_SAMPLE = "5 9"
+/** Additional distinctive digit shapes for font-only comparison. */
+internal val FONT_PREVIEW_ROWS = listOf("1 4", "7 9")
+
+/** Never let one-word icon names break into orphan letters on phone galleries. */
+internal fun collectionNameIsLongSingleWord(name: String): Boolean =
+    name.length >= 9 && name.none { it.isWhitespace() }
+
+/** Font sizes tested against three-column album widths, keeping whole words visible. */
+internal fun collectionIconLabelSize(name: String): Int = when {
+    name.any { it.isWhitespace() } -> 14
+    name.length >= 12 -> 11
+    name.length >= 9 -> 12
+    else -> 14
 }
 
 fun emblemName(id: String): String = Cosmetics.emblems.firstOrNull { it.id == id }?.name ?: "Gridkeeper"
@@ -50,7 +75,8 @@ fun styleLabel(a: Appearance): String = listOf(
 ).joinToString(" · ")
 
 private enum class CollectionCategory(val label: String) { ICONS("Player icons"), BOARDS("Boards"), NUMBERS("Numbers") }
-private enum class IconFamily(val label: String) { ALL("All"), BASIC("Basic"), WOODLAND("Woodland"), OCEAN("Ocean"), GARDEN("Garden") }
+private enum class IconFamily(val label: String) { ALL("All"), BASIC("Basic"), WOODLAND("Woodland"), OCEAN("Ocean"), GARDEN("Garden"), FARM("Farm") }
+private enum class OwnershipFilter(val label: String) { ALL("All items"), AVAILABLE("Available"), LOCKED("Locked") }
 private enum class NumberCategory(val label: String) { COLORS("Number colors"), FONTS("Number fonts") }
 
 private enum class CosmeticGroup(val key: String, val label: String, val useLabel: String) {
@@ -79,7 +105,8 @@ private data class CollectionItem(val cosmetic: Cosmetic, val group: CosmeticGro
 private val iconItems = Cosmetics.emblems.map { CollectionItem(it, CosmeticGroup.EMBLEM, IconFamily.BASIC) } +
     Cosmetics.woodlandPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.WOODLAND) } +
     Cosmetics.oceanPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.OCEAN) } +
-    Cosmetics.gardenPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.GARDEN) }
+    Cosmetics.gardenPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.GARDEN) } +
+    Cosmetics.farmPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.FARM) }
 private val boardItems = Cosmetics.boards.map { CollectionItem(it, CosmeticGroup.BOARD) }
 private val inkItems = Cosmetics.inks.map { CollectionItem(it, CosmeticGroup.INK) }
 private val fontItems = Cosmetics.fonts.map { CollectionItem(it, CosmeticGroup.FONT) }
@@ -89,9 +116,9 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     var category by rememberSaveable { mutableStateOf(CollectionCategory.ICONS) }
     var family by rememberSaveable { mutableStateOf(IconFamily.ALL) }
     var numbers by rememberSaveable { mutableStateOf(NumberCategory.COLORS) }
+    var ownership by rememberSaveable { mutableStateOf(OwnershipFilter.ALL) }
     var stylePreviewOpen by rememberSaveable { mutableStateOf(false) }
     var previewId by rememberSaveable { mutableStateOf<String?>(null) }
-    val familyScroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val records = state.profile.records
     // Compute durable milestone totals once per profile, not once per
@@ -140,7 +167,7 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
                         .background(Cream).clearAndSetSemantics {},
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("59", fontFamily = fontFor(displayedNumbers.font),
+                    Text(NUMBER_PREVIEW_SAMPLE, fontFamily = fontFor(displayedNumbers.font),
                         color = inkFor(displayedNumbers.ink, false), fontSize = 22.sp)
                 }
             }
@@ -154,8 +181,14 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     }
     val items = when (category) {
         CollectionCategory.ICONS -> {
-            CollectionChoices(IconFamily.entries, family, { it.label }, Role.RadioButton,
-                horizontalScrollState = familyScroll) { family = it }
+            if (family != IconFamily.ALL) {
+                TextButton(onClick = { family = IconFamily.ALL; ownership = OwnershipFilter.ALL
+                    scope.launch { scroll.scrollTo(0) } },
+                    modifier = Modifier.testTag("collection_album_back").heightIn(min = 48.dp)) {
+                    Text("‹  All albums")
+                }
+                SectionTitle("${family.label} album")
+            }
             iconItems.filter { family == IconFamily.ALL || it.family == family }
         }
         CollectionCategory.BOARDS -> boardItems
@@ -173,48 +206,114 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
         Eyebrow("YOUR ALBUM", Gold)
         SectionTitle("${available.size} of ${items.size} available")
         MilestoneTrack(available.size, items.size)
-        CosmeticGrid(available.sortedByDescending { it.isEquipped(look) }, progress, look, !state.busy, category == CollectionCategory.ICONS, open)
     }
     if (locked.isNotEmpty()) {
-        // Surface one attainable goal using the *existing* durable unlock
-        // counts. Browsing and equipping still use the usual preview dialog.
+        // A compact next-goal spotlight, not a second wall of duplicated cards.
         val next = locked.minByOrNull {
             val goal = progress.getValue(it.id)
-            (goal.target - goal.current).coerceAtLeast(0)
+            minOf(
+                (goal.target - goal.current).coerceAtLeast(0),
+                if (goal.alternateTarget > 0) (goal.alternateTarget - goal.alternateCurrent).coerceAtLeast(0)
+                else Int.MAX_VALUE
+            )
         }
+        if (next != null) {
+            val goal = progress.getValue(next.id)
+            Surface(onClick = { open(next) }, enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth().testTag("collection_next_unlock"),
+                color = GoldTint.copy(alpha = .45f).compositeOver(Cream),
+                shape = RoundedCornerShape(15.dp), border = BorderStroke(1.dp, Rule)) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CosmeticSwatch(next, next.group.withItem(look, next.id), Modifier.size(48.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Eyebrow("NEXT TO UNLOCK")
+                        Text(next.cosmetic.name, style = MaterialTheme.typography.titleSmall, color = Forest)
+                        Text(next.cosmetic.requirement,
+                            style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text("${goal.current} of ${goal.target} completed",
+                            style = MaterialTheme.typography.labelSmall, color = Forest)
+                        MilestoneTrack(goal.current, goal.target)
+                        if (goal.alternateTarget > 0) {
+                            Text("Challenge: ${goal.alternateCurrent} of ${goal.alternateTarget}",
+                                style = MaterialTheme.typography.labelSmall, color = Muted)
+                            MilestoneTrack(goal.alternateCurrent, goal.alternateTarget)
+                        }
+                    }
+                    GameIcon(GameSymbol.RIGHT, Forest, Modifier.size(18.dp))
+                }
+            }
+        }
+    }
+    CollectionChoices(OwnershipFilter.entries, ownership, { it.label }, Role.RadioButton,
+        tagPrefix = "collection_ownership") { ownership = it }
+    val visibleItems = when (ownership) {
+        OwnershipFilter.ALL -> items
+        OwnershipFilter.AVAILABLE -> available
+        OwnershipFilter.LOCKED -> locked
+    }
+    if (ownership != OwnershipFilter.ALL) {
+        Text("Showing ${visibleItems.size} of ${items.size} items", color = Muted,
+            style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("collection_filtered_count"))
+    }
+    if (visibleItems.isEmpty()) {
+        Text(if (ownership == OwnershipFilter.LOCKED) "Everything in this set is available."
+            else "No available items in this set yet.", color = Ink,
+            modifier = Modifier.testTag("collection_empty_filter"))
+    }
+    // Available is a cross-family equip gallery; retain chapter progress in All and Locked.
+    if (category == CollectionCategory.ICONS && family == IconFamily.ALL && ownership == OwnershipFilter.AVAILABLE) {
+        if (visibleItems.isNotEmpty()) {
+            Text("Your available icons", color = Forest, style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.testTag("collection_available_gallery"))
+            CosmeticGrid(visibleItems, progress, look, !state.busy, iconGallery = true, open = open)
+        }
+    } else if (category == CollectionCategory.ICONS && family == IconFamily.ALL) {
+        val albums = IconFamily.entries.filter { it != IconFamily.ALL }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle("Locked")
-            if (next != null) {
-                val goal = progress.getValue(next.id)
-                Surface(onClick = { open(next) }, enabled = !state.busy,
-                    modifier = Modifier.fillMaxWidth().testTag("collection_next_unlock"),
-                    color = GoldTint.copy(alpha = .45f).compositeOver(Cream),
-                    shape = RoundedCornerShape(15.dp), border = BorderStroke(1.dp, Rule)) {
+            albums.forEach { album ->
+                val chapterItems = iconItems.filter { it.family == album }
+                val owned = chapterItems.count { it.isEquipped(look) || progress.getValue(it.id).unlocked }
+                val cover = chapterItems.firstOrNull { it.id == when (album) {
+                    IconFamily.BASIC -> "tile"
+                    IconFamily.WOODLAND -> "woodland_fox"
+                    IconFamily.OCEAN -> "ocean_octopus"
+                    IconFamily.GARDEN -> "garden_honeybee"
+                    IconFamily.FARM -> "farm_cow"
+                    else -> ""
+                } } ?: chapterItems.first()
+                val tint = when (album) {
+                    IconFamily.WOODLAND -> GreenTint
+                    IconFamily.OCEAN -> TealLight
+                    IconFamily.GARDEN -> GoldTint
+                    IconFamily.FARM -> AmberLight
+                    else -> Paper
+                }
+                Surface(onClick = {
+                    family = album
+                    scope.launch { scroll.scrollTo(0) }
+                }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()
+                    .testTag("collection_album_${album.name}"),
+                    color = tint, shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, Rule)) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CosmeticSwatch(next, next.group.withItem(look, next.id), Modifier.size(48.dp))
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CosmeticSwatch(cover, cover.group.withItem(look, cover.id),
+                            Modifier.size(64.dp).clearAndSetSemantics {})
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Eyebrow("NEXT TO UNLOCK")
-                            Text(next.cosmetic.name, style = MaterialTheme.typography.titleSmall, color = Forest)
-                            Text("${goal.current} of ${goal.target} · ${next.cosmetic.requirement}",
-                                style = MaterialTheme.typography.bodySmall, color = Muted)
-                            MilestoneTrack(goal.current, goal.target)
+                            Text(album.label, color = Forest, fontFamily = FontFamily.Serif,
+                                fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                            Text("$owned of ${chapterItems.size} available", color = Muted,
+                                style = MaterialTheme.typography.bodySmall)
+                            MilestoneTrack(owned, chapterItems.size)
                         }
                         GameIcon(GameSymbol.RIGHT, Forest, Modifier.size(18.dp))
                     }
                 }
             }
-            if (category == CollectionCategory.ICONS && family == IconFamily.ALL) {
-                // Original catalog stays fully available. Distinct illustrated
-                // album chapters replace one uninterrupted wall of locked cards.
-                locked.groupBy { it.family }.entries.forEachIndexed { chapterIndex, (chapter, chapterItems) ->
-                    CollectionChapterHeading(chapter?.label ?: "Basic", chapterIndex + 1)
-                    CosmeticGrid(chapterItems, progress, look, !state.busy, iconGallery = true, open = open)
-                }
-            } else {
-                CosmeticGrid(locked, progress, look, !state.busy, category == CollectionCategory.ICONS, open)
-            }
         }
+    } else {
+        if (visibleItems.isNotEmpty()) CosmeticGrid(visibleItems, progress, look, !state.busy, category == CollectionCategory.ICONS, open)
     }
     if (stylePreviewOpen) {
         AlertDialog(
@@ -236,18 +335,22 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
 }
 
 /** Lightweight album section divider; never changes unlock order or identity. */
-@Composable private fun CollectionChapterHeading(name: String, index: Int) {
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp)
-        .testTag("collection_chapter_$index"),
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text("CHAPTER " + index.toString().padStart(2, '0'),
-            color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-            letterSpacing = .8.sp)
-        Text("$name collection", color = Forest, fontFamily = FontFamily.Serif,
-            fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        HorizontalDivider(Modifier.weight(1f), thickness = 1.dp,
-            color = Gold.copy(alpha = .28f))
+@Composable private fun CollectionChapterHeading(name: String, index: Int, available: Int, total: Int) {
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp)
+        .testTag("collection_chapter_$index"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("CHAPTER " + index.toString().padStart(2, '0'),
+                    color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+                Text("$name collection", color = Forest, fontFamily = FontFamily.Serif,
+                    fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Text("$available / $total", color = Forest, style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.testTag("collection_chapter_count_$index")
+                    .semantics { contentDescription = "$available of $total available" })
+        }
+        MilestoneTrack(available, total)
     }
 }
 
@@ -258,6 +361,7 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     label: (T) -> String,
     role: Role,
     horizontalScrollState: ScrollState? = null,
+    tagPrefix: String? = null,
     select: (T) -> Unit
 ) {
     val horizontalPadding = if (role == Role.RadioButton) 8.dp else 11.dp
@@ -271,7 +375,8 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
                 LaunchedEffect(value, horizontalScrollState) { selectedItem.bringIntoView() }
             }
             val shape = RoundedCornerShape(13.dp)
-            Box(Modifier.bringIntoViewRequester(selectedItem)
+            val choiceModifier = if (tagPrefix == null) Modifier else Modifier.testTag("${tagPrefix}_$value")
+            Box(choiceModifier.bringIntoViewRequester(selectedItem)
                 .clip(shape).background(if (selected) Forest else Paper).border(1.dp, if (selected) Forest else Rule, shape)
                 .selectable(selected, role = role, onClick = { select(value) })
                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(horizontal = horizontalPadding, vertical = 7.dp),
@@ -334,11 +439,28 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     }, shape = RoundedCornerShape(15.dp), color = if (equipped) GreenTint else Paper,
         border = BorderStroke(if (equipped) 2.dp else 1.dp, if (equipped) Forest else Rule)) {
         val sample = item.group.withItem(look, item.id)
-        val detail = if (equipped) status else family
+        // The themed chapter/filter already names the family. Avoid wasting
+        // a line repeating 'Garden' or 'Farm' on every portrait card.
+        val detail = when {
+            equipped -> status
+            progress.unlocked -> "Available"
+            iconGallery -> null
+            else -> family
+        }
         val label: @Composable () -> Unit = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp),
                 horizontalAlignment = if (singleColumn) Alignment.Start else Alignment.CenterHorizontally) {
-                Text(item.cosmetic.name, color = Forest, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold,
+                val singleWordIcon = !singleColumn && iconGallery &&
+                    item.cosmetic.name.none { it.isWhitespace() }
+                Text(item.cosmetic.name, color = Forest,
+                    // Prevent Woodpecke/r and Constellati/on: never break a
+                    // single-word portrait or emblem label across lines.
+                    fontSize = if (singleWordIcon) collectionIconLabelSize(item.cosmetic.name).sp else 14.sp,
+                    lineHeight = if (singleWordIcon) 15.sp else 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = if (singleWordIcon) 1 else 2,
+                    softWrap = !singleWordIcon,
+                    overflow = TextOverflow.Ellipsis,
                     textAlign = if (singleColumn) TextAlign.Start else TextAlign.Center)
                 if (detail != null) {
                     Text(detail, color = Muted, fontSize = 11.sp, lineHeight = 14.sp,
@@ -380,7 +502,17 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
             val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
             Box(modifier.clip(RoundedCornerShape(10.dp)).background(Cream).clearAndSetSemantics {},
                 contentAlignment = Alignment.Center) {
-                Text("59", color = inkFor(look.ink, false), fontFamily = fontFor(look.font), fontSize = (26f / scale).sp)
+                if (item.group == CosmeticGroup.FONT) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        FONT_PREVIEW_ROWS.forEach { digits ->
+                            Text(digits, color = inkFor(look.ink, false), fontFamily = fontFor(look.font),
+                                fontSize = (18f / scale).sp, lineHeight = (20f / scale).sp,
+                                maxLines = 1, softWrap = false)
+                        }
+                    }
+                } else {
+                    Text(NUMBER_PREVIEW_SAMPLE, color = inkFor(look.ink, false), fontFamily = fontFor(look.font), fontSize = (26f / scale).sp)
+                }
             }
         }
     }
@@ -394,9 +526,22 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     AlertDialog(onDismissRequest = close, title = { Text(item.cosmetic.name) }, text = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (item.family != null) {
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GreenTint)
-                    .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                    AnimalPortrait(sample, Modifier.size(96.dp).clearAndSetSemantics {})
+                val reviewingNewInsignia = item.group == CosmeticGroup.EMBLEM &&
+                    insigniaArtReviewEnabled() && candidateInsigniaDrawable(item.id) != null
+                if (reviewingNewInsignia) {
+                    // This owner-only art reviewer compares originals with new art in
+                    // one place. Avoid a redundant third oversized proposed image.
+                    InsigniaCandidateComparison(item.id)
+                } else {
+                    val portrait = item.group == CosmeticGroup.PORTRAIT
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GreenTint)
+                        .padding(vertical = if (portrait) 4.dp else 12.dp)
+                        .testTag("collection_detail_art"), contentAlignment = Alignment.Center) {
+                        // Give the actual collectible more of the same panel,
+                        // instead of adding blank height to the detail dialog.
+                        AnimalPortrait(sample, Modifier.size(if (portrait) 136.dp else 116.dp)
+                            .clearAndSetSemantics {})
+                    }
                 }
             }
             Text(item.previewLabel, color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -407,6 +552,11 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
                 Text("${progress.current} of ${progress.target}" + if (item.group == CosmeticGroup.PORTRAIT) " completed" else "",
                     color = Muted, style = MaterialTheme.typography.bodySmall)
                 MilestoneTrack(progress.current, progress.target)
+                if (progress.alternateTarget > 0) {
+                    Text("Challenge progress: ${progress.alternateCurrent} of ${progress.alternateTarget}",
+                        color = Muted, style = MaterialTheme.typography.bodySmall)
+                    MilestoneTrack(progress.alternateCurrent, progress.alternateTarget)
+                }
             }
             if (item.family == null) {
                 StylePreview(sample, state.uniformNumbers && item.group == CosmeticGroup.BOARD,
@@ -457,7 +607,8 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     val digitSize = ((if (compact) 11f else 25f) / scale).sp
     val edge = palette.previewRule
     val shape = RoundedCornerShape(if (compact) 7.dp else 12.dp)
-    Column(modifier.clip(shape).background(palette.fill).border(1.dp, edge, shape).drawWithContent {
+    Column(modifier.testTag(if (compact) "compact_board_swatch" else "expanded_board_preview")
+        .clip(shape).background(palette.fill).border(1.dp, edge, shape).drawWithContent {
         drawContent()
         for (i in 1..2) {
             drawLine(edge, Offset(size.width * i / 3, 0f), Offset(size.width * i / 3, size.height), 1.dp.toPx())
@@ -465,13 +616,16 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
         }
     }) {
         for (r in 0..2) Row(Modifier.weight(1f).fillMaxWidth()) {
-            for (c in 0..2) Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            for (c in 0..2) Box(Modifier.weight(1f).fillMaxHeight()
+                .background(if (compact && r == 1 && c == 1) palette.selectedCell else palette.fill),
+                contentAlignment = Alignment.Center) {
                 if (!compact || r == c) {
                     val entered = allEntries || (r + c) % 2 == 0
                     Text((r * 3 + c + 1).toString(), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                         maxLines = 1, softWrap = false, fontFamily = if (entered) entryFont else clueFont,
                         fontSize = digitSize, lineHeight = digitSize, fontWeight = if (entered) FontWeight.Normal else FontWeight.Bold,
-                        color = if (entered) inkFor(numberLook.ink, dark) else palette.clueInk)
+                        color = if (entered) legibleBoardDigitInk(inkFor(numberLook.ink, dark),
+                            if (compact && r == 1 && c == 1) palette.selectedCell else palette.fill, palette) else palette.clueInk)
                 }
             }
         }
@@ -482,48 +636,119 @@ private val TealColor = Color(0xFFDCECE4)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable fun RoomChatSheet(state: GameUiState, actions: GameActions, close: () -> Unit) {
-    var draft by remember { mutableStateOf("") }
+    var group by rememberSaveable { mutableStateOf<QuickChatGroup?>(QuickChatGroup.RESPONSE) }
     val scroll = rememberLazyListState()
-    LaunchedEffect(state.chat.size) { if (state.chat.isNotEmpty()) scroll.animateScrollToItem(state.chat.lastIndex) }
+    val visibleChat = if (state.communicationMuted) state.chat.filter { it.player == state.role } else state.chat
+    val enabled = state.role == HOST || state.connected
+    LaunchedEffect(visibleChat.lastOrNull()?.id, state.communicationMuted) { if (visibleChat.isNotEmpty()) scroll.animateScrollToItem(visibleChat.lastIndex) }
     ModalBottomSheet(onDismissRequest = close, containerColor = Cream,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        BoxWithConstraints(Modifier.fillMaxWidth().heightIn(max = 560.dp).imePadding()) {
-            val showReplies = WindowInsets.ime.getBottom(LocalDensity.current) == 0 && maxHeight >= 360.dp
-            Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(horizontal = 16.dp).padding(bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Room chat", fontFamily = FontFamily.Serif, color = Forest, fontSize = 23.sp)
-                Text("Messages aren't saved.", color = Muted, fontSize = 12.sp)
-                LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 240.dp), state = scroll,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(state.chat, key = { it.id }) { msg ->
-                        val mine = msg.player == state.role
-                        val author = if (msg.player == HOST) state.snapshot?.hostName ?: "Host" else state.snapshot?.guestName ?: "Partner"
-                        val look = if (msg.player == HOST) state.snapshot?.hostAppearance ?: Appearance() else state.snapshot?.guestAppearance ?: Appearance()
-                        Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                AnimalPortrait(look, Modifier.size(24.dp))
-                                Text(if (mine) "You" else author, fontSize = 12.sp, color = Muted)
-                            }
+        BoxWithConstraints(Modifier.fillMaxWidth().heightIn(max = 560.dp)) {
+            // Keep a stable sheet height across categories. For very short windows or
+            // enlarged text, preserve the accessible full-sheet scrolling fallback.
+            val compact = maxHeight < 460.dp || LocalDensity.current.fontScale > 1.3f
+            val outer = if (compact) Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                else Modifier.fillMaxWidth().height(maxHeight)
+            Column(outer.padding(horizontal = 16.dp).padding(bottom = 16.dp)
+                .testTag("quick_chat_panel"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val partnerLook = if (state.role == HOST) state.snapshot?.guestAppearance else state.snapshot?.hostAppearance
+                if (partnerLook != null && state.snapshot?.guestName != null)
+                    AnimalPortrait(partnerLook, Modifier.size(36.dp).clearAndSetSemantics {})
+                Column(Modifier.weight(1f)) {
+                    Text("Quick Chat & Emotes", fontFamily = FontFamily.Serif, color = Forest, fontSize = 20.sp)
+                    Text("Messages aren't saved.", color = Muted, fontSize = 12.sp)
+                }
+                TextButton(close, modifier = Modifier.heightIn(min = 48.dp).testTag("quick_chat_close")) { Text("Close") }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (state.communicationMuted) "Incoming communication hidden" else "Show incoming communication", modifier = Modifier.weight(1f), fontSize = 13.sp, color = Forest)
+                Switch(checked = !state.communicationMuted, onCheckedChange = { actions.muteCommunication(!it) }, modifier = Modifier.testTag("communication_visibility").semantics { contentDescription = "Show incoming messages, emotes and markers" })
+            }
+            if (state.communicationMuted) Text("Your partner can still play and receive your messages. Unmute to see recent messages again.", color = Muted, fontSize = 12.sp)
+            if (!enabled) Text("Reconnect to send messages.", color = Muted,
+                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("quick_chat_disconnected"))
+            val historySize = if (compact) Modifier.height(128.dp) else Modifier.weight(1f)
+            LazyColumn(Modifier.fillMaxWidth().then(historySize).testTag("quick_chat_history"), state = scroll,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (visibleChat.isEmpty()) item {
+                    Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                        Text(if (state.communicationMuted) "Incoming messages are hidden." else "No messages yet.",
+                            color = Muted, style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center, modifier = Modifier.testTag("quick_chat_empty"))
+                    }
+                }
+                items(visibleChat, key = { it.id }) { msg ->
+                    val mine = msg.player == state.role
+                    val author = if (msg.player == HOST) state.snapshot?.hostName ?: "Host" else state.snapshot?.guestName ?: "Partner"
+                    val look = if (msg.player == HOST) state.snapshot?.hostAppearance ?: Appearance() else state.snapshot?.guestAppearance ?: Appearance()
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                        Row(Modifier.widthIn(max = 420.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AnimalPortrait(look, Modifier.size(24.dp).clearAndSetSemantics {})
+                            Text(if (mine) "You" else author, modifier = Modifier.weight(1f, fill = false),
+                                style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        val reaction = GridMatesEmote.fromWire(msg.text)
+                        if (reaction == null) {
                             Text(msg.text, modifier = Modifier.background(if (mine) TealColor else Paper,
                                 RoundedCornerShape(12.dp)).padding(12.dp), fontFamily = fontFor(look.font),
                                 color = inkFor(look.ink, false), fontSize = 14.sp)
+                        } else {
+                            Image(painterResource(companionEmoteDrawable(look, reaction)), contentDescription = reaction.label,
+                                modifier = Modifier.size(companionEmoteSizeDp(look, history = true).dp).testTag("chat_emote_" + reaction.id))
                         }
                     }
                 }
-                if (showReplies) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    listOf("Nice move!", "Need a hint?", "Good game!", "Rematch?").forEach { phrase ->
-                        TextButton(onClick = { actions.sendChat(phrase) }, modifier = Modifier.heightIn(min = 48.dp),
-                            enabled = state.role == HOST || state.connected) { Text(phrase, fontSize = 13.sp) }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()
+                .testTag("quick_chat_categories"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                QuickChatGroup.entries.forEach { category ->
+                    val label = when (category) {
+                        QuickChatGroup.RESPONSE -> "Responses"
+                        QuickChatGroup.TEAMWORK -> "Teamwork"
+                        QuickChatGroup.FRIENDLY -> "Friendly"
                     }
+                    FilterChip(selected = group == category, onClick = { group = category },
+                        label = { Text(label) }, modifier = Modifier.heightIn(min = 48.dp))
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = draft, onValueChange = { draft = it.take(ChatRules.MAX_LENGTH) },
-                        placeholder = { Text("Message your partner") }, maxLines = 3,
-                        modifier = Modifier.weight(1f).testTag("chat_input"), enabled = state.role == HOST || state.connected)
-                    Button(onClick = { actions.sendChat(draft);draft = "" }, modifier = Modifier.heightIn(min = 48.dp),
-                        enabled = draft.isNotBlank() && (state.role == HOST || state.connected)) { Text("Send") }
+                FilterChip(selected = group == null, onClick = { group = null },
+                    label = { Text("Emotes") }, modifier = Modifier.heightIn(min = 48.dp).testTag("quick_chat_emotes"))
+            }
+            val pickerSize = if (compact) Modifier else Modifier.height(174.dp).verticalScroll(rememberScrollState())
+            Column(Modifier.fillMaxWidth().then(pickerSize).testTag("quick_chat_picker"),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val largeText = LocalDensity.current.fontScale > 1.3f
+            val emoteColumns = if (largeText) 2 else 3
+            val phraseColumns = if (largeText) 1 else 2
+            if (group == null) GridMatesEmote.entries.chunked(emoteColumns).forEachIndexed { index, trio ->
+                Row(Modifier.fillMaxWidth().testTag("emote_${emoteColumns}_columns_row_$index"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    trio.forEach { emote ->
+                        OutlinedButton(onClick = { actions.sendChat(emote.wireValue) },
+                            modifier = Modifier.weight(1f).heightIn(min = 76.dp).testTag("emote_" + emote.id),
+                            contentPadding = PaddingValues(4.dp), enabled = enabled) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Image(painterResource(companionEmoteDrawable(state.appearance, emote)), contentDescription = null, modifier = Modifier.size(companionEmoteSizeDp(state.appearance, history = false).dp))
+                                Text(emote.label, fontSize = 12.sp, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                    repeat(emoteColumns - trio.size) { Spacer(Modifier.weight(1f)) }
                 }
+            } else QuickChatPhrase.entries.filter { it.group == group }.chunked(phraseColumns).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { phrase ->
+                        OutlinedButton(onClick = { actions.sendChat(phrase.label) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("quick_chat_" + phrase.id),
+                            enabled = enabled) { Text(phrase.label, textAlign = TextAlign.Center) }
+                    }
+                    repeat(phraseColumns - pair.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            }
             }
         }
     }
 }
+

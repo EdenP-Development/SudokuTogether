@@ -53,9 +53,13 @@ class VersusPresenceUiTest {
             state.value = base.copy(snapshot = race, status = RoomStatus(guestActive = true, reserved = true))
         }
         compose.onNodeWithTag("versus_presence").assertIsDisplayed()
-        laneText("versus_you", "Joseph").assertIsDisplayed()
+        compose.onNodeWithTag("versus_portrait_you").performClick()
+        compose.onNodeWithText("Joseph").assertIsDisplayed()
+        compose.onNodeWithText("Done").performClick()
         laneText("versus_you", "3 of $target filled").assertIsDisplayed()
-        laneText("versus_rival", "Taylor").assertIsDisplayed()
+        compose.onNodeWithTag("versus_portrait_rival").performClick()
+        compose.onNodeWithText("Taylor").assertIsDisplayed()
+        compose.onNodeWithText("Done").performClick()
         laneText("versus_rival", "7 of $target filled").assertIsDisplayed()
 
         compose.runOnIdle {
@@ -72,8 +76,12 @@ class VersusPresenceUiTest {
         compose.setContent { SudokuTogetherTheme { PlayScreen(state.value, actions, {}, {}, {}, {}) } }
 
         compose.onNodeWithText("Connection lost").assertIsDisplayed()
-        laneText("versus_you", "Taylor").assertIsDisplayed()
-        laneText("versus_rival", "Joseph").assertIsDisplayed()
+        compose.onNodeWithTag("versus_portrait_you").performClick()
+        compose.onNodeWithText("Taylor").assertIsDisplayed()
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithTag("versus_portrait_rival").performClick()
+        compose.onNodeWithText("Joseph").assertIsDisplayed()
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Reconnect").assertIsDisplayed().performClick()
         compose.runOnIdle {
             assertTrue(resumed)
@@ -125,30 +133,29 @@ class VersusPresenceUiTest {
         laneText("versus_rival", "0 of $target filled").assertExists()
     }
 
-    @Test fun anEmojiAfterThePlayerNameFitsOnAStandardPhoneCard() {
-        // Regression for the orphaned trailing emoji seen during a real QA
-        // Versus race. Give the name the full card width instead of squeezing
-        // it beside the portrait; retain the original name for accessibility.
+    @Test fun portraitsOpenProfilesWithoutResizingTheBoard() {
         val name = "I Play Sudoku 😒"
         val state = base.copy(snapshot = race.copy(hostName = name))
-        compose.setContent {
-            SudokuTogetherTheme {
-                Box(Modifier.width(320.dp).height(720.dp)) {
-                    PlayScreen(state, polishActions(), {}, {}, {}, {})
-                }
+        compose.setContent { SudokuTogetherTheme {
+            Box(Modifier.width(320.dp).height(720.dp)) {
+                PlayScreen(state, polishActions(), {}, {}, {}, {})
             }
-        }
-        val layout = mutableListOf<TextLayoutResult>()
-        laneText("versus_you", name).assertIsDisplayed()
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
-        assertEquals("A short name and its trailing emoji should remain on one line",
-            1, layout.single().lineCount)
-        laneText("versus_rival", "Taylor").assertIsDisplayed()
+        } }
+        compose.onNodeWithTag("versus_center").assertIsDisplayed()
+        val board = compose.onNodeWithTag("board_frame")
+        val before = board.fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("versus_portrait_you").performClick()
+        compose.onNodeWithText(name).assertIsDisplayed()
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithTag("versus_portrait_rival").performClick()
+        compose.onNodeWithText("Taylor").assertIsDisplayed()
+        compose.onNodeWithText("Done").performClick()
+        assertEquals(before, board.fetchSemanticsNode().boundsInRoot)
     }
 
     @Test fun largeTextOnAShortPhoneKeepsTheBoardAndKeypadReachable() {
-        val hostName = "Christopher Longlastname"
-        val guestName = "Alexandria Longlastname"
+        val hostName = "Everlasting Constellation Hummingbird"
+        val guestName = "Clever Maple Fox"
         val state = base.copy(snapshot = race.copy(
             hostName = hostName, guestName = guestName
         ))
@@ -164,11 +171,10 @@ class VersusPresenceUiTest {
 
         compose.onNodeWithText("Versus").assertIsDisplayed()
         compose.onNodeWithTag("versus_presence").performScrollTo().assertIsDisplayed()
-        for ((lane, name) in listOf("versus_you" to hostName, "versus_rival" to guestName)) {
-            val layout = mutableListOf<TextLayoutResult>()
-            laneText(lane, name).assertIsDisplayed()
-                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
-            assertTrue("$name should wrap at large text", layout.single().lineCount > 1)
+        for ((lane, name) in listOf("you" to hostName, "rival" to guestName)) {
+            compose.onNodeWithTag("versus_portrait_$lane").performScrollTo().assertIsDisplayed().performClick()
+            compose.onNodeWithText(name).assertIsDisplayed()
+            compose.onNodeWithText("Done").performClick()
         }
         compose.onNodeWithTag("cell_40").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("number_9").performScrollTo().assertIsDisplayed()

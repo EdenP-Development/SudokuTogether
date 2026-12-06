@@ -27,36 +27,33 @@ import com.playereden.sudokutogether.core.Appearance
  * No fixed Sudoku board, fictional progress, text baked in the image or
  * interactive targets rendered as decorative artwork.
  */
-@Composable internal fun HomeChapterArt(appearance: Appearance, modifier: Modifier = Modifier) {
+@Composable internal fun HomeChapterArt(appearance: Appearance, modifier: Modifier = Modifier, compact: Boolean = false) {
     val largeText = LocalDensity.current.fontScale > 1.3f
     val portraitId = appearance.portrait
-    val portraitDrawable = animalDrawable(portraitId)
-    val woodland = portraitDrawable == null || portraitId.startsWith("woodland_")
-    val companion = when {
-        portraitDrawable == null -> "A quiet moment, one grid at a time"
-        portraitId.startsWith("ocean_") -> "With your ocean companion"
-        portraitId.startsWith("garden_") -> "With your garden companion"
-        else -> "With your woodland companion"
-    }
+    val portraitDrawable = refinedAnimalDrawable(portraitId, portraitRefinementEnabled())
+    val habitat = companionHabitat(portraitId, portraitDrawable != null)
+    val woodland = habitat == CompanionHabitat.DEFAULT || habitat == CompanionHabitat.WOODLAND
+    val companion = habitat.caption
 
     Box(modifier.clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
         .testTag("home_chapter_art")) {
-        if (woodland) {
-            Image(
-                painter = painterResource(R.drawable.gm_woodland_storybook_hd_v4),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().testTag("home_woodland_backdrop")
-            )
-        } else {
-            // Non-Woodland appearances remain neutral until their own illustrated masters are approved.
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-                listOf(Color(0xFF527467), Color(0xFFDCE9DE), Color(0xFFF2EBD7))
-            )))
+        val backdrop = when (habitat) {
+            CompanionHabitat.DEFAULT, CompanionHabitat.WOODLAND -> R.drawable.gm_woodland_storybook_hd_v4
+            CompanionHabitat.OCEAN -> R.drawable.gm_habitat_ocean_v1
+            CompanionHabitat.GARDEN -> R.drawable.gm_habitat_garden_v1
+            CompanionHabitat.FARM -> R.drawable.gm_habitat_farm_v1
         }
+        val backdropTag = if (woodland) "home_woodland_backdrop" else
+            "home_" + habitat.name.lowercase(java.util.Locale.ROOT) + "_backdrop"
+        Image(
+            painter = painterResource(backdrop),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().testTag(backdropTag)
+        )
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-            listOf(NightForest.copy(alpha = if (woodland) .68f else .42f),
-                NightForest.copy(alpha = .13f), Color.Transparent)
+            if (woodland) listOf(NightForest.copy(alpha = .68f), NightForest.copy(alpha = .13f), Color.Transparent)
+            else listOf(NightForest.copy(alpha = .88f), NightForest.copy(alpha = .53f), Color.Transparent)
         )))
         Row(
             Modifier.fillMaxSize().padding(start = 15.dp, end = 6.dp,
@@ -74,17 +71,17 @@ import com.playereden.sudokutogether.core.Appearance
                         fontSize = 14.sp, lineHeight = 19.sp, maxLines = 3)
                 }
             }
-            Box(Modifier.width(if (largeText) 110.dp else 155.dp).fillMaxHeight(),
+            Box(Modifier.width(if (largeText || compact) 110.dp else 155.dp).fillMaxHeight(),
                 contentAlignment = Alignment.BottomEnd) {
                 if (portraitDrawable == null) {
                     Image(painterResource(R.drawable.woodland_owl), contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.align(Alignment.BottomStart)
-                            .size(if (largeText) 56.dp else 80.dp)
+                            .size(if (largeText || compact) 56.dp else 80.dp)
                             .testTag("home_chapter_owl"))
                 }
                 Box(Modifier.align(Alignment.BottomEnd)
-                    .size(if (largeText) 91.dp else 117.dp)
+                    .size(if (largeText || compact) 91.dp else 117.dp)
                     .testTag("home_portrait_" + portraitId.ifBlank { "default_fox" }),
                     contentAlignment = Alignment.Center) {
                     Image(

@@ -17,14 +17,19 @@ class FinishAndDailyPresentationUiTest {
     private fun completed(id: String, mode: String = SOLO, date: String? = null) =
         GameRecord(id, mode, "SOLVED", "puzzle", 120_000L, 3, 170_000L, "EASY", dailyDate = date)
 
-    private fun finishedState(daily: Boolean = false): GameUiState {
+    private fun finishedState(daily: Boolean = false, newlyEarned: Boolean = true): GameUiState {
         val puzzle = Puzzle("puzzle", List(81) { 0 }, "EASY")
         val record = completed("just-finished", if (daily) DAILY else SOLO, if (daily) "2026-11-17" else null)
         val saved = SoloProgress(record.id, puzzle, List(81) { Cell() }, 100L, elapsedMs = 120_000L, moves = 3, finishedAtMs = 170_000L)
+        val before = LocalPlayerData()
+        val after = Achievements.preserveEarned(Cosmetics.preserveEarned(before.copy(records = listOf(record))))
         return GameUiState(page = Page.PLAY, role = SOLO, todayDate = "2026-11-17",
             dailyDate = if (daily) "2026-11-17" else null,
             snapshot = saved.snapshot(), finishedSolo = saved,
-            profile = LocalPlayerData(records = listOf(record)))
+            profile = after,
+            completionRewardRecordId = record.id.takeIf { newlyEarned },
+            completionRewards = if (newlyEarned) CompletionRewards.forSavedTransition(before, after, record.id)
+                else CompletionHighlights())
     }
 
     @Test fun savedSoloFinishListsEarnedMilestonesAndKeepsNewPuzzle() {
@@ -32,7 +37,36 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithText("Puzzle completed").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("finish_new_rewards").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Achievement · First Grid").assertExists()
+        compose.onNodeWithTag("finish_name_words").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("New puzzle").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Records").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun completionRewardPanelExpandsAndCollapsesWithoutLosingRewards() {
+        val state = finishedState().copy(completionRewards = CompletionHighlights(
+            achievements = listOf("First Grid", "Second milestone", "Third milestone"),
+            cosmetics = listOf("Cobalt", "Bookish", "Rabbit")))
+        compose.setContent { SudokuTogetherTheme { CompletionRewardPanel(state, state.snapshot!!) } }
+        compose.onNodeWithText("Achievement · Third milestone").assertDoesNotExist()
+        compose.onNodeWithText("Collection unlock · Rabbit").assertDoesNotExist()
+        compose.onNodeWithText("Show all rewards (+2)").performClick()
+        compose.onNodeWithText("Achievement · Third milestone").assertExists()
         compose.onNodeWithText("Collection unlock · Rabbit").assertExists()
+        compose.onNodeWithText("Show fewer rewards").performClick()
+        compose.onNodeWithText("Achievement · Third milestone").assertDoesNotExist()
+        compose.onNodeWithText("Collection unlock · Rabbit").assertDoesNotExist()
+    }
+
+    @Test fun rewardsForAnotherCompletionAreNeverDisplayed() {
+        val state = finishedState().copy(completionRewardRecordId = "different-puzzle")
+        compose.setContent { SudokuTogetherTheme { CompletionRewardPanel(state, state.snapshot!!) } }
+        compose.onNodeWithTag("finish_new_rewards").assertDoesNotExist()
+    }
+
+    @Test fun reopenedFinishDoesNotPresentHistoricalUnlocksAsNew() {
+        compose.setContent { SudokuTogetherTheme { SudokuApp(finishedState(newlyEarned = false), polishActions(), {}) } }
+        compose.onNodeWithText("Puzzle completed").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("finish_new_rewards").assertDoesNotExist()
         compose.onNodeWithText("New puzzle").performScrollTo().assertIsDisplayed()
     }
 
@@ -44,7 +78,7 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithText("Back home").performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun homeDailyHistoryShowsRecentRecordsButCollapsesForLargeSystemText() {
+    @Test fun dedicatedDailyMenuShowsRecentRecords() {
         val records = listOf(completed("yesterday", DAILY, "2026-11-16"),
             completed("lastweek", DAILY, "2026-11-10"))
         val state = GameUiState(page = Page.HOME, todayDate = "2026-11-17",
@@ -54,9 +88,33 @@ class FinishAndDailyPresentationUiTest {
                 SudokuApp(state, polishActions(), {})
             }
         }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
         compose.onNodeWithTag("daily_seven_day_summary", useUnmergedTree = true)
-            .assertTextContains("1 of the last 7 days completed", substring = true)
+            .assertTextEquals("1 / 7")
+        compose.onNodeWithTag("daily_recorded_total").assertTextEquals("2 recorded Daily dates completed")
+        compose.onNodeWithTag("daily_display_date").assertTextEquals("November 17, 2026 · Easy")
+        compose.onNodeWithTag("daily_menu_back").assertHasClickAction()
         compose.onNodeWithTag("daily_seven_day_history", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun menuDoesNotStartPuzzleUntilExplicitAction() {
+        var starts = 0
+        compose.setContent { SudokuTogetherTheme {
+            SudokuApp(GameUiState(), polishActions().copy(daily = { starts++ }), {})
+        } }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals(0, starts) }
+        compose.onNodeWithTag("daily_today_action").performScrollTo().performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals(1, starts) }
+    }
+
+    @Test fun recordedTodayWithoutBoardCannotBeRegeneratedFromMenu() {
+        val state = GameUiState(todayDate = "2026-11-17", profile = LocalPlayerData(
+            records = listOf(completed("today", DAILY, "2026-11-17"))))
+        compose.setContent { SudokuTogetherTheme { SudokuApp(state, polishActions(), {}) } }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_today_action").assertDoesNotExist()
+        compose.onNodeWithText("Today's result is recorded. The review board is no longer saved.").assertExists()
     }
 
     @Test fun dailyHistoryRemainsReadableAtTwoHundredPercentText() {
@@ -68,8 +126,9 @@ class FinishAndDailyPresentationUiTest {
                 }
             }
         }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
         compose.onNodeWithTag("daily_seven_day_summary", useUnmergedTree = true)
-            .assertTextContains("0 of the last 7 days completed", substring = true)
+            .assertTextEquals("0 / 7")
         compose.onNodeWithTag("daily_seven_day_history", useUnmergedTree = true).assertDoesNotExist()
     }
 }

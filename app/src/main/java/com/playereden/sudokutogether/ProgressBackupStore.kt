@@ -4,11 +4,13 @@ import android.content.SharedPreferences
 import android.system.Os
 import android.system.OsConstants
 import android.util.AtomicFile
+import com.playereden.sudokutogether.core.Achievements
 import com.playereden.sudokutogether.core.Appearance
 import com.playereden.sudokutogether.core.Cosmetic
 import com.playereden.sudokutogether.core.Cosmetics
 import com.playereden.sudokutogether.core.GameRecord
 import com.playereden.sudokutogether.core.LocalPlayerData
+import com.playereden.sudokutogether.core.NameCollection
 import com.playereden.sudokutogether.core.PuzzleSupply
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -39,10 +41,16 @@ internal class ProgressBackupStore(
             checkReady(player)
             val previous = player.current()
             val snapshot = RecoverySnapshot(JOURNAL_SCHEMA, previous.playerId, BackupProgress(previous), preferencesSnapshot())
-            val next = Cosmetics.preserveEarned(preview.progress.forInstallation(previous.playerId))
+            val next = Achievements.preserveEarned(
+                Cosmetics.preserveEarned(preview.progress.forInstallation(previous.playerId)))
+            val importedName = preview.settings.name
+            val normalizedName = NameCollection.normalizedProfileName(importedName, next)
             val newSettings = preview.settings.copy(
+                name = normalizedName,
                 appearance = Cosmetics.accessible(preview.settings.appearance, next.records, next.ownedCosmeticIds)
-            ).preferenceValues()
+            ).preferenceValues() + if (normalizedName != importedName) {
+                mapOf("nameMigrationNotice" to JsonPrimitive(true))
+            } else emptyMap()
             prepareJournal(snapshot)
             try {
                 player.replaceForRestore(next, rollback = false)
@@ -90,7 +98,8 @@ internal class ProgressBackupStore(
     }
 
     private fun checkReady(player: LocalPlayerStore) {
-        if (pending.exists()) throw ProgressBackupException(ProgressBackupException.Reason.RECOVERY_REQUIRED)
+        // Do not supersede unresolved commit evidence with another transaction.
+        if (pending.exists() || committed.exists()) throw ProgressBackupException(ProgressBackupException.Reason.RECOVERY_REQUIRED)
         if (!player.canSave) throw ProgressBackupException(ProgressBackupException.Reason.STORAGE)
     }
 
@@ -203,7 +212,7 @@ internal class ProgressBackupStore(
             cosmetic("cosmeticFont", Cosmetics.fonts), cosmetic("cosmeticEmblem", Cosmetics.emblems),
             cosmetic("cosmeticPortrait", Cosmetics.portraits))
         return BackupSettings(
-            name = cleanPlayerName(value("name")),
+            name = value("name").let { if (NameCollection.parseCanonical(it) != null) it else cleanPlayerName(it) },
             appearance = Cosmetics.accessible(appearance, profile.records, profile.ownedCosmeticIds),
             uniformNumbers = value("uniformNumbers").toBooleanStrict(),
             touchFeedback = value("touchFeedback").toBooleanStrict(),
@@ -231,7 +240,8 @@ internal class ProgressBackupStore(
     private companion object {
         const val JOURNAL_SCHEMA = 1
         const val JOURNAL_MAX_BYTES = LOCAL_PROFILE_MAX_BYTES.toInt() + 1024 * 1024
-        val defaultPreferences = BackupSettings().preferenceValues()
+        val defaultPreferences = BackupSettings(requireRoomCode = true).preferenceValues() +
+            ("nameMigrationNotice" to JsonPrimitive(false))
 
         fun BackupSettings.preferenceValues() = mapOf(
             "name" to JsonPrimitive(name),

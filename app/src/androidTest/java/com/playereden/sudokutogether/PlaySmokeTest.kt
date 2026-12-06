@@ -19,8 +19,12 @@ class PlaySmokeTest {
     @Test fun profileCollectionDisplaysUnlockChoices() {
         compose.onNodeWithTag("nav_collection").performClick()
         compose.onNodeWithTag("nav_collection").assertIsSelected()
-        compose.onNodeWithTag("cosmetic_emblem_tile").assertExists()
-        compose.onNodeWithTag("portrait_woodland_owl").assertExists()
+        compose.onNodeWithTag("collection_album_BASIC").performScrollTo().performClick()
+        compose.onNodeWithTag("cosmetic_emblem_tile").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("collection_album_back").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_album_WOODLAND").performScrollTo().performClick()
+        compose.onNodeWithTag("portrait_woodland_owl").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("collection_album_back").performScrollTo().performClick()
         compose.onNodeWithText("Boards").performScrollTo().performClick()
         compose.onNodeWithTag("cosmetic_board_classic").assertExists()
         compose.onNodeWithText("Numbers").performScrollTo().performClick()
@@ -52,7 +56,7 @@ class PlaySmokeTest {
         awaitWindowFocus()
         compose.onNodeWithContentDescription("How to play Sudoku").performClick()
         compose.onNodeWithText("How to play Sudoku").assertExists()
-        compose.onNodeWithText("Fill each row", substring = true).assertExists()
+        compose.onNodeWithText("Place 1–9 once in each row, column, and 3×3 box.").assertIsDisplayed()
         compose.onNodeWithText("Got it").performClick()
         compose.onNodeWithText("Co-op").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("Join a game").assertExists()
@@ -89,6 +93,8 @@ class PlaySmokeTest {
         compose.onNodeWithText("Continue").assertExists()
 
         compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_menu").assertExists()
+        compose.onNodeWithTag("daily_today_action").performScrollTo().performClick()
         compose.waitUntil(20000) {
             compose.onAllNodesWithTag("input_dock").fetchSemanticsNodes().isNotEmpty()
         }
@@ -116,18 +122,20 @@ class PlaySmokeTest {
         if (compose.onAllNodesWithText("Start new").fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithText("Start new").performClick()
         }
-        compose.waitUntil(20000) { compose.onAllNodesWithText("Hint").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20000) { compose.onAllNodesWithContentDescription("Request a solo Sudoku hint").fetchSemanticsNodes().isNotEmpty() }
         lateinit var model: GameViewModel
         compose.runOnUiThread { model = ViewModelProvider(compose.activity)[GameViewModel::class.java] }
         val before = model.state.value.snapshot!!.cells.map { it.copy() }
         val hintsBefore = model.state.value.profile.activeSolo!!.hintsUsed
         fun openCoach() {
-            compose.onNodeWithText("Hint").performClick()
+            compose.onNodeWithContentDescription("Request a solo Sudoku hint").performClick()
             compose.waitUntil(20000) { compose.onAllNodesWithText("Your next deduction").fetchSemanticsNodes().isNotEmpty() }
         }
         openCoach()
         val hint = requireNotNull(model.state.value.hint)
         compose.onNodeWithTag("coach_cell_${hint.cell}").assertExists()
+        compose.onNodeWithText(hint.explanation).assertDoesNotExist()
+        compose.onNodeWithText("Show evidence").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText(hint.explanation).assertDoesNotExist()
         compose.onNodeWithText("Show why").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText(hint.explanation).assertExists()
@@ -169,13 +177,15 @@ class PlaySmokeTest {
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithTag("input_dock").assertIsDisplayed()
         compose.onNodeWithText("Chat").performClick()
-        compose.onNodeWithText("Room chat").assertExists()
-        compose.onNodeWithText("Message your partner").assertExists()
-        compose.onNodeWithText("Send").assertExists()
+        compose.onNodeWithTag("quick_chat_yes").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("chat_input").assertDoesNotExist()
+        compose.onNodeWithText("Send").assertDoesNotExist()
+        compose.onNodeWithTag("quick_chat_emotes").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag("emote_ready").performScrollTo().assertIsDisplayed()
         compose.waitForIdle()
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss), useUnmergedTree = true)
             .onFirst().performSemanticsAction(SemanticsActions.Dismiss) { it() }
-        compose.waitUntil(20000) { compose.onAllNodesWithText("Room chat").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(20000) { compose.onAllNodesWithTag("quick_chat_emotes").fetchSemanticsNodes().isEmpty() }
         compose.waitForIdle()
     }
 
@@ -200,8 +210,9 @@ class PlaySmokeTest {
 
     @Test fun raceHostWaitsForSecondPlayerBeforeAllowingInput() {
         compose.onNodeWithText("Versus", substring = false).performScrollTo().performClick()
-        // Keep this pause-rule test independent of another test's difficulty preference.
-        compose.onNodeWithTag("difficulty_EASY").performScrollTo().assertIsEnabled().performClick()
+        // Nearby modes have their own visible difficulty picker.
+        compose.onNodeWithTag("nearby_difficulty_EASY").performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithTag("nearby_difficulty_EASY").assertIsSelected()
         compose.onNodeWithText("Start a race").performScrollTo().assertIsEnabled().performClick()
         // Like co-op, a prior run can leave a saved race that needs explicit replacement.
         if (compose.onAllNodesWithText("Start new").fetchSemanticsNodes().isNotEmpty()) {
