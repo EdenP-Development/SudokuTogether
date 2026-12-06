@@ -17,6 +17,11 @@ jobs:
           persist-credentials: false
       - name: Recover exact bundled soundtrack
         run: python3 scripts/prepare_beta3_soundtrack.py
+      - name: Install FFmpeg diagnostic tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          ffprobe -version | sed -n '1p'
       - name: Inspect AAC timing and decode continuity
         run: |
           set -euo pipefail
