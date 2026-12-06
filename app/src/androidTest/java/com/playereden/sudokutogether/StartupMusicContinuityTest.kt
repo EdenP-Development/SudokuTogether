@@ -92,11 +92,14 @@ class StartupMusicContinuityTest {
         }
     }
 
-    @Test fun briefPauseReleasesAndRestartsExactlyOnceOnResume() {
+    @Test fun briefPauseReleasesAndResumesFromSavedPosition() {
         selectTrack("03")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val player = awaitPlayback(scenario)
             assertContinuous(scenario, player, samples = 6)
+            var beforePause = 0
+            scenario.onActivity { beforePause = checkNotNull(player.debugPositionMs()) }
+            assertTrue(beforePause >= 2000)
             scenario.moveToState(Lifecycle.State.STARTED)
             scenario.onActivity {
                 assertEquals(1, player.debugStarts)
@@ -105,6 +108,10 @@ class StartupMusicContinuityTest {
             }
             scenario.moveToState(Lifecycle.State.RESUMED)
             assertSame(player, awaitPlayback(scenario, starts = 2))
+            scenario.onActivity {
+                val resumed = checkNotNull(player.debugPositionMs())
+                assertTrue("Resume lost position: $beforePause -> $resumed", resumed >= beforePause - 500)
+            }
             assertContinuous(scenario, player, starts = 2, releases = 1)
         }
     }
@@ -113,9 +120,16 @@ class StartupMusicContinuityTest {
         selectTrack("01")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val player = awaitPlayback(scenario)
+            assertContinuous(scenario, player, samples = 6)
+            var beforeBackground = 0
+            scenario.onActivity { beforeBackground = checkNotNull(player.debugPositionMs()) }
             scenario.moveToState(Lifecycle.State.CREATED)
             scenario.moveToState(Lifecycle.State.RESUMED)
             assertSame(player, awaitPlayback(scenario, starts = 2))
+            scenario.onActivity {
+                val resumed = checkNotNull(player.debugPositionMs())
+                assertTrue("Background lost position: $beforeBackground -> $resumed", resumed >= beforeBackground - 500)
+            }
             assertContinuous(scenario, player, starts = 2, releases = 1, samples = 6)
             scenario.recreate()
             val recreated = awaitPlayback(scenario)
