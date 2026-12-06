@@ -42,7 +42,7 @@ jobs:
           disable-animations: false
           script: |
             chmod +x gradlew
-            ./gradlew :app:connectedDebugAndroidTest -PgridmatesPermanentIdentityStaging=true -PgridmatesBeta3AudioCandidate=true -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.StartupMusicContinuityTest --no-daemon --max-workers=2 --console=plain
+            ./gradlew :app:connectedDebugAndroidTest -PgridmatesBeta3VisualPreview=true -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.StartupMusicContinuityTest --no-daemon --max-workers=2 --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
         with:
