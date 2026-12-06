@@ -31,6 +31,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val player = remember(context) { PilotPlayer(context) }
+    DisposableEffect(player) {
+        if (BuildConfig.DEBUG) StartupMusicDiagnostics.player = player
+        onDispose { if (BuildConfig.DEBUG && StartupMusicDiagnostics.player === player) StartupMusicDiagnostics.player = null }
+    }
     val bundled = remember(context) {
         listOf("The Final Piece", "Library Puzzle", "Warm Puzzle Time", "Sunny Sunday Puzzle",
             "Thoughtful Discovery", "Evening Puzzle").mapIndexedNotNull { i, name ->
@@ -194,6 +198,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
         }
         Text(title)
     }
+}
+
+// Test observer only; cleared on composition disposal.
+internal object StartupMusicDiagnostics {
+    internal var player: PilotPlayer? = null
 }
 
 internal class PilotPlayer(private val context: Context) {
