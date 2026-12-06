@@ -1,0 +1,54 @@
+name: Beta 4 startup playback continuity
+on:
+  push:
+    branches: [fix/beta4-startup-music]
+    paths:
+      - '.github/workflows/beta4-startup-playback.yml'
+      - 'app/src/main/java/com/playereden/sudokutogether/PrivateMusicPilot.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/StartupMusicContinuityTest.kt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  continuity:
+    if: github.ref == 'refs/heads/fix/beta4-startup-music'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: python3 scripts/prepare_beta3_soundtrack.py
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test actual MediaPlayer position across startup
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          emulator-options: -no-window -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
+          disable-animations: false
+          script: |
+            chmod +x gradlew
+            ./gradlew :app:connectedDebugAndroidTest -PgridmatesPermanentIdentityStaging=true -PgridmatesBeta3AudioCandidate=true -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.StartupMusicContinuityTest --no-daemon --max-workers=2 --console=plain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Beta4-startup-playback-results
+          path: |
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+          if-no-files-found: warn
+          retention-days: 7
