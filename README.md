@@ -1,5 +1,13 @@
 # GridMates: Sudoku
 
+## B4-CLOSE-07 — Current maintenance baseline (2026-12-05)
+
+**Start here: main.** PR #128 merged at d7fe94464bcf08793682dcbc0925f0d408bf4abd after all three final reviewed-head checks passed (core JVM, unsigned Android compile/unit/lint, API36 Versus instrumentation). Main vs reviewed head 9dc662f had zero changed files. Post-merge unsigned check run 47591048961 in progress at inspection; do not claim pass until rechecked. Legacy original-key build jobs disabled on current baseline; manual certificate-only verification retained. No new signed APK, branch deletion, credential or storefront change.
+
+Beta4 Make It Yours Build35 remains frozen at source 3a4cc4f1f76956a8614cc41e09050dd4b4a077e2, APK SHA256 99dcd2c59c5712b06a24ed312af7c85ff587d54cfe5a2f8f0739858f94c88f39. Owner-confirmed itch publication Dec5; exact public download/devlog verification open. Amazon review pending. Original signed ZIP/audit and approved artwork preserved per prior receipts. Outstanding notice/physical/signer recovery evidence remains open, not waived.
+
+Maintenance direction: respond to concrete defects and marketplace feedback; no speculative Beta5 work. Owner-reported startup music restart tracked in https://github.com/EdenP-Development/SudokuTogether/issues/129, deferred for reproduction; no diagnosis or patch yet. Continue from main, use short scoped branches for future changes. Read hub APP_REGISTRY.json and current shared standards. Historical notes below are evidence, not active instructions. Next: verify post-merge CI and fresh storefront evidence when available; Amazon outcome separately. No owner action requested in this checkpoint.
+
 ## Current checkpoint — Beta 4 release / maintenance (2026-12-05)
 
 Beta 4 — Make It Yours, signed Build35 (1.0.0-beta.4), owner-accepted and owner-reported published on itch.io Dec5. Amazon submitted Dec5, review pending; estimated go-live is not approval. Frozen runtime source 3a4cc4f1f76956a8614cc41e09050dd4b4a077e2; APK SHA256 99dcd2c59c5712b06a24ed312af7c85ff587d54cfe5a2f8f0739858f94c88f39; signed run 47299058940. Original signed ZIP/audit independently recovered from Drive per hub recovery receipt; approved devlog PNG archived in Git and Drive. Public page recheck Dec5 returned Nov29 Beta3 snapshot; new devlog, download bytes and Sound disclosure unverified. No claim of failed publication or clearance of outstanding component notices, physical matrix or independent signer custody. See [release draft and evidence](docs/BETA4_ITCH_RELEASE_DRAFT.md) and [authoritative handoff](docs/PROJECT_HANDOFF.md). Public game: https://sir-spudacus.itch.io/gridmates-sudoku .
