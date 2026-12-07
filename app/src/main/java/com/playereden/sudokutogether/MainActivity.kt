@@ -26,9 +26,24 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
             val progressBackup by model.progressBackup.collectAsStateWithLifecycle()
+            val readiness by model.startup.collectAsStateWithLifecycle()
             var startupFinished by remember { mutableStateOf(false) }
+            val showGame = startupCanShowGame(startupFinished, readiness)
+            var gameFrameReady by remember { mutableStateOf(false) }
+            LaunchedEffect(showGame) {
+                gameFrameReady = false
+                if (showGame) {
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    gameFrameReady = true
+                    if (BuildConfig.DEBUG) StartupMusicDiagnostics.record("main menu frame opportunity")
+                }
+            }
+            LaunchedEffect(readiness, startupFinished) {
+                if (BuildConfig.DEBUG) StartupMusicDiagnostics.record("startup readiness=$readiness brandingFinished=$startupFinished")
+            }
             val musicPanel: @Composable () -> Unit = if (BuildConfig.DEBUG || BuildConfig.BETA3_AUDIO_CANDIDATE) {
-                rememberPrivateMusicPilot(enabled = startupFinished && !progressBackup.working && !progressBackup.recoveryRequired, allowPrivateImport = BuildConfig.DEBUG && !BuildConfig.BETA3_FULL_QA)
+                rememberPrivateMusicPilot(enabled = gameFrameReady && startupCanPlayMusic(startupFinished, readiness, progressBackup.working || progressBackup.recoveryRequired), allowPrivateImport = BuildConfig.DEBUG && !BuildConfig.BETA3_FULL_QA)
             } else { {} }
             var pendingExport by rememberSaveable { mutableStateOf<Uri?>(null) }
             var pendingRestore by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -70,6 +85,7 @@ class MainActivity : ComponentActivity() {
             }
             SudokuTogetherTheme {
                 androidx.compose.foundation.layout.Box {
+                if (showGame) {
                 SudokuApp(
                     state,
                     actions,
@@ -91,6 +107,9 @@ class MainActivity : ComponentActivity() {
                     dismiss = model::dismissProgressBackupPreview,
                     restore = model::confirmProgressBackupRestore
                 )
+                } else {
+                    StartupLoadingSurface(failed = readiness == StartupReadiness.FAILED, onClose = { finish() })
+                }
                 StartupBranding(showInitially = savedInstanceState == null, seriesDrawable = R.drawable.gridmates_v1_runtime_transparent, onFinished = { startupFinished = true })
                 }
             }
