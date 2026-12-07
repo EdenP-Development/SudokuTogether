@@ -49,6 +49,25 @@ class StartupReadinessUiTest {
         }
     }
 
+    @Test fun actualStartupHandsOffHomeArtworkAndWorkingNavigation() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            skipBranding()
+            compose.waitUntil(10000) {
+                compose.onAllNodesWithTag("home_dashboard_scroll").fetchSemanticsNodes().isNotEmpty() &&
+                    compose.onAllNodesWithTag("startup_loading").fetchSemanticsNodes().isEmpty()
+            }
+            compose.onNodeWithTag("home_header", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("home_chapter_art", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("home_chapter_featured", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("home_woodland_backdrop", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("daily_challenge").assertHasClickAction().assertIsEnabled()
+            compose.onNodeWithTag("home_mode_together").performScrollTo().assertHasClickAction().performClick()
+            compose.onNodeWithTag("nearby_mode_navigation").assertIsDisplayed()
+            compose.onNodeWithTag("home_mode_solo").performClick()
+            compose.onNodeWithTag("home_chapter_art", useUnmergedTree = true).assertIsDisplayed()
+        }
+    }
+
     @Test fun failedReadinessShowsExplicitExitWithoutMusic() {
         force(StartupReadiness.FAILED)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
