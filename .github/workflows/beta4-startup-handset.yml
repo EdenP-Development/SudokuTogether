@@ -26,20 +26,20 @@ jobs:
       - name: Compile test and assemble existing isolated audio QA variant
         run: |
           chmod +x gradlew
-          ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug -PgridmatesBeta3VisualPreview=true -PgridmatesStartupTraceQa=true --no-daemon --max-workers=2 --console=plain
+          ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug -PgridmatesBeta3VisualPreview=true -PgridmatesStartupTraceQa=true -PgridmatesStartupReadinessQa=true --no-daemon --max-workers=2 --console=plain
       - name: Verify isolated package and exact soundtrack bytes
         run: |
           set -euo pipefail
           mkdir -p review
-          apk=review/GridMates-Sudoku-StartupTrace-QA.apk
+          apk=review/GridMates-Sudoku-StartupReadiness-QA.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/aapt" dump badging "$apk" > review/apk-badging.txt
-          grep -F "package: name='com.playereden.sudokutogether.qa.startuptrace1'" review/apk-badging.txt
+          grep -F "package: name='com.playereden.sudokutogether.qa.startupready1'" review/apk-badging.txt
           "$tools/apksigner" verify --print-certs "$apk" > review/signature.txt
           python3 - <<'PY'
           import hashlib, pathlib, zipfile
-          with zipfile.ZipFile('review/GridMates-Sudoku-StartupTrace-QA.apk') as z:
+          with zipfile.ZipFile('review/GridMates-Sudoku-StartupReadiness-QA.apk') as z:
               tracks = sorted(pathlib.Path('build/beta3-audio-assets/soundtrack').glob('track_*.m4a'))
               assert len(tracks) == 6
               assert len([n for n in z.namelist() if n.startswith('assets/soundtrack/') and n.endswith('.m4a')]) == 6
@@ -49,11 +49,11 @@ jobs:
                   assert hashlib.sha256(z.read(entry)).digest() == hashlib.sha256(track.read_bytes()).digest()
           PY
           git rev-parse HEAD > review/source-commit.txt
-          (cd review && sha256sum GridMates-Sudoku-StartupTrace-QA.apk > SHA256SUMS.txt)
-          printf '%s\n' 'Isolated debug audio QA, not a public release or full production visual parity. Uses temporary runner debug signer. If this QA package already exists and update fails, stop; do not uninstall or clear data. Never replace public Beta4. Open normally, hear the symptom, visit Music Corner and copy startup audio trace. Paste into chat. No automatic upload.' > review/QA-NOTES.txt
+          (cd review && sha256sum GridMates-Sudoku-StartupReadiness-QA.apk > SHA256SUMS.txt)
+          printf '%s\n' 'Isolated debug audio QA, not a public release or full production visual parity. Uses temporary runner debug signer. If this QA package already exists and update fails, stop; do not uninstall or clear data. Never replace public Beta4. Compare with previous Sudoku Audio QA using Warm Puzzle Time, same volume/output route. Open normally, note menu transition and audible gap; Music Corner > Copy startup audio trace. Repeat after closing the app, optionally skip branding. No automatic upload.' > review/QA-NOTES.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: GridMates-Sudoku-StartupTrace-QA
+          name: GridMates-Sudoku-StartupReadiness-QA
           path: review/
           if-no-files-found: error
           retention-days: 14
