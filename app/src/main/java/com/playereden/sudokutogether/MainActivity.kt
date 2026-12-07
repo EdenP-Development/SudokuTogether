@@ -26,8 +26,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
             val progressBackup by model.progressBackup.collectAsStateWithLifecycle()
-            val readiness by model.startup.collectAsStateWithLifecycle()
-            var startupFinished by remember { mutableStateOf(false) }
+            val modelReadiness by model.startup.collectAsStateWithLifecycle()
+            val readiness = if (BuildConfig.DEBUG) StartupReadinessTestControl.override.value ?: modelReadiness else modelReadiness
+            var startupFinished by rememberSaveable { mutableStateOf(savedInstanceState != null) }
             val showGame = startupCanShowGame(startupFinished, readiness)
             var gameFrameReady by remember { mutableStateOf(false) }
             LaunchedEffect(showGame) {
