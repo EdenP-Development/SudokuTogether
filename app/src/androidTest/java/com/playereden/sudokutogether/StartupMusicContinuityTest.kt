@@ -112,6 +112,71 @@ class StartupMusicContinuityTest {
         }
     }
 
+    @Test fun cancelledSilentPreparationCannotStartAfterRelease() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        lateinit var player: PilotPlayer
+        instrumentation.runOnMainSync {
+            player = PilotPlayer(context)
+            assertTrue(player.start(android.net.Uri.parse("file:///android_asset/soundtrack/track_03.m4a"),
+                .50f, false, {}, {}, {}, activate = false))
+            player.suspendForLifecycle()
+            player.activatePrepared()
+        }
+        try {
+            SystemClock.sleep(750)
+            instrumentation.runOnMainSync {
+                assertEquals(0, player.debugStarts)
+                assertEquals(1, player.debugReleases)
+                assertFalse(player.debugPrepared())
+                assertNull(player.debugPositionMs())
+            }
+        } finally { instrumentation.runOnMainSync { player.stop() } }
+    }
+
+    @Test fun missingTrackFailsWithoutPlaybackAndAllowsRetry() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        lateinit var player: PilotPlayer
+        instrumentation.runOnMainSync {
+            player = PilotPlayer(context)
+            assertFalse(player.start(android.net.Uri.parse("file:///android_asset/soundtrack/missing-test.m4a"),
+                .50f, false, {}, {}, {}, activate = false))
+            assertEquals(0, player.debugStarts)
+            assertFalse(player.debugPrepared())
+            assertTrue(player.start(android.net.Uri.parse("file:///android_asset/soundtrack/track_03.m4a"),
+                .50f, false, {}, {}, {}, activate = false))
+        }
+        try {
+            val deadline = SystemClock.elapsedRealtime() + 10000
+            var prepared = false
+            while (!prepared && SystemClock.elapsedRealtime() < deadline) {
+                instrumentation.runOnMainSync { prepared = player.debugPrepared() }
+                SystemClock.sleep(50)
+            }
+            assertTrue("Retry did not prepare", prepared)
+            instrumentation.runOnMainSync { assertEquals(0, player.debugStarts) }
+        } finally { instrumentation.runOnMainSync { player.stop() } }
+    }
+
+    @Test fun disabledMusicRemainsSilentAfterStartup() {
+        selectTrack("03")
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("gridmates_music", Context.MODE_PRIVATE)
+        assertTrue(prefs.edit().putBoolean("enabled", false).commit())
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                SystemClock.sleep(6500)
+                scenario.onActivity {
+                    val player = checkNotNull(StartupMusicDiagnostics.player)
+                    assertEquals(0, player.debugStarts)
+                    assertFalse(player.debugPrepared())
+                    assertNull(player.debugPositionMs())
+                }
+            }
+        } finally { prefs.edit().putBoolean("enabled", true).commit() }
+    }
+
     @Test fun allBundledTracksPlayContinuouslyAfterStartup() {
         for (track in listOf("01", "02", "03", "04", "05", "06")) {
             selectTrack(track)
