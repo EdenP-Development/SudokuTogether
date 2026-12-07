@@ -251,6 +251,8 @@ internal class PilotPlayer(private val context: Context) {
     private var resumeUri: Uri? = null
     private var resumePositionMs = 0
     private var hasStarted = false
+    private var preparedToStart: (() -> Unit)? = null
+    private var activationRequested = false
     private val traceId = System.identityHashCode(this)
     fun trace(event: String) { if (BuildConfig.DEBUG) StartupMusicDiagnostics.record("controller=$traceId $event") }
     fun traceSample() { if (BuildConfig.DEBUG && media != null && hasStarted) trace("sample pos=${debugPositionMs()} playing=${runCatching { media?.isPlaying }.getOrNull()}") }
@@ -271,22 +273,18 @@ internal class PilotPlayer(private val context: Context) {
     fun isActive(uri: Uri): Boolean = media != null && activeUri == uri
 
     @Suppress("DEPRECATION")
-    fun start(uri: Uri, volume: Float, looping: Boolean, onStarted: () -> Unit, onFinished: () -> Unit, onStopped: () -> Unit): Boolean {
+    fun start(uri: Uri, volume: Float, looping: Boolean, onStarted: () -> Unit, onFinished: () -> Unit, onStopped: () -> Unit, activate: Boolean = true): Boolean {
         trace("start request track=${if (uri.scheme == "file" && uri.path?.startsWith("/android_asset/soundtrack/") == true) uri.lastPathSegment else "private"} resume=$resumePositionMs")
-        if (media != null && activeUri == uri) return true
+        if (media != null && activeUri == uri) {
+            if (activate) activatePrepared()
+            return true
+        }
         if (resumeUri != uri) clearResumePosition()
         releasePlayer()
         level = volume
         callback = onStopped
+        activationRequested = activate
         return try {
-            val granted = if (Build.VERSION.SDK_INT >= 26) {
-                val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                    .setAudioAttributes(attributes).setOnAudioFocusChangeListener(listener).build()
-                focus = request
-                manager.requestAudioFocus(request)
-            } else manager.requestAudioFocus(listener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
-            trace("focus result=$granted")
-            if (granted != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { stop(); return false }
             val next = MediaPlayer()
             media = next
             trace("media created")
@@ -303,6 +301,14 @@ internal class PilotPlayer(private val context: Context) {
             fun begin(prepared: MediaPlayer) {
                 if (media !== prepared || hasStarted) return
                 try {
+                    val granted = if (Build.VERSION.SDK_INT >= 26) {
+                val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(attributes).setOnAudioFocusChangeListener(listener).build()
+                focus = request
+                manager.requestAudioFocus(request)
+            } else manager.requestAudioFocus(listener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+            trace("focus result=$granted")
+            if (granted != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { fail(prepared); return }
                     prepared.setVolume(level, level)
                     prepared.start()
                     hasStarted = true
@@ -312,15 +318,21 @@ internal class PilotPlayer(private val context: Context) {
                     onStarted()
                 } catch (_: Exception) { fail(prepared) }
             }
+            fun ready(prepared: MediaPlayer) {
+                if (media !== prepared) return
+                preparedToStart = { begin(prepared) }
+                trace("silent preparation complete")
+                if (activationRequested) activatePrepared()
+            }
             next.setOnPreparedListener {
                 if (media === it) {
                     try {
                         val target = if (resumeUri == uri) resumePositionMs else 0
                         trace("prepared target=$target duration=${it.duration}")
                         if (target > 0 && target < it.duration) {
-                            it.setOnSeekCompleteListener { sought -> trace("seek complete"); begin(sought) }
+                            it.setOnSeekCompleteListener { sought -> trace("seek complete"); ready(sought) }
                             it.seekTo(target.toLong(), MediaPlayer.SEEK_CLOSEST)
-                        } else begin(it)
+                        } else ready(it)
                     } catch (_: Exception) { fail(it) }
                 }
             }
@@ -329,6 +341,16 @@ internal class PilotPlayer(private val context: Context) {
             true
         } catch (_: Exception) { stop(); false }
     }
+
+    /** Preparation does not request focus or start playback until explicitly activated. */
+    fun activatePrepared() {
+        activationRequested = true
+        val begin = preparedToStart ?: return
+        preparedToStart = null
+        begin()
+    }
+
+    internal fun debugPrepared(): Boolean = BuildConfig.DEBUG && preparedToStart != null
 
     private fun fail(failed: MediaPlayer) {
         if (media !== failed) return
@@ -371,6 +393,8 @@ internal class PilotPlayer(private val context: Context) {
         val previous = media
         if (previous != null) trace("release pos=${debugPositionMs()}")
         hasStarted = false
+        preparedToStart = null
+        activationRequested = false
         if (BuildConfig.DEBUG && previous != null) debugReleases++
         media = null
         activeUri = null
