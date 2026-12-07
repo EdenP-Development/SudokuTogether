@@ -58,6 +58,39 @@ class StartupMusicContinuityTest {
         assertTrue("Playback clock did not advance sufficiently", position - initial >= samples * 350)
     }
 
+    @Test fun silentPreparationRequiresExplicitActivation() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        lateinit var player: PilotPlayer
+        try {
+            instrumentation.runOnMainSync {
+                player = PilotPlayer(context)
+                assertTrue(player.start(android.net.Uri.parse("file:///android_asset/soundtrack/track_03.m4a"),
+                    .50f, false, {}, {}, {}, activate = false))
+            }
+            val deadline = SystemClock.elapsedRealtime() + 10000
+            var prepared = false
+            while (!prepared && SystemClock.elapsedRealtime() < deadline) {
+                instrumentation.runOnMainSync { prepared = player.debugPrepared() }
+                SystemClock.sleep(50)
+            }
+            assertTrue("Track did not prepare", prepared)
+            SystemClock.sleep(500)
+            instrumentation.runOnMainSync {
+                assertEquals(0, player.debugStarts)
+                assertTrue(player.debugPrepared())
+                player.activatePrepared()
+                player.activatePrepared()
+            }
+            instrumentation.runOnMainSync {
+                assertEquals(1, player.debugStarts)
+                assertFalse(player.debugPrepared())
+            }
+        } finally {
+            instrumentation.runOnMainSync { player.stop() }
+        }
+    }
+
     @Test fun allBundledTracksPlayContinuouslyAfterStartup() {
         for (track in listOf("01", "02", "03", "04", "05", "06")) {
             selectTrack(track)
