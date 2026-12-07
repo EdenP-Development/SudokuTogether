@@ -54,6 +54,50 @@ class StartupStorageTest {
         return LocalPlayerData(playerId = "startup-existing", activeSolo = solo)
     }
 
+    @Test fun savedMultiplayerSessionsAdvertiseResumeWithoutChangingFiles() {
+        val puzzle = checkNotNull(saved().activeSolo).puzzle
+        val rooms = listOf(
+            "host-session.json" to GameSession.create(puzzle).saved(),
+            "host-race-session.json" to GameSession.create(puzzle, mode = VERSUS).saved(),
+            "guest-session.json" to GameSession.create(puzzle).saved()
+        ).associate { (name, session) ->
+            val file = File(root, name)
+            AtomicSessionStore(file).save(session)
+            file to file.readBytes()
+        }
+        val model = launch()
+        assertEquals(StartupReadiness.READY, model.startup.value)
+        assertTrue(model.state.value.resumeHost)
+        assertTrue(model.state.value.resumeRace)
+        assertTrue(model.state.value.resumeGuest)
+        rooms.forEach { (file, bytes) -> assertArrayEquals(bytes, file.readBytes()) }
+    }
+
+    @Test fun unreadableRestoreJournalBlocksHandoffWithoutDeletingEvidence() {
+        val original = saved()
+        playerFile.writeText(Json.encodeToString(original))
+        val before = playerFile.readBytes()
+        val journal = File(playerFile.path + ".restore").also { it.writeText("incomplete restore journal") }
+        val journalBefore = journal.readBytes()
+        val model = launch()
+        assertEquals(StartupReadiness.RECOVERY, model.startup.value)
+        assertTrue(model.progressBackup.value.recoveryRequired)
+        assertTrue(model.state.value.localSaveBlocked)
+        assertArrayEquals(before, playerFile.readBytes())
+        assertArrayEquals(journalBefore, journal.readBytes())
+    }
+
+    @Test fun validCommittedRestoreMarkerIsReconciledBeforeReady() {
+        val player = LocalPlayerStore(playerFile)
+        val original = player.update { saved().copy(playerId = it.playerId) }
+        val marker = File(playerFile.path + ".restore.committed").also { it.writeText("retained commit evidence") }
+        val model = launch()
+        assertEquals(StartupReadiness.READY, model.startup.value)
+        assertEquals(original.activeSolo, model.state.value.profile.activeSolo)
+        assertFalse(model.progressBackup.value.recoveryRequired)
+        assertFalse(marker.exists())
+    }
+
     @Test fun freshProfileIsReadyWithoutInventingSavedPuzzle() {
         val model = launch()
         assertEquals(StartupReadiness.READY, model.startup.value)
