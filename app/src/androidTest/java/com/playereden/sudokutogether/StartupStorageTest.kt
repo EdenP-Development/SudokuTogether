@@ -62,7 +62,8 @@ class StartupStorageTest {
     }
 
     @Test fun existingProfileAndSettingsSurviveRealStartup() {
-        playerFile.writeText(Json.encodeToString(saved()))
+        val original = saved()
+        playerFile.writeText(Json.encodeToString(original))
         val before = playerFile.readBytes()
         check(prefs.edit().putBoolean("uniformNumbers", true).putBoolean("soundEffects", false)
             .putBoolean("autoCleanNotes", true).putString("difficulty", "HARD").commit())
@@ -70,7 +71,7 @@ class StartupStorageTest {
         val state = model.state.value
         assertEquals(StartupReadiness.READY, model.startup.value)
         assertEquals("startup-existing", state.profile.playerId)
-        assertEquals(saved().activeSolo, state.profile.activeSolo)
+        assertEquals(original.activeSolo, state.profile.activeSolo)
         assertTrue(state.resumeSolo)
         assertTrue(state.uniformNumbers)
         assertTrue(state.autoCleanNotes)
@@ -92,11 +93,12 @@ class StartupStorageTest {
     @Test fun healthyBackupIsLoadedWithoutReplacingDamagedPrimary() {
         playerFile.writeText("damaged primary")
         val before = playerFile.readBytes()
-        File(playerFile.path + ".recovery").writeText(Json.encodeToString(saved()))
+        val original = saved()
+        File(playerFile.path + ".recovery").writeText(Json.encodeToString(original))
         val model = launch()
         assertEquals(StartupReadiness.READY, model.startup.value)
         assertEquals("startup-existing", model.state.value.profile.playerId)
-        assertEquals(saved().activeSolo, model.state.value.profile.activeSolo)
+        assertEquals(original.activeSolo, model.state.value.profile.activeSolo)
         assertNotNull(model.state.value.saveIssue)
         assertArrayEquals(before, playerFile.readBytes())
     }
