@@ -1,3 +1,11 @@
+## STARTUP-06 — Functional readiness pilot (2026-12-07)
+
+Active maintenance branch: fix/beta4-startup-music. Nonblocking issue #129; public Beta4 Build35 unchanged. Physical owner trace Dec7 demonstrated one start on track03 and flat reported clock across 252ms interval, no restart observed in that session; actual underrun/cause unconfirmed. Session-local pause/background position retention passed prior emulator tests but did not eliminate original audible symptom in physical QA. Diagnostic clipboard export physically confirmed.
+
+Shared framework: https://github.com/EdenP-Development/Eden-Development-Standards/blob/main/branding/game-startup/READINESS.md ; OP existing cosmetic initialization must be adapted, not replaced. Model phase profiling e71433a; one-shot LOADING/READY/RECOVERY/FAILED outcome 8860ca2/cdf1c50; UI gate and two frame opportunities before music 1bb9b69; lightweight loading/failure surface d6fc287; exhaustive policy unit test 58c0eb3; combined core/JVM/lint/runtime workflow 73d7491 run 47876624685 (in_progress). Gameplay SoundPool created in PlayScreen, not Home, keep lazy. No new assets, save format or production signing changes. Existing recovery presentation retained; failure closes app without resetting data. All new source unverified at this checkpoint. Next inspect exact-head CI, check recovery/slow initialization and rotation edge cases, then isolated physical baseline comparison. No release or cross-project rollout without acceptance.
+
+Historical baseline below retained for provenance; do not resume old release work instead of this scoped pilot unless owner directs.
+
 ## B4-CLOSE-07 — Current maintenance baseline (2026-12-05)
 
 **Start here: main.** PR #128 merged at d7fe94464bcf08793682dcbc0925f0d408bf4abd after all three final reviewed-head checks passed (core JVM, unsigned Android compile/unit/lint, API36 Versus instrumentation). Main vs reviewed head 9dc662f had zero changed files. Post-merge unsigned check run 47591048961 in progress at inspection; do not claim pass until rechecked. Legacy original-key build jobs disabled on current baseline; manual certificate-only verification retained. No new signed APK, branch deletion, credential or storefront change.
