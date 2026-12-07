@@ -70,10 +70,13 @@ data class GameUiState(
         snapshot?.mode == VERSUS && snapshot.completed
 }
 
-class GameViewModel @JvmOverloads constructor(
-    application: Application, private val workDispatcher: CoroutineDispatcher = Dispatchers.IO
+class GameViewModel internal constructor(
+    application: Application, private val workDispatcher: CoroutineDispatcher,
+    storageRoot: File, settingsName: String
 ) : AndroidViewModel(application) {
-    private val preferences = application.getSharedPreferences("settings", 0)
+    @JvmOverloads constructor(application: Application, workDispatcher: CoroutineDispatcher = Dispatchers.IO) :
+        this(application, workDispatcher, application.filesDir, "settings")
+    private val preferences = application.getSharedPreferences(settingsName, 0)
     private fun savedAppearance(): Appearance = Cosmetics.accessible(
         Appearance(
             preferences.getString("cosmeticInk", "forest") ?: "forest",
@@ -83,11 +86,11 @@ class GameViewModel @JvmOverloads constructor(
             preferences.getString("cosmeticPortrait", "") ?: ""
         ), localPlayer.current().records, localPlayer.current().ownedCosmeticIds
     )
-    private val hostStore = AtomicSessionStore(File(application.filesDir, "host-session.json"))
-    private val raceStore = AtomicSessionStore(File(application.filesDir, "host-race-session.json"))
-    private val guestStore = AtomicSessionStore(File(application.filesDir, "guest-session.json"))
-    private val playerFile = File(application.filesDir, "local-player.json")
-    private val backupStore = ProgressBackupStore(playerFile, preferences, File(application.dataDir, "shared_prefs/settings.xml"))
+    private val hostStore = AtomicSessionStore(File(storageRoot, "host-session.json"))
+    private val raceStore = AtomicSessionStore(File(storageRoot, "host-race-session.json"))
+    private val guestStore = AtomicSessionStore(File(storageRoot, "guest-session.json"))
+    private val playerFile = File(storageRoot, "local-player.json")
+    private val backupStore = ProgressBackupStore(playerFile, preferences, File(application.dataDir, "shared_prefs/$settingsName.xml"))
     private lateinit var localPlayer: LocalPlayerStore
     private var soloStartedAt: Long? = null
     private var soloElapsedAnchor: Long = 0L
