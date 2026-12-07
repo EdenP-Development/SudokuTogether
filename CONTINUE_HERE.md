@@ -1,4 +1,8 @@
 
+## STARTUP-10 — Optional audio resilience (2026-12-07)
+Exact-head cumulative run 47886761642 at 034f83f passed core/JVM/lint and 9/9 API36 instrumentation, zero reported skips/failures. This verifies silent prewarm and activation, layout/initial state changes and prior continuity cases on emulator, not physical audible continuity. f505d8e adds three instrumentation cases: release during silent prepare prevents late activation, missing asset fails and valid retry prepares, disabled music preference remains silent at startup. Run 47892371576 in_progress, pending. These are test additions only, not proof of timeout or all real storage/focus faults. Next verify 12-case suite; then actual saved fixture validation, essential visual resources and isolated physical QA candidate. No production build or release changes.
+
+
 ## STARTUP-09B — Startup audio prewarm integration (2026-12-07)
 075a957 adds optional prewarm, activation of same prepared player, latest playback gate for completion callbacks, provisional 8s preparation timeout with manual retry; 1ec2135 wires prewarm after validated model READY and before interface handoff, only if backup safe. 034f83f adds physical MediaPlayer instrumentation for silent preparation during branding and subsequent continuity. Exact-head run 47886761642 in_progress, pending. No extra required audio delay, no new assets, no production release. Verify cumulative build, lifecycle cancellation, optional failure/timeout, track switching, stale callback behavior and disabled music before owner QA. Audio prepared state is not proof of gapless output; physical issue #129 remains unresolved. Layout/input acceptance and actual saved-data fixtures remain outstanding.
 
