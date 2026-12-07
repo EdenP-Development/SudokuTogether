@@ -91,6 +91,27 @@ class StartupMusicContinuityTest {
         }
     }
 
+    @Test fun startupPreparesSilentlyWhileBrandingIsVisible() {
+        selectTrack("03")
+        org.junit.Assume.assumeTrue(ValueAnimator.areAnimatorsEnabled())
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val deadline = SystemClock.elapsedRealtime() + 3000
+            var observed = false
+            while (!observed && SystemClock.elapsedRealtime() < deadline) {
+                scenario.onActivity {
+                    val player = StartupMusicDiagnostics.player
+                    if (player?.debugPrepared() == true) {
+                        assertEquals(0, player.debugStarts)
+                        observed = true
+                    }
+                }
+                SystemClock.sleep(25)
+            }
+            assertTrue("Expected silent preparation during branding", observed)
+            assertContinuous(scenario, awaitPlayback(scenario), samples = 6)
+        }
+    }
+
     @Test fun allBundledTracksPlayContinuouslyAfterStartup() {
         for (track in listOf("01", "02", "03", "04", "05", "06")) {
             selectTrack(track)
