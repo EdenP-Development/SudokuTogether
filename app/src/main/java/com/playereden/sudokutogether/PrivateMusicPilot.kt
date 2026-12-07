@@ -31,7 +31,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
  * Soundtrack controller with private import restricted to developer review. Device-local preferences, no progress-save changes.
  * Activity-level owner keeps music playing between screens. Bundled music resumes only in foreground.
  */
-@Composable internal fun rememberPrivateMusicPilot(enabled: Boolean, allowPrivateImport: Boolean = BuildConfig.DEBUG): @Composable () -> Unit {
+@Composable internal fun rememberPrivateMusicPilot(enabled: Boolean, allowPrivateImport: Boolean = BuildConfig.DEBUG, prewarm: Boolean = false): @Composable () -> Unit {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val player = remember(context) { PilotPlayer(context) }
@@ -83,19 +83,24 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
         context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
             null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull()?.substringBeforeLast('.') ?: "Track"
-    fun playAt(position: Int) {
+    val latestEnabled by rememberUpdatedState(enabled)
+    val latestForeground by rememberUpdatedState(foreground)
+    fun playAt(position: Int, silent: Boolean = false) {
         player.trace("play request enabled=$enabled music=$musicEnabled foreground=$foreground")
-        if (!enabled || !musicEnabled || order.isEmpty() || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        if ((!latestEnabled && !silent) || !musicEnabled || order.isEmpty() || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         selectTrack(position)
         val selected = order[index]
-        if (player.isActive(selected)) return
+        if (player.isActive(selected)) {
+            if (!silent) player.activatePrepared()
+            return
+        }
         playing = false
         preparing = true
         message = "Preparing music…"
         val accepted = player.start(selected, volume, looping = order.size == 1,
             onStarted = { preparing = false; playing = true; message = "Playing" },
-            onFinished = { preparing = false; playing = false; message = "Music stopped."; playAt(index + 1) },
-            onStopped = { interrupted = true; preparing = false; playing = false; message = "Music interrupted. Tap Play to retry." })
+            onFinished = { preparing = false; playing = false; message = "Music stopped."; if (latestEnabled && latestForeground) playAt(index + 1) },
+            onStopped = { interrupted = true; preparing = false; playing = false; message = "Music interrupted. Tap Play to retry." }, activate = !silent)
         if (!accepted) {
             preparing = false
             interrupted = true
@@ -130,15 +135,30 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); player.stop() }
     }
-    LaunchedEffect(enabled, foreground, musicEnabled) {
+    LaunchedEffect(enabled, foreground, musicEnabled, prewarm) {
         player.trace("gate enabled=$enabled foreground=$foreground music=$musicEnabled")
-        if (!enabled || !foreground || !musicEnabled) {
-            if (!enabled || !musicEnabled) player.stop() else player.suspendForLifecycle()
+        if (!foreground || !musicEnabled || (!enabled && !prewarm)) {
+            if (!musicEnabled || (!enabled && !prewarm)) player.stop() else player.suspendForLifecycle()
             preparing = false
             playing = false
             if (!interrupted && order.isNotEmpty()) message = "Music stopped."
-        } else if (bundled.isNotEmpty() && !playing && !preparing && !interrupted) {
-            playAt(index)
+        } else if (bundled.isNotEmpty() && !playing && !interrupted) {
+            if (enabled) playAt(index)
+            else if (!preparing) playAt(index, silent = true)
+        }
+    }
+    // Optional audio never blocks game handoff. Bound a stuck asynchronous prepare.
+    LaunchedEffect(preparing, foreground) {
+        if (preparing && foreground) {
+            delay(8000)
+            if (preparing && !player.debugOrRuntimePrepared()) {
+                player.trace("preparation timeout; continuing without music")
+                player.stop()
+                preparing = false
+                playing = false
+                interrupted = true
+                message = "Music preparation timed out. Tap Play to retry."
+            }
         }
     }
     LaunchedEffect(player) {
@@ -350,7 +370,8 @@ internal class PilotPlayer(private val context: Context) {
         begin()
     }
 
-    internal fun debugPrepared(): Boolean = BuildConfig.DEBUG && preparedToStart != null
+    internal fun debugOrRuntimePrepared(): Boolean = preparedToStart != null
+    internal fun debugPrepared(): Boolean = BuildConfig.DEBUG && debugOrRuntimePrepared()
 
     private fun fail(failed: MediaPlayer) {
         if (media !== failed) return
