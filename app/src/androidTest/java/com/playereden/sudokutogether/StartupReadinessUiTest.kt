@@ -35,12 +35,15 @@ class StartupReadinessUiTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             skipBranding()
             compose.onNodeWithText("Preparing your puzzles…").assertIsDisplayed()
+            compose.onNodeWithTag("startup_game_root", useUnmergedTree = true).assertDoesNotExist()
             scenario.onActivity { Assert.assertEquals(0, StartupMusicDiagnostics.player?.debugStarts ?: 0) }
             scenario.recreate()
             compose.onNodeWithTag("startup_branding").assertDoesNotExist()
             compose.onNodeWithText("Preparing your puzzles…").assertIsDisplayed()
             scenario.onActivity { Assert.assertEquals(0, StartupMusicDiagnostics.player?.debugStarts ?: 0) }
             force(StartupReadiness.READY)
+            compose.waitUntil(10000) { compose.onAllNodesWithTag("startup_loading").fetchSemanticsNodes().isEmpty() }
+            compose.onNodeWithTag("startup_game_root", useUnmergedTree = true).assertIsDisplayed()
             compose.onNodeWithTag("startup_loading").assertDoesNotExist()
             compose.onNodeWithTag("startup_branding").assertDoesNotExist()
         }
