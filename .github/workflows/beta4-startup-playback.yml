@@ -10,6 +10,7 @@ on:
       - 'app/src/main/java/com/playereden/sudokutogether/GameViewModel.kt'
       - 'app/src/test/java/com/playereden/sudokutogether/StartupReadinessTest.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/StartupMusicContinuityTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/StartupReadinessUiTest.kt'
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,7 +47,7 @@ jobs:
           disable-animations: false
           script: |
             chmod +x gradlew
-            ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest -PgridmatesBeta3VisualPreview=true -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.StartupMusicContinuityTest --no-daemon --max-workers=2 --console=plain
+            ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest -PgridmatesBeta3VisualPreview=true -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.StartupMusicContinuityTest,com.playereden.sudokutogether.StartupReadinessUiTest --no-daemon --max-workers=2 --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
         with:
