@@ -8,3 +8,8 @@ internal fun startupCanShowGame(brandingFinished: Boolean, readiness: StartupRea
 
 internal fun startupCanPlayMusic(brandingFinished: Boolean, readiness: StartupReadiness, backupBlocked: Boolean): Boolean =
     brandingFinished && readiness == StartupReadiness.READY && !backupBlocked
+
+/** Instrumentation-only presentation seam; never modifies storage or initialization work. */
+internal object StartupReadinessTestControl {
+    val override = androidx.compose.runtime.mutableStateOf<StartupReadiness?>(null)
+}
