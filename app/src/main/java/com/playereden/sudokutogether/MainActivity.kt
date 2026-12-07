@@ -13,6 +13,12 @@ import androidx.activity.viewModels
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,21 +36,16 @@ class MainActivity : ComponentActivity() {
             val readiness = if (BuildConfig.DEBUG) StartupReadinessTestControl.override.value ?: modelReadiness else modelReadiness
             var startupFinished by rememberSaveable { mutableStateOf(savedInstanceState != null) }
             val showGame = startupCanShowGame(startupFinished, readiness)
-            var gameFrameReady by remember { mutableStateOf(false) }
-            LaunchedEffect(showGame) {
-                gameFrameReady = false
-                if (showGame) {
-                    withFrameNanos { }
-                    withFrameNanos { }
-                    gameFrameReady = true
-                    if (BuildConfig.DEBUG) StartupMusicDiagnostics.record("main menu frame opportunity")
-                }
+            var gameLayoutReady by remember(showGame) { mutableStateOf(false) }
+            val handoffReady = showGame && gameLayoutReady
+            LaunchedEffect(handoffReady) {
+                if (handoffReady && BuildConfig.DEBUG) StartupMusicDiagnostics.record("initial interface layout verified; handoff enabled")
             }
             LaunchedEffect(readiness, startupFinished) {
                 if (BuildConfig.DEBUG) StartupMusicDiagnostics.record("startup readiness=$readiness brandingFinished=$startupFinished")
             }
             val musicPanel: @Composable () -> Unit = if (BuildConfig.DEBUG || BuildConfig.BETA3_AUDIO_CANDIDATE) {
-                rememberPrivateMusicPilot(enabled = gameFrameReady && startupCanPlayMusic(startupFinished, readiness, progressBackup.working || progressBackup.recoveryRequired), allowPrivateImport = BuildConfig.DEBUG && !BuildConfig.BETA3_FULL_QA)
+                rememberPrivateMusicPilot(enabled = handoffReady && startupCanPlayMusic(startupFinished, readiness, progressBackup.working || progressBackup.recoveryRequired), allowPrivateImport = BuildConfig.DEBUG && !BuildConfig.BETA3_FULL_QA)
             } else { {} }
             var pendingExport by rememberSaveable { mutableStateOf<Uri?>(null) }
             var pendingRestore by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -87,6 +88,11 @@ class MainActivity : ComponentActivity() {
             SudokuTogetherTheme {
                 androidx.compose.foundation.layout.Box {
                 if (showGame) {
+                Box(Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
+                    if (coordinates.isAttached && coordinates.size.width > 0 && coordinates.size.height > 0) {
+                        gameLayoutReady = true
+                    }
+                }.then(if (!handoffReady) Modifier.semantics { invisibleToUser() } else Modifier)) {
                 SudokuApp(
                     state,
                     actions,
@@ -108,7 +114,9 @@ class MainActivity : ComponentActivity() {
                     dismiss = model::dismissProgressBackupPreview,
                     restore = model::confirmProgressBackupRestore
                 )
-                } else {
+                }
+                }
+                if (!handoffReady && startupFinished) {
                     StartupLoadingSurface(failed = readiness == StartupReadiness.FAILED, onClose = { finish() })
                 }
                 StartupBranding(showInitially = savedInstanceState == null, seriesDrawable = R.drawable.gridmates_v1_runtime_transparent, onFinished = { startupFinished = true })
