@@ -1,4 +1,8 @@
 
+## STARTUP-09A — Silent preparation primitive (2026-12-07)
+PilotPlayer a172580 separates prepareAsync/seek completion from playback activation; default activate=true preserves existing call-site intent, focus requested at actual activation rather than preparation. activate=false holds prepared instance without playback; release clears pending activation. Instrumentation c60947d checks actual bundled track preparation, no start until activation, duplicate activation yields one start. Combined run 47885934344 in_progress pending. No live startup prewarm wiring yet. Next verify compilation/runtime, handle lifecycle/timeout/optional failure, then coordinate preprepare during branding with bounded nonblocking handoff; confirm focus and release behavior. Layout candidate prior run 47885301515 not independently cleared at this checkpoint. Original physical symptom remains open. No new production build or backend migration.
+
+
 ## STARTUP-08 — Verified layout handoff candidate (2026-12-07)
 Replaces two frame opportunities with attached nonzero root layout check (a97f1ef), loading overlay consumes touch (b2e1595), root tag (9692c2d), UI assertions (dbfe054), workflow concurrency cancels superseded runs (5acd39f). Loading surface shown only after branding if handoff pending, avoiding intentional under-branding flash. Accessibility invisibleToUser candidate and touch interception need verification; layout is not proof of drawn frame or all assets. No audio preprepare yet; optional audio and actual saved fixture/fault validation outstanding. Integrated run 47885301515: in_progress, pending. No production change. Next inspect CI, verify actual input/accessibility gates and optional audio preparation contract without changing backend prematurely.
 
