@@ -12,6 +12,9 @@ on:
       - 'app/src/androidTest/java/com/playereden/sudokutogether/StartupMusicContinuityTest.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/StartupReadinessUiTest.kt'
   workflow_dispatch:
+concurrency:
+  group: startup-playback-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
