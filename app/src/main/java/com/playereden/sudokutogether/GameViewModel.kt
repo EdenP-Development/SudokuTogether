@@ -114,6 +114,8 @@ class GameViewModel @JvmOverloads constructor(
         }
         return approved
     }
+    private val _startup = MutableStateFlow(StartupReadiness.LOADING)
+    internal val startup = _startup.asStateFlow()
     private val _state = MutableStateFlow(GameUiState(busy = true).withStoredPlayerSettings())
     val state = _state.asStateFlow()
     private val _progressBackup = MutableStateFlow(ProgressBackupUiState())
@@ -141,6 +143,7 @@ class GameViewModel @JvmOverloads constructor(
             if (BuildConfig.DEBUG) StartupMusicDiagnostics.record("model startup $label elapsed=${SystemClock.elapsedRealtime() - startupStart}ms")
         }
         startupPhase("begin")
+        try {
         localPlayer = LocalPlayerStore(playerFile)
         startupPhase("local player loaded")
         val recoveredRestore = try {
@@ -168,6 +171,14 @@ class GameViewModel @JvmOverloads constructor(
                 else -> null
             }) }
         startupPhase("initial state published")
+        _startup.value = if (restoreBlocked || !localPlayer.canSave) StartupReadiness.RECOVERY else StartupReadiness.READY
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            _state.update { it.copy(busy = true, localSaveBlocked = true, saveIssue = "Unable to load local progress. Close and reopen Sudoku to retry.") }
+            _startup.value = StartupReadiness.FAILED
+            startupPhase("failed")
+        }
     } }
 
     internal fun exportProgressBackup(uri: Uri) = runBackupOperation {
