@@ -46,7 +46,8 @@ class MainActivity : ComponentActivity() {
                 if (BuildConfig.DEBUG) StartupMusicDiagnostics.record("startup readiness=$readiness brandingFinished=$startupFinished")
             }
             val musicPanel: @Composable () -> Unit = if (BuildConfig.DEBUG || BuildConfig.BETA3_AUDIO_CANDIDATE) {
-                rememberPrivateMusicPilot(enabled = handoffReady && startupCanPlayMusic(startupFinished, readiness, progressBackup.working || progressBackup.recoveryRequired), allowPrivateImport = BuildConfig.DEBUG && !BuildConfig.BETA3_FULL_QA)
+                rememberPrivateMusicPilot(enabled = handoffReady && startupCanPlayMusic(startupFinished, readiness, progressBackup.working || progressBackup.recoveryRequired), allowPrivateImport = BuildConfig.DEBUG && !BuildConfig.BETA3_FULL_QA,
+                    prewarm = readiness == StartupReadiness.READY && !progressBackup.working && !progressBackup.recoveryRequired && !handoffReady)
             } else { {} }
             var pendingExport by rememberSaveable { mutableStateOf<Uri?>(null) }
             var pendingRestore by rememberSaveable { mutableStateOf<Uri?>(null) }
