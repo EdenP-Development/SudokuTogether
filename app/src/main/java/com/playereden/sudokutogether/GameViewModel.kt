@@ -171,7 +171,17 @@ class GameViewModel @JvmOverloads constructor(
                 else -> null
             }) }
         startupPhase("initial state published")
-        _startup.value = if (restoreBlocked || !localPlayer.canSave) StartupReadiness.RECOVERY else StartupReadiness.READY
+        // Verify the published handoff, not merely that the load routine returned.
+        val initial = _state.value
+        val recovery = restoreBlocked || !localPlayer.canSave
+        check(initial.profile == profile && initial.resumeSolo == (profile.activeSolo != null))
+        check(initial.resumeHost == (hosted is LoadResult.Loaded || hosted is LoadResult.Recovered))
+        check(initial.resumeRace == (raced is LoadResult.Loaded || raced is LoadResult.Recovered))
+        check(initial.resumeGuest == (guestResume != null))
+        check(initial.localSaveBlocked == recovery && initial.name == approvedName)
+        if (!recovery) validateLocalPlayerData(initial.profile)
+        startupPhase(if (recovery) "recovery handoff verified" else "initial state validated")
+        _startup.value = if (recovery) StartupReadiness.RECOVERY else StartupReadiness.READY
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
