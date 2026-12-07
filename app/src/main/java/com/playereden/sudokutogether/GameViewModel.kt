@@ -136,15 +136,23 @@ class GameViewModel @JvmOverloads constructor(
     private val puzzleRandom = SecureRandom()
 
     init { viewModelScope.launch(workDispatcher) {
+        val startupStart = SystemClock.elapsedRealtime()
+        fun startupPhase(label: String) {
+            if (BuildConfig.DEBUG) StartupMusicDiagnostics.record("model startup $label elapsed=${SystemClock.elapsedRealtime() - startupStart}ms")
+        }
+        startupPhase("begin")
         localPlayer = LocalPlayerStore(playerFile)
+        startupPhase("local player loaded")
         val recoveredRestore = try {
             backupStore.recoverPendingRestore(localPlayer)
         } catch (error: ProgressBackupException) {
             showBackupFailure(error)
             false
         }
+        startupPhase("restore recovery checked")
         val profile = localPlayer.current()
         val hosted = hostStore.load(); val raced = raceStore.load(); val joined = guestStore.load()
+        startupPhase("sessions loaded")
         guestResume = when (joined) { is LoadResult.Loaded -> joined.data; is LoadResult.Recovered -> joined.data; else -> null }
         val restoreBlocked = _progressBackup.value.recoveryRequired
         // A read-only placeholder cannot establish which name words the player earned.
@@ -159,6 +167,7 @@ class GameViewModel @JvmOverloads constructor(
                 is LoadResult.Recovered -> "Your previous backup was recovered. Resume to continue from that saved point."
                 else -> null
             }) }
+        startupPhase("initial state published")
     } }
 
     internal fun exportProgressBackup(uri: Uri) = runBackupOperation {
