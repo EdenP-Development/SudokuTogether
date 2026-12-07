@@ -1,3 +1,7 @@
+
+## STARTUP-08 — Verified layout handoff candidate (2026-12-07)
+Replaces two frame opportunities with attached nonzero root layout check (a97f1ef), loading overlay consumes touch (b2e1595), root tag (9692c2d), UI assertions (dbfe054), workflow concurrency cancels superseded runs (5acd39f). Loading surface shown only after branding if handoff pending, avoiding intentional under-branding flash. Accessibility invisibleToUser candidate and touch interception need verification; layout is not proof of drawn frame or all assets. No audio preprepare yet; optional audio and actual saved fixture/fault validation outstanding. Integrated run 47885301515: in_progress, pending. No production change. Next inspect CI, verify actual input/accessibility gates and optional audio preparation contract without changing backend prematurely.
+
 ## STARTUP-07 — Trust but verify (2026-12-07)
 
 ## Trust but verify — startup acceptance contract (2026-12-07)
