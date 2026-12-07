@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,7 +89,7 @@ class MainActivity : ComponentActivity() {
             SudokuTogetherTheme {
                 androidx.compose.foundation.layout.Box {
                 if (showGame) {
-                Box(Modifier.fillMaxSize().onGloballyPositioned { coordinates ->
+                Box(Modifier.fillMaxSize().testTag("startup_game_root").onGloballyPositioned { coordinates ->
                     if (coordinates.isAttached && coordinates.size.width > 0 && coordinates.size.height > 0) {
                         gameLayoutReady = true
                     }
