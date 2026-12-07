@@ -1,3 +1,7 @@
+## STARTUP-06B — Verification and edge-case coverage (2026-12-07)
+
+Exact-head integrated run 47876624685 at 73d7491 passed core/JVM/lint/compile and 4/4 API36 audio runtime tests, no skips. New commits 738bc61/d99df9d retain branding completion across recreation and add debug-only simulated readiness seam; 0d9bd76 adds three readiness UI tests (loading/skip/recreate/ready, failure/exit, recovery/no music); 2a520ca expands combined workflow to seven instrumentation tests. Run 47879041533 status in_progress, conclusion pending. Simulated presentation only, not actual slow I/O or corrupted save recovery. Existing baseline physical audio symptom not yet retested. Next check expanded exact-head CI, then package isolated handset candidate with startup profiling. No release or save format change.
+
 ## STARTUP-06 — Functional readiness pilot (2026-12-07)
 
 Active maintenance branch: fix/beta4-startup-music. Nonblocking issue #129; public Beta4 Build35 unchanged. Physical owner trace Dec7 demonstrated one start on track03 and flat reported clock across 252ms interval, no restart observed in that session; actual underrun/cause unconfirmed. Session-local pause/background position retention passed prior emulator tests but did not eliminate original audible symptom in physical QA. Diagnostic clipboard export physically confirmed.
