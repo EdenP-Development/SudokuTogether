@@ -558,6 +558,7 @@ android {
     }
     if (audioLabQa) {
         sourceSets.getByName("debug").java.srcDir("src/audioLab/java")
+        sourceSets.getByName("androidTest").java.srcDir("src/audioLabTest/java")
         sourceSets.getByName("debug").manifest.srcFile("src/audioLab/AndroidManifest.xml")
     }
     if (beta3VisualPreview) {
