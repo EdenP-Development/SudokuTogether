@@ -2,8 +2,15 @@ name: Audio lab isolated QA
 on:
   push:
     branches: [fix/beta4-startup-music]
-    paths: ['.github/workflows/audio-lab-qa.yml']
+    paths:
+      - '.github/workflows/audio-lab-qa.yml'
+      - 'app/src/audioLab/**'
+      - 'app/src/audioLabTest/**'
+      - 'app/build.gradle.kts'
   workflow_dispatch:
+concurrency:
+  group: audio-lab-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -27,6 +34,18 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug -PgridmatesBeta3VisualPreview=true -PgridmatesStartupTraceQa=true -PgridmatesStartupReadinessQa=true -PgridmatesStartupHandoffQa=true -PgridmatesAudioLabQa=true --no-daemon --max-workers=2 --console=plain
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify both actual playback engines
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          script: ./gradlew :app:connectedDebugAndroidTest -PgridmatesBeta3VisualPreview=true -PgridmatesStartupTraceQa=true -PgridmatesStartupReadinessQa=true -PgridmatesStartupHandoffQa=true -PgridmatesAudioLabQa=true -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.AudioLabTest --no-daemon --max-workers=2 --console=plain
       - name: Verify isolated package and exact soundtrack bytes
         run: |
           set -euo pipefail
