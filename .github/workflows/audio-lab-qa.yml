@@ -45,7 +45,7 @@ jobs:
           api-level: 36
           arch: x86_64
           target: google_apis
-          script: ./gradlew :app:connectedDebugAndroidTest -PgridmatesBeta3VisualPreview=true -PgridmatesStartupTraceQa=true -PgridmatesStartupReadinessQa=true -PgridmatesStartupHandoffQa=true -PgridmatesAudioLabQa=true -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.AudioLabTest --no-daemon --max-workers=2 --console=plain
+          script: ./gradlew :app:connectedDebugAndroidTest -PgridmatesBeta3VisualPreview=true -PgridmatesStartupTraceQa=true -PgridmatesStartupReadinessQa=true -PgridmatesStartupHandoffQa=true -PgridmatesAudioLabQa=true -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.AudioLabTest,com.playereden.sudokutogether.FullGameAudioComparisonTest --no-daemon --max-workers=2 --console=plain
       - name: Verify isolated package and exact soundtrack bytes
         run: |
           set -euo pipefail
@@ -70,7 +70,7 @@ jobs:
           PY
           git rev-parse HEAD > review/source-commit.txt
           (cd review && sha256sum GridMates-Sudoku-AudioLab-QA.apk > SHA256SUMS.txt)
-          printf '%s\n' 'Standalone two-engine audio experiment, not production. Same track03 and volume 50%; same output route. Select engine, enable autoplay if desired, force-stop only this QA package, relaunch Audio Lab, listen and copy trace. No data clearing or uninstall. Compare manual start too. Standalone lab does not reproduce full game startup; focus implementations differ. Temporary debug signature.' > review/QA-NOTES.txt
+          printf '%s\n' 'Full game startup A/B plus standalone audio control, not production. In game Music Corner choose next launch engine; force-stop QA app and reopen. Same track03 and volume 50%; same output route. Select engine, enable autoplay if desired, force-stop only this QA package, relaunch Audio Lab, listen and copy trace. No data clearing or uninstall. Compare manual start too. Standalone lab does not reproduce full game startup; focus implementations differ. Temporary debug signature.' > review/QA-NOTES.txt
       - uses: actions/upload-artifact@v4
         with:
           name: GridMates-Sudoku-AudioLab-QA
