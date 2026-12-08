@@ -59,7 +59,8 @@ class StartupStorageTest {
     @Test fun interruptedRestoreRollsBackBothStoresBeforeModelReady() {
         val player = LocalPlayerStore(playerFile)
         val original = player.update { saved().copy(playerId = it.playerId) }
-        check(prefs.edit().putString("difficulty", "HARD").putBoolean("uniformNumbers", true).commit())
+        check(prefs.edit().putString("name", NameCollection.normalizedProfileName("Player", original))
+            .putString("difficulty", "HARD").putBoolean("uniformNumbers", true).commit())
         val originalPreferences = prefs.all
         val incoming = original.copy(activeSolo = null)
         val preview = ProgressBackup.decode(ProgressBackup.encode(incoming,
