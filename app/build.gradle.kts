@@ -173,6 +173,8 @@ val startupReadinessQa = providers.gradleProperty("gridmatesStartupReadinessQa")
     true
 } ?: false
 if (startupReadinessQa) require(startupTraceQa) { "Readiness QA requires isolated startup trace variant" }
+val startupHandoffQa = providers.gradleProperty("gridmatesStartupHandoffQa").orNull?.let { require(it == "true"); true } ?: false
+if (startupHandoffQa) require(startupReadinessQa) { "Handoff QA requires isolated readiness variant" }
 if (beta3VisualPreview) require(!signedBeta && !permanentIdentityStaging && signingFile == null) { "Beta 3 visual preview must use isolated debug signing" }
 // Fresh owner QA identity; never overwrite an earlier temporary-signer preview.
 val beta3ConsolidatedQa = providers.gradleProperty("gridmatesBeta3ConsolidatedQa").orNull?.let {
@@ -477,8 +479,9 @@ android {
             if (beta4MediumPreview) resValue("string", "app_name", "GridMates Medium Test")
             // QA uses a separate install so updating a test APK never
             // threatens the existing signed app's offline records.
-            if (startupTraceQa) resValue("string", "app_name", if (startupReadinessQa) "Sudoku Startup QA" else "Sudoku Audio QA")
+            if (startupTraceQa) resValue("string", "app_name", if (startupHandoffQa) "Sudoku Handoff QA" else if (startupReadinessQa) "Sudoku Startup QA" else "Sudoku Audio QA")
             applicationIdSuffix = when {
+                startupHandoffQa -> ".qa.startuphandoff1"
                 startupReadinessQa -> ".qa.startupready1"
                 startupTraceQa -> ".qa.startuptrace1"
                 beta4MediumPreview -> ".qa.beta4medium1"
@@ -507,6 +510,7 @@ android {
                 else -> ".qa"
             }
             versionNameSuffix = when {
+                startupHandoffQa -> "-qa.startuphandoff1"
                 startupReadinessQa -> "-qa.startupready1"
                 startupTraceQa -> "-qa.startuptrace1"
                 beta4MediumPreview -> "-qa.beta4medium1"
