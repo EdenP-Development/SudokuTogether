@@ -54,6 +54,47 @@ class StartupStorageTest {
         return LocalPlayerData(playerId = "startup-existing", activeSolo = solo)
     }
 
+    private class SimulatedInterruption : Error()
+
+    @Test fun interruptedRestoreRollsBackBothStoresBeforeModelReady() {
+        val player = LocalPlayerStore(playerFile)
+        val original = player.update { saved().copy(playerId = it.playerId) }
+        check(prefs.edit().putString("difficulty", "HARD").putBoolean("uniformNumbers", true).commit())
+        val originalPreferences = prefs.all
+        val incoming = original.copy(activeSolo = null)
+        val preview = ProgressBackup.decode(ProgressBackup.encode(incoming,
+            BackupSettings(difficulty = "EASY", uniformNumbers = false), "1.0.0-beta.4", 42L).inputStream())
+        val interrupted = object : android.content.SharedPreferences by prefs {
+            override fun edit(): android.content.SharedPreferences.Editor {
+                val real = prefs.edit()
+                return object : android.content.SharedPreferences.Editor by real {
+                    override fun commit(): Boolean {
+                        check(real.commit())
+                        throw SimulatedInterruption()
+                    }
+                }
+            }
+        }
+        assertThrows(SimulatedInterruption::class.java) {
+            ProgressBackupStore(playerFile, interrupted).restore(player, preview)
+        }
+        val journal = File(playerFile.path + ".restore")
+        assertTrue(journal.exists())
+        assertNull(LocalPlayerStore(playerFile).current().activeSolo)
+        assertEquals("EASY", prefs.getString("difficulty", null))
+
+        val model = launch()
+        assertEquals(StartupReadiness.READY, model.startup.value)
+        assertEquals(original, model.state.value.profile)
+        assertEquals(original, LocalPlayerStore(playerFile).current())
+        assertTrue(model.state.value.resumeSolo)
+        assertEquals("HARD", model.state.value.selectedDifficulty)
+        assertTrue(model.state.value.uniformNumbers)
+        assertEquals(originalPreferences, prefs.all)
+        assertFalse(journal.exists())
+        assertFalse(model.progressBackup.value.recoveryRequired)
+    }
+
     @Test fun savedMultiplayerSessionsAdvertiseResumeWithoutChangingFiles() {
         val puzzle = checkNotNull(saved().activeSolo).puzzle
         val rooms = listOf(
