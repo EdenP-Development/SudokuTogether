@@ -34,7 +34,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 @Composable internal fun rememberPrivateMusicPilot(enabled: Boolean, allowPrivateImport: Boolean = BuildConfig.DEBUG, prewarm: Boolean = false): @Composable () -> Unit {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val player = remember(context) { PilotPlayer(context) }
+    val player = remember(context) { createGameMusicPlayer(context) }
+    val engineSelection = remember(context) { gameMusicEngineSelection(context) }
     DisposableEffect(player) {
         if (BuildConfig.DEBUG) { StartupMusicDiagnostics.player = player; player.trace("controller attached") }
         onDispose { if (BuildConfig.DEBUG && StartupMusicDiagnostics.player === player) StartupMusicDiagnostics.player = null }
@@ -170,6 +171,15 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
     return {
         GamePanel(Modifier.fillMaxWidth()) {
             SectionTitle("The Music Corner")
+            if (engineSelection != null) {
+                var nextEngine by remember { mutableStateOf(engineSelection.selected) }
+                Text("Startup QA engine: ${engineSelection.active}", color = Forest)
+                TextButton(onClick = {
+                    nextEngine = if (nextEngine == "MediaPlayer") "Media3" else "MediaPlayer"
+                    engineSelection.save(nextEngine)
+                }) { Text("Next launch: $nextEngine (tap to change)") }
+                Text("Force-stop this QA app and reopen to apply. No live engine swap.", color = Muted)
+            }
             if (BuildConfig.DEBUG) {
                 var copied by remember { mutableStateOf(false) }
                 TextButton(onClick = {
@@ -247,7 +257,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 
 // Test observer only; cleared on composition disposal.
 internal object StartupMusicDiagnostics {
-    internal var player: PilotPlayer? = null
+    internal var player: GameMusicPlayer? = null
     private val origin = SystemClock.elapsedRealtime()
     private val events = ArrayDeque<String>()
     @Synchronized fun record(event: String) {
@@ -258,13 +268,32 @@ internal object StartupMusicDiagnostics {
     @Synchronized fun report(): String = "GridMates startup audio QA (local trace)\n" + events.joinToString("\n")
 }
 
-internal class PilotPlayer(private val context: Context) {
+internal data class GameMusicEngineSelection(val active: String, val selected: String, val save: (String) -> Unit)
+
+internal interface GameMusicPlayer {
+    val debugStarts: Int
+    val debugReleases: Int
+    fun debugPositionMs(): Int?
+    fun trace(event: String)
+    fun traceSample()
+    fun isActive(uri: Uri): Boolean
+    fun start(uri: Uri, volume: Float, looping: Boolean, onStarted: () -> Unit, onFinished: () -> Unit, onStopped: () -> Unit, activate: Boolean = true): Boolean
+    fun activatePrepared()
+    fun debugOrRuntimePrepared(): Boolean
+    fun debugPrepared(): Boolean
+    fun volume(value: Float)
+    fun clearResumePosition()
+    fun suspendForLifecycle()
+    fun stop()
+}
+
+internal class PilotPlayer(private val context: Context) : GameMusicPlayer {
     // Debug-only diagnostics; no persistence, identifiers or production logging.
-    internal var debugStarts = 0
+    override var debugStarts = 0
         private set
-    internal var debugReleases = 0
+    override var debugReleases = 0
         private set
-    internal fun debugPositionMs(): Int? = if (BuildConfig.DEBUG) runCatching { media?.currentPosition }.getOrNull() else null
+    override fun debugPositionMs(): Int? = if (BuildConfig.DEBUG) runCatching { media?.currentPosition }.getOrNull() else null
     private val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var media: MediaPlayer? = null
     private var activeUri: Uri? = null
@@ -274,8 +303,8 @@ internal class PilotPlayer(private val context: Context) {
     private var preparedToStart: (() -> Unit)? = null
     private var activationRequested = false
     private val traceId = System.identityHashCode(this)
-    fun trace(event: String) { if (BuildConfig.DEBUG) StartupMusicDiagnostics.record("controller=$traceId $event") }
-    fun traceSample() { if (BuildConfig.DEBUG && media != null && hasStarted) trace("sample pos=${debugPositionMs()} playing=${runCatching { media?.isPlaying }.getOrNull()}") }
+    override fun trace(event: String) { if (BuildConfig.DEBUG) StartupMusicDiagnostics.record("controller=$traceId $event") }
+    override fun traceSample() { if (BuildConfig.DEBUG && media != null && hasStarted) trace("sample pos=${debugPositionMs()} playing=${runCatching { media?.isPlaying }.getOrNull()}") }
     private var focus: AudioFocusRequest? = null
     private var callback: (() -> Unit)? = null
     private var level = .50f
@@ -290,10 +319,10 @@ internal class PilotPlayer(private val context: Context) {
         }
     }
 
-    fun isActive(uri: Uri): Boolean = media != null && activeUri == uri
+    override fun isActive(uri: Uri): Boolean = media != null && activeUri == uri
 
     @Suppress("DEPRECATION")
-    fun start(uri: Uri, volume: Float, looping: Boolean, onStarted: () -> Unit, onFinished: () -> Unit, onStopped: () -> Unit, activate: Boolean = true): Boolean {
+    override fun start(uri: Uri, volume: Float, looping: Boolean, onStarted: () -> Unit, onFinished: () -> Unit, onStopped: () -> Unit, activate: Boolean): Boolean {
         trace("start request track=${if (uri.scheme == "file" && uri.path?.startsWith("/android_asset/soundtrack/") == true) uri.lastPathSegment else "private"} resume=$resumePositionMs")
         if (media != null && activeUri == uri) {
             if (activate) activatePrepared()
@@ -363,15 +392,15 @@ internal class PilotPlayer(private val context: Context) {
     }
 
     /** Preparation does not request focus or start playback until explicitly activated. */
-    fun activatePrepared() {
+    override fun activatePrepared() {
         activationRequested = true
         val begin = preparedToStart ?: return
         preparedToStart = null
         begin()
     }
 
-    internal fun debugOrRuntimePrepared(): Boolean = preparedToStart != null
-    internal fun debugPrepared(): Boolean = BuildConfig.DEBUG && debugOrRuntimePrepared()
+    override fun debugOrRuntimePrepared(): Boolean = preparedToStart != null
+    override fun debugPrepared(): Boolean = BuildConfig.DEBUG && debugOrRuntimePrepared()
 
     private fun fail(failed: MediaPlayer) {
         if (media !== failed) return
@@ -380,19 +409,19 @@ internal class PilotPlayer(private val context: Context) {
         notify?.invoke()
     }
 
-    fun volume(value: Float) {
+    override fun volume(value: Float) {
         level = value.coerceIn(0f, 1f)
         runCatching { media?.setVolume(level, level) }
     }
 
-    fun clearResumePosition() {
+    override fun clearResumePosition() {
         resumeUri = null
         resumePositionMs = 0
     }
 
     // A temporary lifecycle interruption retains only in-memory track position.
     // Repeated pause/stop events must not erase an already captured position.
-    fun suspendForLifecycle() {
+    override fun suspendForLifecycle() {
         trace("suspend pos=${debugPositionMs()}")
         val previous = media
         if (previous != null && hasStarted) {
@@ -403,7 +432,7 @@ internal class PilotPlayer(private val context: Context) {
         releasePlayer()
     }
 
-    fun stop() {
+    override fun stop() {
         trace("stop pos=${debugPositionMs()}")
         clearResumePosition()
         releasePlayer()
