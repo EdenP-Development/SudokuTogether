@@ -4,13 +4,19 @@ on:
     branches: [fix/beta4-startup-music]
     paths: ['.github/workflows/media3-maintenance-audit.yml']
   workflow_dispatch:
+    inputs:
+      private_upgrade_rehearsal:
+        description: 'Explicitly approved private signed upgrade rehearsal; no APK retention or publication'
+        type: boolean
+        default: false
 permissions:
   contents: read
+  actions: read
 jobs:
   audit:
     if: github.ref == 'refs/heads/fix/beta4-startup-music'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -135,6 +141,62 @@ jobs:
           allowed = {'android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.ACCESS_WIFI_STATE', 'android.permission.CHANGE_WIFI_MULTICAST_STATE', 'com.playereden.gridmates.sudoku.beta.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
           assert actual == allowed, (actual - allowed, allowed - actual)
           PY
+      - name: Validate rehearsal scripts without signing
+        run: |
+          bash -n scripts/verify_media3_maintenance_pair.sh scripts/sign_media3_maintenance_rehearsal.sh scripts/run_media3_maintenance_upgrade_phase.sh
+          python -m py_compile scripts/rehearse_media3_maintenance_ui.py
+      - name: Recover exact public Build35 baseline
+        if: github.event_name == 'workflow_dispatch' && inputs.private_upgrade_rehearsal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$RUNNER_TEMP/media3-upgrade"
+          mkdir -p "$root"
+          gh api repos/EdenP-Development/SudokuTogether/actions/artifacts/15823859693/zip > "$root/build35.zip"
+          echo "30e819938d568d6e99aad6304ebeb663775225f83410dc833c5aa66321795497  $root/build35.zip" | sha256sum -c -
+          python - <<'PY'
+          import os, pathlib, zipfile, hashlib
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'media3-upgrade'
+          with zipfile.ZipFile(root / 'build35.zip') as z:
+              assert z.testzip() is None
+              names = [n for n in z.namelist() if n.endswith('.apk')]
+              assert len(names) == 1
+              data = z.read(names[0])
+          assert hashlib.sha256(data).hexdigest() == '99dcd2c59c5712b06a24ed312af7c85ff587d54cfe5a2f8f0739858f94c88f39'
+          (root / 'beta4-build35.apk').write_bytes(data)
+          PY
+      - name: Private signing and exact pair verification
+        if: github.event_name == 'workflow_dispatch' && inputs.private_upgrade_rehearsal
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GRIDMATES_SUDOKU_BETA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.GRIDMATES_SUDOKU_BETA_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/media3-upgrade"
+          bash scripts/sign_media3_maintenance_rehearsal.sh app/build/outputs/apk/release/app-release-unsigned.apk release-audit/unsigned-apk.sha256 "$root/build36.apk" | tee release-audit/private-signing.txt
+          bash scripts/verify_media3_maintenance_pair.sh "$root/beta4-build35.apk" "$root/build36.apk" | tee release-audit/upgrade-pair.txt
+      - name: Enable KVM for private rehearsal
+        if: github.event_name == 'workflow_dispatch' && inputs.private_upgrade_rehearsal
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Signed install-over and restart continuity
+        if: github.event_name == 'workflow_dispatch' && inputs.private_upgrade_rehearsal
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none
+          disable-animations: true
+          script: python3 scripts/rehearse_media3_maintenance_ui.py release-audit/public-ui-35 "$RUNNER_TEMP/media3-upgrade/beta4-build35.apk" "$RUNNER_TEMP/media3-upgrade/build36.apk"
+      - name: Remove private rehearsal APKs
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/media3-upgrade"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
