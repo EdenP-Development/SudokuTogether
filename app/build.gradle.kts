@@ -481,9 +481,9 @@ android {
             if (beta4MediumPreview) resValue("string", "app_name", "GridMates Medium Test")
             // QA uses a separate install so updating a test APK never
             // threatens the existing signed app's offline records.
-            if (startupTraceQa) resValue("string", "app_name", if (audioLabQa) "Sudoku Audio Lab" else if (startupHandoffQa) "Sudoku Handoff QA" else if (startupReadinessQa) "Sudoku Startup QA" else "Sudoku Audio QA")
+            if (startupTraceQa) resValue("string", "app_name", if (audioLabQa) "Sudoku Media3 QA" else if (startupHandoffQa) "Sudoku Handoff QA" else if (startupReadinessQa) "Sudoku Startup QA" else "Sudoku Audio QA")
             applicationIdSuffix = when {
-                audioLabQa -> ".qa.audiolab1"
+                audioLabQa -> ".qa.media3game1"
                 startupHandoffQa -> ".qa.startuphandoff1"
                 startupReadinessQa -> ".qa.startupready1"
                 startupTraceQa -> ".qa.startuptrace1"
@@ -513,7 +513,7 @@ android {
                 else -> ".qa"
             }
             versionNameSuffix = when {
-                audioLabQa -> "-qa.audiolab1"
+                audioLabQa -> "-qa.media3game1"
                 startupHandoffQa -> "-qa.startuphandoff1"
                 startupReadinessQa -> "-qa.startupready1"
                 startupTraceQa -> "-qa.startuptrace1"
