@@ -24,8 +24,8 @@ class StartupMusicContinuityTest {
             .putString("last_track", "file:///android_asset/$asset").commit())
     }
 
-    private fun awaitPlayback(scenario: ActivityScenario<MainActivity>, starts: Int = 1): PilotPlayer {
-        var player: PilotPlayer? = null
+    private fun awaitPlayback(scenario: ActivityScenario<MainActivity>, starts: Int = 1): GameMusicPlayer {
+        var player: GameMusicPlayer? = null
         val deadline = SystemClock.elapsedRealtime() + 30000
         while (SystemClock.elapsedRealtime() < deadline) {
             scenario.onActivity {
@@ -39,7 +39,7 @@ class StartupMusicContinuityTest {
         error("Expected playback did not start")
     }
 
-    private fun assertContinuous(scenario: ActivityScenario<MainActivity>, observed: PilotPlayer,
+    private fun assertContinuous(scenario: ActivityScenario<MainActivity>, observed: GameMusicPlayer,
                                  starts: Int = 1, releases: Int = 0, samples: Int = 24) {
         var position = 0
         scenario.onActivity { position = checkNotNull(observed.debugPositionMs()) }
