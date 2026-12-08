@@ -175,6 +175,8 @@ val startupReadinessQa = providers.gradleProperty("gridmatesStartupReadinessQa")
 if (startupReadinessQa) require(startupTraceQa) { "Readiness QA requires isolated startup trace variant" }
 val startupHandoffQa = providers.gradleProperty("gridmatesStartupHandoffQa").orNull?.let { require(it == "true"); true } ?: false
 if (startupHandoffQa) require(startupReadinessQa) { "Handoff QA requires isolated readiness variant" }
+val audioLabQa = providers.gradleProperty("gridmatesAudioLabQa").orNull?.let { require(it == "true"); true } ?: false
+if (audioLabQa) require(startupHandoffQa) { "Audio lab requires isolated handoff variant" }
 if (beta3VisualPreview) require(!signedBeta && !permanentIdentityStaging && signingFile == null) { "Beta 3 visual preview must use isolated debug signing" }
 // Fresh owner QA identity; never overwrite an earlier temporary-signer preview.
 val beta3ConsolidatedQa = providers.gradleProperty("gridmatesBeta3ConsolidatedQa").orNull?.let {
@@ -479,8 +481,9 @@ android {
             if (beta4MediumPreview) resValue("string", "app_name", "GridMates Medium Test")
             // QA uses a separate install so updating a test APK never
             // threatens the existing signed app's offline records.
-            if (startupTraceQa) resValue("string", "app_name", if (startupHandoffQa) "Sudoku Handoff QA" else if (startupReadinessQa) "Sudoku Startup QA" else "Sudoku Audio QA")
+            if (startupTraceQa) resValue("string", "app_name", if (audioLabQa) "Sudoku Audio Lab" else if (startupHandoffQa) "Sudoku Handoff QA" else if (startupReadinessQa) "Sudoku Startup QA" else "Sudoku Audio QA")
             applicationIdSuffix = when {
+                audioLabQa -> ".qa.audiolab1"
                 startupHandoffQa -> ".qa.startuphandoff1"
                 startupReadinessQa -> ".qa.startupready1"
                 startupTraceQa -> ".qa.startuptrace1"
@@ -510,6 +513,7 @@ android {
                 else -> ".qa"
             }
             versionNameSuffix = when {
+                audioLabQa -> "-qa.audiolab1"
                 startupHandoffQa -> "-qa.startuphandoff1"
                 startupReadinessQa -> "-qa.startupready1"
                 startupTraceQa -> "-qa.startuptrace1"
@@ -552,6 +556,10 @@ android {
             if (privateSigning.isNotEmpty()) signingConfig = signingConfigs.getByName("privateKey")
         }
     }
+    if (audioLabQa) {
+        sourceSets.getByName("debug").java.srcDir("src/audioLab/java")
+        sourceSets.getByName("debug").manifest.srcFile("src/audioLab/AndroidManifest.xml")
+    }
     if (beta3VisualPreview) {
         sourceSets.getByName("debug").res.srcDir(rootProject.file("build/beta3-visual-res"))
         sourceSets.getByName("debug").assets.srcDir(rootProject.file("build/beta3-audio-assets"))
@@ -578,6 +586,7 @@ androidComponents {
     }
 }
 dependencies {
+    if (audioLabQa) debugImplementation("androidx.media3:media3-exoplayer:1.8.0")
     implementation(project(":core"))
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.10.1")
