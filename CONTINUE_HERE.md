@@ -1,4 +1,8 @@
 
+## AUDIO-02 research checkpoint (2026-12-08)
+See https://github.com/EdenP-Development/Eden-Development-Standards/blob/main/audio/COLD_PLAYBACK_RESEARCH.md for official Android/Unity/Godot/MDN sources, related issue reports and ordered A/B plan. First compare cold autoplay vs cold manual activation using existing Handoff QA; then instrument isolated Media3 comparison if warranted. Warmup documented but not diagnosis. No runtime or production changes.
+
+
 ## AUDIO-02 — Startup-only symptom clarification (2026-12-08)
 Owner clarifies Warm Puzzle Time only exhibits interruption at startup; selecting the same track and cycling tracks after startup does not reproduce symptom. Track-specific corruption less likely; first playback/output initialization, cold resource contention and audio clock/buffering remain hypotheses, not diagnoses. Prioritize controlled cold-start versus post-handoff same-track playback on same device/output route, including cold start with music disabled then manual activation, before backend migration. Record whether first activation rather than branding/menu timing predicts symptom. Preserve current startup contract and production baseline. No runtime change in this checkpoint.
 
