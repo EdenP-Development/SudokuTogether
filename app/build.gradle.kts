@@ -556,6 +556,8 @@ android {
             if (privateSigning.isNotEmpty()) signingConfig = signingConfigs.getByName("privateKey")
         }
     }
+    sourceSets.getByName("release").java.srcDir("src/audioDefault/java")
+    if (!audioLabQa) sourceSets.getByName("debug").java.srcDir("src/audioDefault/java")
     if (audioLabQa) {
         sourceSets.getByName("debug").java.srcDir("src/audioLab/java")
         sourceSets.getByName("androidTest").java.srcDir("src/audioLabTest/java")
