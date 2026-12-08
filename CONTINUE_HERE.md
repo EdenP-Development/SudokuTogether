@@ -1,4 +1,8 @@
 
+## AUDIO-02A — Standalone controlled audio laboratory (2026-12-08)
+3993477 gates Media3 1.8.0 debug-only dependency and separate package .qa.audiolab1 behind explicit isolated handoff flags. f4c159a adds separate lab launcher; b2f9f53 implements same bundled track03, fixed 50% volume, MediaPlayer (existing PilotPlayer) and ExoPlayer, manual start or persisted autoplay next launch, silent prepare/manual activation, stop/background release, local trace including Media3 state/underrun/first output advancement. 44b2e45 adds packaging workflow with identity/signature/asset checks. Run 48108317680 in_progress, pending. This is a standalone independent playback experiment, not a full-game backend swap. Media3 uses built-in focus management vs legacy explicit focus; autoplay currently triggers on resume as well as cold launch, no full startup branding equivalence. Pin 1.8.0 provisionally for compatibility; compile/runtime and dependency graph not yet verified. Next verify package, add instrumentation for both engines and lifecycle, then compare cold/manual runs on same handset/output route. No public release, no production dependency inclusion intended, no silent output priming yet. Existing Handoff QA manual activation experiment still useful.
+
+
 ## AUDIO-02 research checkpoint (2026-12-08)
 See https://github.com/EdenP-Development/Eden-Development-Standards/blob/main/audio/COLD_PLAYBACK_RESEARCH.md for official Android/Unity/Godot/MDN sources, related issue reports and ordered A/B plan. First compare cold autoplay vs cold manual activation using existing Handoff QA; then instrument isolated Media3 comparison if warranted. Warmup documented but not diagnosis. No runtime or production changes.
 
