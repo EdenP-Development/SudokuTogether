@@ -71,6 +71,13 @@ val beta4UpgradeCandidate = providers.gradleProperty("gridmatesBeta4UpgradeCandi
 if (beta4UpgradeCandidate) require(beta3ProductionParity && permanentIdentityStaging && !signedBeta && !beta3UpgradeCandidate) {
     "Beta 4 upgrade candidate requires unsigned complete production parity"
 }
+// Unsigned maintenance candidate only; no signing or public distribution authorization.
+val media3MaintenanceCandidate = providers.gradleProperty("gridmatesMedia3MaintenanceCandidate").orNull?.let {
+    require(it == "true"); true
+} ?: false
+if (media3MaintenanceCandidate) require(beta3ProductionParity && permanentIdentityStaging && !signedBeta && !beta3UpgradeCandidate && !beta4UpgradeCandidate) {
+    "Media3 maintenance requires unsigned full production parity and its own version"
+}
 val signingFile = System.getenv(if (signedBeta) "GRIDMATES_BETA_SIGNING_FILE" else "SUDOKU_SIGNING_FILE")?.let { file(it) }
 if (signedBeta) require(signingFile?.isFile == true) { "Dedicated beta signing file required" }
 val privateSigning = Properties().apply { if (signingFile?.isFile == true) signingFile.inputStream().use(::load) }
@@ -450,7 +457,7 @@ android {
     compileSdk = 36
     defaultConfig {
         applicationId = if (permanentIdentityStaging || signedBeta) "com.playereden.gridmates.sudoku.beta" else "com.playereden.sudokutogether"
-        minSdk = 26; targetSdk = 36; versionCode = if (beta4UpgradeCandidate) 35 else if (beta3UpgradeCandidate) 32 else (qaVersion ?: 31); versionName = if (beta4UpgradeCandidate) "1.0.0-beta.4" else if (beta3UpgradeCandidate) "1.0.0-beta.3" else "1.0.0-beta.2"
+        minSdk = 26; targetSdk = 36; versionCode = if (media3MaintenanceCandidate) 36 else if (beta4UpgradeCandidate) 35 else if (beta3UpgradeCandidate) 32 else (qaVersion ?: 31); versionName = if (media3MaintenanceCandidate) "1.0.0-beta.4.1" else if (beta4UpgradeCandidate) "1.0.0-beta.4" else if (beta3UpgradeCandidate) "1.0.0-beta.3" else "1.0.0-beta.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "BETA3_AUDIO_CANDIDATE", beta3AudioCandidate.toString())
         buildConfigField("boolean", "BETA3_FULL_QA", beta3FullQa.toString())
@@ -556,10 +563,14 @@ android {
             if (privateSigning.isNotEmpty()) signingConfig = signingConfigs.getByName("privateKey")
         }
     }
-    sourceSets.getByName("release").java.srcDir("src/audioDefault/java")
+    if (media3MaintenanceCandidate) {
+        sourceSets.getByName("release").java.srcDir("src/audioMedia3/java")
+        sourceSets.getByName("release").java.srcDir("src/audioMedia3Release/java")
+    } else sourceSets.getByName("release").java.srcDir("src/audioDefault/java")
     if (!audioLabQa) sourceSets.getByName("debug").java.srcDir("src/audioDefault/java")
     if (audioLabQa) {
         sourceSets.getByName("debug").java.srcDir("src/audioLab/java")
+        sourceSets.getByName("debug").java.srcDir("src/audioMedia3/java")
         sourceSets.getByName("androidTest").java.srcDir("src/audioLabTest/java")
         sourceSets.getByName("debug").manifest.srcFile("src/audioLab/AndroidManifest.xml")
     }
@@ -590,6 +601,7 @@ androidComponents {
 }
 dependencies {
     if (audioLabQa) debugImplementation("androidx.media3:media3-exoplayer:1.8.0")
+    if (media3MaintenanceCandidate) releaseImplementation("androidx.media3:media3-exoplayer:1.8.0")
     implementation(project(":core"))
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.10.1")
