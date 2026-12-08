@@ -107,6 +107,16 @@ jobs:
           PY
           sha256sum "$apk" > release-audit/unsigned-apk.sha256
           git rev-parse HEAD > release-audit/source-commit.txt
+      - name: Collect published upstream license evidence
+        run: python scripts/collect_upstream_license_evidence.py release-audit
+      - name: Enforce existing permission boundary
+        run: |
+          python - <<'PY'
+          import pathlib, re
+          actual = set(re.findall(r"uses-permission(?:-sdk-23)?: name='([^']+)'", pathlib.Path('release-audit/permissions.txt').read_text()))
+          allowed = {'android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.ACCESS_WIFI_STATE', 'android.permission.CHANGE_WIFI_MULTICAST_STATE', 'com.playereden.gridmates.sudoku.beta.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
+          assert actual == allowed, (actual - allowed, allowed - actual)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
