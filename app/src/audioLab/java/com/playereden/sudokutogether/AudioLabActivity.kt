@@ -30,6 +30,7 @@ class AudioLabActivity : ComponentActivity() {
     private var exo: ExoPlayer? = null
     private var generation = 0
     private var foreground = false
+    private var launchAutoplayConsumed = false
     private lateinit var status: TextView
     private lateinit var backend: RadioGroup
     private lateinit var auto: CheckBox
@@ -131,6 +132,12 @@ class AudioLabActivity : ComponentActivity() {
         exo?.let { record("media3 pos=${it.currentPosition} buffered=${it.bufferedPosition} playing=${it.isPlaying}") }
         handler.postDelayed({ sample(id, remaining - 1) }, 250)
     }
+    internal fun testSelectEngine(media3: Boolean) { backend.check(if (media3) 1002 else 1001) }
+    internal fun testPrepare() = begin(false)
+    internal fun testActivate() { if (foreground) { legacy?.activatePrepared(); exo?.play() } }
+    internal fun testPrepared(): Boolean = legacy?.debugPrepared() == true || exo?.playbackState == Player.STATE_READY
+    internal fun testPosition(): Long? = legacy?.debugPositionMs()?.toLong() ?: exo?.currentPosition
+    internal fun testReleased(): Boolean = legacy == null && exo == null
     private fun release() {
         generation++
         handler.removeCallbacksAndMessages(null)
@@ -140,7 +147,10 @@ class AudioLabActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         foreground = true
-        if (prefs.getBoolean("auto", false)) handler.post { if (foreground) begin(true) }
+        if (!launchAutoplayConsumed) {
+            launchAutoplayConsumed = true
+            if (prefs.getBoolean("auto", false)) handler.post { if (foreground) begin(true) }
+        }
     }
     override fun onPause() {
         foreground = false
