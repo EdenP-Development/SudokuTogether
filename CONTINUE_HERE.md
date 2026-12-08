@@ -1,4 +1,8 @@
 
+## AUDIO-06A — Unsigned maintenance integration audit (2026-12-08)
+Owner directs dedicated project chats to handle their own adoption; hub reference ready, no other game runtime changes here. Extract accepted Media3 adapter without behavior change (76f6ee6), split QA factory (c6510cf), release-only factory without selector (e46a66c), explicit unsigned production-parity flag gridmatesMedia3MaintenanceCandidate (967058d) with proposed Build36 / 1.0.0-beta.4.1, existing public package, no signing. 6c8dce8 adds audit workflow using existing artwork preparation, unsigned release tests/lint/assembly, exact runtime binary license inventory, dependency tree, manifest/permissions evidence, single launcher, no lab class, original six asset checks; evidence only, no APK upload. Run 48123105038: in_progress, pending. Next verify audit and refactored QA/default regressions, inspect dependency/permission/notice deltas and focus/lifecycle behavior, then plan signed upgrade rehearsal and save continuity. Existing owner symptom acceptance applies to earlier isolated QA, not new release shape. Proposed version not approved for publication. No other game, public store, signing key or save format changes.
+
+
 ## AUDIO-05 — Owner-confirmed original startup audio fix (2026-12-08)
 Full game Media3-first QA owner reports original issue fixed; screenshot confirms active Media3 and music playing. Scope is owner-observed original symptom, not full physical acceptance or proven root cause. See https://github.com/EdenP-Development/Eden-Development-Standards/blob/main/audio/STARTUP_AUDIO_RESOLUTION.md for evidence and adoption matrix. Next production integration audit, license/dependency and signed upgrade/save continuity checks; no storefront changes.
 
