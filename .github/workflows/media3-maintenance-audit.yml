@@ -109,6 +109,24 @@ jobs:
           git rev-parse HEAD > release-audit/source-commit.txt
       - name: Collect published upstream license evidence
         run: python scripts/collect_upstream_license_evidence.py release-audit
+      - name: Resolve Guava inherited license metadata
+        run: |
+          python - <<'PY'
+          import pathlib, urllib.request, hashlib, xml.etree.ElementTree as ET
+          out = pathlib.Path('release-audit/guava-parent-evidence')
+          out.mkdir(exist_ok=True)
+          for version in ['26.0-android', '33.3.1-android']:
+              url = 'https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/' + version + '/guava-parent-' + version + '.pom'
+              with urllib.request.urlopen(url, timeout=30) as response:
+                  data = response.read()
+              (out / (version + '.pom')).write_bytes(data)
+              xml = ET.fromstring(data)
+              for node in xml.iter():
+                  node.tag = node.tag.rsplit('}', 1)[-1]
+              licenses = [(x.findtext('name'), x.findtext('url')) for x in xml.findall('./licenses/license')]
+              print(version, hashlib.sha256(data).hexdigest(), licenses)
+              assert any('Apache' in (name or '') and '2.0' in ((name or '') + (url or '')) for name, url in licenses), licenses
+          PY
       - name: Enforce existing permission boundary
         run: |
           python - <<'PY'
