@@ -1,3 +1,7 @@
+## B4-AMAZON / STARTUP-15 — Owner direction (2026-12-08)
+
+Owner screenshots show customer-facing Amazon listing https://www.amazon.com/dp/B0HV112B9S, title GridMates: Sudoku, developer Spudacus, free download, searchable in Apps & Games. Owner-observed storefront, not independently fetched or installed. Amazon is a secondary compatibility/marketplace trial; itch remains primary. Defer itch announcement unless Amazon matures or gains traction; website updates delegated to dedicated website chat, no website mutation here. Fire tablet charging; store-installed testing pending. 
+
 ## B4-AMAZON — Live publication confirmed (2026-12-08)
 
 Owner supplied Amazon Developer Console screenshots: Build35 version code 35, submitted December 5, 2026 15:40 PST; primary validation no issues, content policy no violations, functionality validation passed 12/12 tested devices (Fire HD 8 2024 shown with zero issues). Release status Live on Appstore, rollout 100%, released December 8, 2026 08:26 AM CST. Console evidence, not independent public listing/download verification or exhaustive device certification. Frozen submitted build unchanged; startup maintenance remains isolated on fix/beta4-startup-music. No storefront mutation.
