@@ -1,0 +1,60 @@
+name: Audio lab isolated QA
+on:
+  push:
+    branches: [fix/beta4-startup-music]
+    paths: ['.github/workflows/audio-lab-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/fix/beta4-startup-music'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: python3 scripts/prepare_beta3_soundtrack.py
+      - name: Compile test and assemble isolated audio lab variant
+        run: |
+          chmod +x gradlew
+          ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug -PgridmatesBeta3VisualPreview=true -PgridmatesStartupTraceQa=true -PgridmatesStartupReadinessQa=true -PgridmatesStartupHandoffQa=true -PgridmatesAudioLabQa=true --no-daemon --max-workers=2 --console=plain
+      - name: Verify isolated package and exact soundtrack bytes
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          apk=review/GridMates-Sudoku-AudioLab-QA.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "$apk"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/aapt" dump badging "$apk" > review/apk-badging.txt
+          grep -F "package: name='com.playereden.sudokutogether.qa.audiolab1'" review/apk-badging.txt
+          grep -F "com.playereden.sudokutogether.AudioLabActivity" review/apk-badging.txt || "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml | grep -F "com.playereden.sudokutogether.AudioLabActivity"
+          "$tools/apksigner" verify --print-certs "$apk" > review/signature.txt
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile
+          with zipfile.ZipFile('review/GridMates-Sudoku-AudioLab-QA.apk') as z:
+              tracks = sorted(pathlib.Path('build/beta3-audio-assets/soundtrack').glob('track_*.m4a'))
+              assert len(tracks) == 6
+              assert len([n for n in z.namelist() if n.startswith('assets/soundtrack/') and n.endswith('.m4a')]) == 6
+              for track in tracks:
+                  entry = z.getinfo('assets/soundtrack/' + track.name)
+                  assert entry.compress_type == zipfile.ZIP_STORED
+                  assert hashlib.sha256(z.read(entry)).digest() == hashlib.sha256(track.read_bytes()).digest()
+          PY
+          git rev-parse HEAD > review/source-commit.txt
+          (cd review && sha256sum GridMates-Sudoku-AudioLab-QA.apk > SHA256SUMS.txt)
+          printf '%s\n' 'Standalone two-engine audio experiment, not production. Same track03 and volume 50%; same output route. Select engine, enable autoplay if desired, force-stop only this QA package, relaunch Audio Lab, listen and copy trace. No data clearing or uninstall. Compare manual start too. Standalone lab does not reproduce full game startup; focus implementations differ. Temporary debug signature.' > review/QA-NOTES.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GridMates-Sudoku-AudioLab-QA
+          path: review/
+          if-no-files-found: error
+          retention-days: 14
