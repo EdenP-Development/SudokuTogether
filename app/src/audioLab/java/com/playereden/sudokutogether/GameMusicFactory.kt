@@ -20,7 +20,7 @@ private var processEngine: String? = null
 // Instrumentation only; tests set/reset before launching an Activity.
 internal var gameMusicEngineTestOverride: String? = null
 private fun activeEngine(context: Context): String =
-    gameMusicEngineTestOverride ?: processEngine ?: (if (context.enginePrefs().getString("next", "MediaPlayer") == "Media3") "Media3" else "MediaPlayer").also { processEngine = it }
+    gameMusicEngineTestOverride ?: processEngine ?: (if (context.enginePrefs().getString("next", "Media3") == "Media3") "Media3" else "MediaPlayer").also { processEngine = it }
 
 internal fun createGameMusicPlayer(context: Context): GameMusicPlayer {
     val engine = activeEngine(context)
