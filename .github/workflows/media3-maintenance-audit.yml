@@ -2,7 +2,7 @@ name: Media3 unsigned maintenance audit
 on:
   push:
     branches: [fix/beta4-startup-music]
-    paths: ['.github/workflows/media3-maintenance-audit.yml']
+    paths: ['.github/workflows/media3-maintenance-audit.yml', 'app/src/main/assets/licenses/software/**']
   workflow_dispatch:
     inputs:
       private_upgrade_rehearsal:
@@ -107,6 +107,14 @@ jobs:
                   e = z.getinfo('assets/soundtrack/' + p.name)
                   assert e.compress_type == zipfile.ZIP_STORED
                   assert hashlib.sha256(z.read(e)).digest() == hashlib.sha256(p.read_bytes()).digest()
+              notices = sorted(pathlib.Path('app/src/main/assets/licenses/software').glob('*.txt'))
+              assert len(notices) >= 6
+              for p in notices:
+                  assert z.read('assets/licenses/software/' + p.name) == p.read_bytes(), p.name
+              attribution = z.read('assets/licenses/software/attribution.txt').decode()
+              for label in ('Media3 1.8.0', 'Guava 33.3.1-android', 'FailureAccess 1.0.2', 'ListenableFuture compatibility placeholder'):
+                  assert label in attribution, label
+              pathlib.Path('release-audit/software-notices.sha256').write_text('\n'.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + p.name for p in notices) + '\n')
               dex = b''.join(z.read(n) for n in z.namelist() if n.startswith('classes') and n.endswith('.dex'))
               assert b'Media3GameMusicPlayer' in dex
               assert b'AudioLabActivity' not in dex
