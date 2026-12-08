@@ -8,6 +8,11 @@ Kotlin Coroutines 1.10.2 — Copyright 2000-2020 JetBrains s.r.o. and Kotlin Pro
 Kotlin Serialization 1.8.1 — Kotlin project and respective contributors. Apache License 2.0.
 JetBrains Annotations 23.0.0 — Copyright 2000-2016 JetBrains s.r.o.
 JSpecify 1.0.0 — Copyright 2018-2020 The JSpecify Authors (Nullable source). Apache License 2.0; its release license text matches the Kotlin Apache text.
-Guava ListenableFuture 1.0 — Guava Authors; upstream ListenableFuture source at Guava v27.0 contains Copyright (C) 2007 The Guava Authors. Apache License 2.0; separate artifact attribution under review.
+Google Guava libraries — The Guava Authors and respective contributors. Apache License 2.0.
+
+Media3 maintenance candidate additional components:
+AndroidX Media3 1.8.0 — Android Open Source Project and respective contributors. Apache License 2.0. https://github.com/androidx/media
+Guava 33.3.1-android and FailureAccess 1.0.2 — The Guava Authors and respective contributors. Apache License 2.0. https://github.com/google/guava
+ListenableFuture compatibility placeholder — Guava project. Apache License 2.0, inherited from published parent metadata. The placeholder prevents duplicate ListenableFuture classes. See the Apache License 2.0 text available in this screen.
 
 Additional component-specific notice reconciliation is ongoing for this beta. This page does not change the licenses of the listed libraries or the game.
