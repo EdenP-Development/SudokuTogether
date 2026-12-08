@@ -35,6 +35,8 @@ class AudioLabActivity : ComponentActivity() {
     private lateinit var backend: RadioGroup
     private lateinit var auto: CheckBox
     private lateinit var prepareOnly: CheckBox
+    private val legacyId = android.view.View.generateViewId()
+    private val media3Id = android.view.View.generateViewId()
     private val track = "soundtrack/track_03.m4a"
     private fun record(message: String) {
         if (events.size >= 180) events.removeFirst()
@@ -53,16 +55,16 @@ class AudioLabActivity : ComponentActivity() {
         label("Audio comparison • Warm Puzzle Time • 50% volume")
         label("Standalone test; use the same output route. Select engine, optionally enable autoplay, then close and relaunch this lab. Autoplay defaults off.")
         backend = RadioGroup(this).apply {
-            addView(RadioButton(this@AudioLabActivity).apply { id = 1001; text = "Android MediaPlayer" })
-            addView(RadioButton(this@AudioLabActivity).apply { id = 1002; text = "Media3 / ExoPlayer 1.8.0" })
-            check(if (prefs.getBoolean("exo", false)) 1002 else 1001)
+            addView(RadioButton(this@AudioLabActivity).apply { id = legacyId; text = "Android MediaPlayer" })
+            addView(RadioButton(this@AudioLabActivity).apply { id = media3Id; text = "Media3 / ExoPlayer 1.8.0" })
+            check(if (prefs.getBoolean("exo", false)) media3Id else legacyId)
             layout.addView(this)
         }
         auto = CheckBox(this).apply { text = "Autoplay next launch"; isChecked = prefs.getBoolean("auto", false); layout.addView(this) }
         prepareOnly = CheckBox(this).apply { text = "Prepare silently; activate with Play"; layout.addView(this) }
         status = TextView(this).apply { textSize = 12f }
         backend.setOnCheckedChangeListener { _, checked ->
-            release(); prefs.edit().putBoolean("exo", checked == 1002).apply()
+            release(); prefs.edit().putBoolean("exo", checked == media3Id).apply()
             record("backend selected; stopped")
         }
         auto.setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("auto", checked).apply() }
@@ -84,8 +86,8 @@ class AudioLabActivity : ComponentActivity() {
         if (!foreground) return
         release()
         val id = generation
-        record("begin backend=${if (backend.checkedRadioButtonId == 1002) "Media3" else "MediaPlayer"} activate=$activate")
-        if (backend.checkedRadioButtonId == 1002) {
+        record("begin backend=${if (backend.checkedRadioButtonId == media3Id) "Media3" else "MediaPlayer"} activate=$activate")
+        if (backend.checkedRadioButtonId == media3Id) {
             try {
                 val p = ExoPlayer.Builder(this).build()
                 exo = p
@@ -132,7 +134,7 @@ class AudioLabActivity : ComponentActivity() {
         exo?.let { record("media3 pos=${it.currentPosition} buffered=${it.bufferedPosition} playing=${it.isPlaying}") }
         handler.postDelayed({ sample(id, remaining - 1) }, 250)
     }
-    internal fun testSelectEngine(media3: Boolean) { backend.check(if (media3) 1002 else 1001) }
+    internal fun testSelectEngine(media3: Boolean) { backend.check(if (media3) media3Id else legacyId) }
     internal fun testPrepare() = begin(false)
     internal fun testActivate() { if (foreground) { legacy?.activatePrepared(); exo?.play() } }
     internal fun testPrepared(): Boolean = legacy?.debugPrepared() == true || exo?.playbackState == Player.STATE_READY
