@@ -4,6 +4,8 @@ on:
     branches: [fix/beta4-startup-music]
     paths:
       - '.github/workflows/beta4-startup-playback.yml'
+      - 'app/build.gradle.kts'
+      - 'app/src/audioDefault/**'
       - 'app/src/main/java/com/playereden/sudokutogether/PrivateMusicPilot.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/Startup*.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/MainActivity.kt'
@@ -35,6 +37,12 @@ jobs:
       - uses: android-actions/setup-android@v4
       - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
       - run: python3 scripts/prepare_beta3_soundtrack.py
+      - name: Verify default release excludes experimental audio dependency
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon --console=plain > /tmp/release-dependencies.txt
+          cat /tmp/release-dependencies.txt
+          if grep -F 'androidx.media3:' /tmp/release-dependencies.txt; then exit 1; fi
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
