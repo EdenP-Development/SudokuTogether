@@ -1,3 +1,7 @@
+## B4-AMAZON — Live publication confirmed (2026-12-08)
+
+Owner supplied Amazon Developer Console screenshots: Build35 version code 35, submitted December 5, 2026 15:40 PST; primary validation no issues, content policy no violations, functionality validation passed 12/12 tested devices (Fire HD 8 2024 shown with zero issues). Release status Live on Appstore, rollout 100%, released December 8, 2026 08:26 AM CST. Console evidence, not independent public listing/download verification or exhaustive device certification. Frozen submitted build unchanged; startup maintenance remains isolated on fix/beta4-startup-music. No storefront mutation.
+
 ## B4-CLOSE-07 — Current maintenance baseline (2026-12-05)
 
 **Start here: main.** PR #128 merged at d7fe94464bcf08793682dcbc0925f0d408bf4abd after all three final reviewed-head checks passed (core JVM, unsigned Android compile/unit/lint, API36 Versus instrumentation). Main vs reviewed head 9dc662f had zero changed files. Post-merge unsigned check run 47591048961 in progress at inspection; do not claim pass until rechecked. Legacy original-key build jobs disabled on current baseline; manual certificate-only verification retained. No new signed APK, branch deletion, credential or storefront change.
