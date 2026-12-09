@@ -1,0 +1,59 @@
+name: Beta 5 longevity audit
+on:
+  push:
+    branches: [feat/beta5-longevity]
+    paths: ['.github/workflows/beta5-longevity.yml', 'core/src/test/kotlin/com/playereden/sudokutogether/core/LongevityAuditTest.kt']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Measure actual suppliers
+        env:
+          GRIDMATES_LONGEVITY_AUDIT: '1'
+          GRIDMATES_LONGEVITY_SAMPLES: '100'
+          GRIDMATES_LONGEVITY_DAYS: '366'
+        run: |
+          set -o pipefail
+          ./gradlew :core:test --tests '*LongevityAuditTest' --rerun-tasks --no-daemon --max-workers=2 --console=plain | tee longevity.txt
+      - name: Extract and summarize observations
+        run: |
+          python3 - <<'PY'
+          import csv, collections, statistics
+          from pathlib import Path
+          rows = [line.strip().split(',')[1:] for line in Path('longevity.txt').read_text().splitlines() if line.strip().startswith('LONG,')]
+          fields = 'mode,index,date,attempts,status,id,clues,grade,techniques,mask,elapsedMicros'.split(',')
+          assert len(rows) == 766, len(rows)
+          assert all(len(r) == len(fields) for r in rows)
+          assert len({(r[0],r[1]) for r in rows}) == len(rows)
+          with open('longevity.csv','w') as f:
+              w=csv.writer(f); w.writerow(fields); w.writerows(rows)
+          for mode in ('EASY','SOLO_MEDIUM','LEGACY_MEDIUM','HARD','DAILY'):
+              group=[dict(zip(fields,r)) for r in rows if r[0]==mode]
+              assert len(group)==(366 if mode=='DAILY' else 100)
+              ok=[r for r in group if r['status']=='OK']
+              print(mode,collections.Counter(r['status'] for r in group))
+              if ok:
+                  print('distinct IDs',len({r['id'] for r in ok}),'distinct raw clue masks',len({r['mask'] for r in ok}))
+                  for k in ('attempts','clues','elapsedMicros'):
+                      v=sorted(int(r[k]) for r in ok if r[k])
+                      if v: print(k,'median',statistics.median(v),'p95',v[(95*len(v)+99)//100-1],'max',v[-1])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beta5-longevity
+          path: |
+            longevity.txt
+            longevity.csv
+            core/build/test-results/test/
+          retention-days: 14
