@@ -1,3 +1,6 @@
+## B5-COM-NAME — Edition naming (2026-12-08)
+Owner specifies the future free edition should be publicly labeled Lite or Free, whichever fits best, rather than Demo. Preferred working naming: GridMates: Sudoku Lite (free), GridMates: Sudoku (complete paid edition, target $0.99). Final naming subject to storefront review; demo remains an internal functional description. No implementation or listing changes.
+
 ## B5-COM — Multi-store release planning (2026-12-08)
 Owner accepts potential itch/Amazon/Google distribution if release checklist and reminders track uploads. Preferred evaluation: one complete game, optional shared basic demo variant, $0.99 target full edition; itch demo plus optional paid DRM-free full, Amazon full plus optional demo, Google full with native trial if eligible and offline-compatible. Finish longevity/full 1.0 first; decide final channel/edition matrix, fair beta-user transition and save transfer before implementation. No separate demo engineering, pricing, trial or listing change authorized now. Follow hub BUS-01D and RELEASE_CHECKLIST.md: enumerate active channels/editions at each release, package exact artifacts and notes together, remind owner of outstanding uploads, carry through actual publication and verification or explicit deferral. Current Build36 remains frozen; Amazon review and existing post-live reminders unchanged.
 
