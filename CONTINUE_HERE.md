@@ -1,4 +1,8 @@
 
+## AMAZON — Physical Fire tablet storefront discovery (2026-12-08)
+Owner supplied four photos of native Fire tablet Appstore: searching GridMates returns GridMates: Sudoku by Spudacus, GET available, approved promotional screenshots and tagline visible, zero ratings, Guidance Suggested content classification, privacy disclosure states developer indicated no third-party collection/transfer, ASIN B0HV112B9S, version 1.0.0-beta.4, displayed size 53.5 MB, original release and latest developer update Dec8 2026. Owner reports generic Sudoku search saturated and unable to locate listing there; no numerical rank established. GET initiated Preparing Download; installation, first launch, gameplay and Fire OS compatibility remain unverified. No store metadata changes. Next ordinary owner store-install playtest; preserve installed store version for future channel-specific update acceptance. Content rating cause not verified.
+
+
 ## AUDIO-08A — Established release pipeline passed (2026-12-08)
 Run 48196688029 at 12f9e05dcff2e4723e338775cf6b16f1a5f9819b succeeded: complete unsigned build and tests, original asset fingerprints, visual flags/launcher, dependency/permission checks, notices and upgrade script validation. Evidence artifact 16233029357 (564461 bytes). Signed rehearsal and owner APK retention intentionally skipped on push. Next use established beta4-production-candidate.yml workflow_dispatch on fix/beta4-startup-music with signed_rehearsal and retain_owner_apk enabled for tested owner candidate. Connector cannot dispatch; no new procedures, credentials, or redundant unsigned cycles. Owner acceptance/publication not granted; actual install-over and broader save/physical acceptance remain pending.
 
