@@ -1,3 +1,9 @@
+## PROMO-04/05 — Owner-approved itch exports (2026-12-08 ET)
+Owner reports uploading both 1080x1350 promotional PNGs to itch. Archived in existing Drive folder GridMates Sudoku - Storefront Artwork and Gameplay Sources, alongside five previously preserved references and captures. Direct viewer access for owner's alternate account verified; no public sharing.
+- GridMates-Promo-04-Play-at-your-own-pace.png — 824060 bytes, Drive-reported SHA256 d325ea128116d0f8aa1de93116dcbd42a1762261540c0a7b072b96ffd07d701c.
+- GridMates-Promo-05-Make-every-puzzle-yours.png — 818879 bytes, Drive-reported SHA256 a96afc66ea3e7705d5db74f3f23df312b0bae5cfa336840c96e968ffb2faa9de.
+Original export file references uploaded; metadata and permissions verified, independent post-upload byte retrieval not yet done. Screenshot composites, not generated UI. Existing 4:5 layout retained for itch; Amazon-specific imagery deferred by owner. No new artwork or store mutations by assistant.
+
 ## PROMO-RECOVERY — Owner-supplied storefront references and authentic gameplay sources (2026-12-08 ET)
 
 Five exact supplied WebP files preserved in existing authorized Drive QA archive, subfolder **GridMates Sudoku - Storefront Artwork and Gameplay Sources**. Each upload and independent full retrieval verified against supplied bytes, SHA256 and image decoding. Owner's alternate account has direct viewer access to these five files only; no public or parent-folder sharing. Private locators omitted from public Git. Search folder/file names through connected Drive; no new infrastructure.
