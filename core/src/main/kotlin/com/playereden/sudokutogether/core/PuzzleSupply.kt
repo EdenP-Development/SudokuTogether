@@ -22,6 +22,8 @@ object PuzzleSupply {
 
     const val MAX_RATED_ATTEMPTS = 200
 
+    class HardGenerationExhausted : IllegalStateException("Could not generate a fresh hard puzzle. Try again; no saved puzzle was replaced.")
+
     data class RatedPuzzle(val puzzle: Puzzle, val assessment: HumanSudoku.Assessment)
 
     /**
@@ -76,7 +78,7 @@ object PuzzleSupply {
                 return RatedPuzzle(puzzle.copy(difficulty = "HARD"), assessment)
             }
         }
-        error("Could not generate a fresh hard puzzle. Try again; no saved puzzle was replaced.")
+        throw HardGenerationExhausted()
     }
 
     fun remember(recentIds: Collection<String>, puzzleId: String): List<String> =
