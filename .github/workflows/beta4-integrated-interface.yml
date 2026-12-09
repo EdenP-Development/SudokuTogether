@@ -1,7 +1,7 @@
 name: Beta 4 integrated interface QA
 on:
   push:
-    branches: [feat/beta4-calibration]
+    branches: [feat/beta4-calibration, feat/beta5-longevity]
     paths:
       - '.github/workflows/beta4-integrated-interface.yml'
       - 'app/src/main/java/com/playereden/sudokutogether/HomeScreen.kt'
@@ -34,6 +34,8 @@ on:
       - 'app/src/androidTest/java/com/playereden/sudokutogether/MultiplayerRoundInputModeTest.kt'
       - 'app/src/test/java/com/playereden/sudokutogether/IncomingChatPreviewStateTest.kt'
       - 'app/src/test/java/com/playereden/sudokutogether/PuzzleFeedbackTest.kt'
+      - 'core/src/main/kotlin/com/playereden/sudokutogether/core/PuzzleSupply.kt'
+      - 'core/src/test/kotlin/com/playereden/sudokutogether/core/InteractiveHardSupplyTest.kt'
       - 'core/src/main/kotlin/com/playereden/sudokutogether/core/MultiplayerProfileSummary.kt'
       - 'core/src/main/kotlin/com/playereden/sudokutogether/core/Protocol.kt'
       - 'core/src/main/kotlin/com/playereden/sudokutogether/core/HostServer.kt'
