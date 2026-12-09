@@ -2,7 +2,7 @@ name: Beta 5 longevity audit
 on:
   push:
     branches: [feat/beta5-longevity]
-    paths: ['.github/workflows/beta5-longevity.yml', 'core/src/test/kotlin/com/playereden/sudokutogether/core/LongevityAuditTest.kt', 'core/src/test/kotlin/com/playereden/sudokutogether/core/HardRecoveryAuditTest.kt', 'core/src/test/kotlin/com/playereden/sudokutogether/core/InteractiveHardSupplyTest.kt']
+    paths: ['.github/workflows/beta5-longevity.yml', 'core/src/test/kotlin/com/playereden/sudokutogether/core/LongevityAuditTest.kt', 'core/src/test/kotlin/com/playereden/sudokutogether/core/HardRecoveryAuditTest.kt', 'core/src/test/kotlin/com/playereden/sudokutogether/core/InteractiveHardSupplyTest.kt', 'core/src/test/kotlin/com/playereden/sudokutogether/core/DailyScheduleTest.kt', 'core/src/main/kotlin/com/playereden/sudokutogether/core/DailySchedule.kt']
   workflow_dispatch:
 permissions:
   contents: read
@@ -87,6 +87,34 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew :core:test --tests '*InteractiveHardSupplyTest' --no-daemon --max-workers=2 --console=plain | tee interactive-hard.txt
+      - name: Audit versioned hybrid Daily decade
+        env:
+          GRIDMATES_DAILY_V2_AUDIT: '1'
+        run: |
+          set -o pipefail
+          ./gradlew :core:test --tests '*DailyScheduleTest' --no-daemon --max-workers=2 --console=plain | tee daily-v2.txt
+          python3 - <<'PY'
+          import csv, collections, datetime, hashlib
+          from pathlib import Path
+          rows = [l.strip().split(',')[1:] for l in Path('daily-v2.txt').read_text().splitlines() if l.strip().startswith('DAILY_V2,')]
+          assert len(rows)==3653 and all(len(r)==5 for r in rows)
+          assert len({r[2] for r in rows})==3653
+          for i,r in enumerate(rows):
+              d=datetime.date(2027,1,1)+datetime.timedelta(days=i)
+              assert r[0]==d.isoformat()
+              assert r[1]=={2:'MEDIUM',5:'HARD'}.get(d.weekday(),'EASY')
+              assert len(r[3])==81 and set(r[3])<=set('0123456789')
+              assert r[2]=='standard-'+hashlib.sha256(r[3].encode()).hexdigest()[:16]
+          with open('daily-v2.csv','w') as f:
+              w=csv.writer(f); w.writerow(['date','difficulty','id','clues','elapsedMicros']); w.writerows(rows)
+          print('DAILY_V2_COUNTS',dict(collections.Counter(r[1] for r in rows)))
+          for grade in ('EASY','MEDIUM','HARD'):
+              times=sorted(int(r[4]) for r in rows if r[1]==grade)
+              print('DAILY_V2_TIMING',grade,'p95',times[(95*len(times)+99)//100-1],'max',times[-1])
+          for r in rows:
+              if r[0] in ('2027-01-01','2027-01-02','2027-01-06','2028-02-29','2036-12-31'):
+                  print('DAILY_V2_FIXTURE',','.join(r[:4]))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -97,5 +125,7 @@ jobs:
             hard-recovery.txt
             hard-recovery.csv
             interactive-hard.txt
+            daily-v2.txt
+            daily-v2.csv
             core/build/test-results/test/
           retention-days: 14
