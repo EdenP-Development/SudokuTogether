@@ -2,7 +2,7 @@ name: Beta 5 longevity audit
 on:
   push:
     branches: [feat/beta5-longevity]
-    paths: ['.github/workflows/beta5-longevity.yml', 'core/src/test/kotlin/com/playereden/sudokutogether/core/LongevityAuditTest.kt', 'core/src/test/kotlin/com/playereden/sudokutogether/core/HardRecoveryAuditTest.kt']
+    paths: ['.github/workflows/beta5-longevity.yml', 'core/src/test/kotlin/com/playereden/sudokutogether/core/LongevityAuditTest.kt', 'core/src/test/kotlin/com/playereden/sudokutogether/core/HardRecoveryAuditTest.kt', 'core/src/test/kotlin/com/playereden/sudokutogether/core/InteractiveHardSupplyTest.kt']
   workflow_dispatch:
 permissions:
   contents: read
@@ -81,6 +81,12 @@ jobs:
               group=[r for r in rows if r[1]==p]
               print(p, 'recovered',sum(r[3]=='OK' for r in group),'of',len(group),'extra attempts',[int(r[2]) for r in group])
           PY
+      - name: Validate interactive Hard candidate
+        env:
+          GRIDMATES_HARD_RECOVERY_AUDIT: '1'
+        run: |
+          set -o pipefail
+          ./gradlew :core:test --tests '*InteractiveHardSupplyTest' --no-daemon --max-workers=2 --console=plain | tee interactive-hard.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -90,5 +96,6 @@ jobs:
             longevity.csv
             hard-recovery.txt
             hard-recovery.csv
+            interactive-hard.txt
             core/build/test-results/test/
           retention-days: 14
