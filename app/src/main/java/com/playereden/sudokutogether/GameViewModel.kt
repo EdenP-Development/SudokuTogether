@@ -22,6 +22,7 @@ internal fun cleanPlayerName(name: String): String =
     name.filterNot { it.isISOControl() }.take(24).dropLastWhile { Character.isHighSurrogate(it) }
 
 private const val MAX_RECENT_COACH_HINTS = 128
+private const val HARD_GENERATION_MESSAGE = "Couldn't generate a new Hard puzzle. Your previous puzzle was not replaced. Please try again."
 
 /** A new LAN room/epoch is a new board, even when the same two players remain connected. */
 internal fun GameUiState.isNewMultiplayerRound(next: Snapshot): Boolean =
@@ -539,9 +540,16 @@ class GameViewModel internal constructor(
             "HARD" -> HumanSudoku.Grade.HARD
             else -> error("Choose Easy, Medium or Hard before starting a new puzzle.")
         }
-        val puzzle = if (soloOnly && grade == HumanSudoku.Grade.MEDIUM)
-            ExperimentalMediumSupply.next(recent, puzzleRandom::nextLong)
-        else PuzzleSupply.nextRated(grade, recent, puzzleRandom::nextLong).puzzle
+        val puzzle = when {
+            grade == HumanSudoku.Grade.HARD ->
+                PuzzleSupply.nextInteractiveHard(recent, puzzleRandom::nextLong) {
+                    if (generation.get() != token || backupLocked)
+                        throw CancellationException("Puzzle request superseded")
+                }.puzzle
+            soloOnly && grade == HumanSudoku.Grade.MEDIUM ->
+                ExperimentalMediumSupply.next(recent, puzzleRandom::nextLong)
+            else -> PuzzleSupply.nextRated(grade, recent, puzzleRandom::nextLong).puzzle
+        }
         val updated = PuzzleSupply.remember(recent, puzzle.id).joinToString("|")
         synchronized(localStartLock) {
             if (generation.get() == token && !backupLocked) {
@@ -607,7 +615,7 @@ class GameViewModel internal constructor(
                     startSoloClock(progress)
                 }
             } catch (e: Exception) {
-                if (generation.get() == current) _state.update { it.copy(page = Page.HOME, busy = false, message = "Couldn't save the new puzzle. Check available storage and try again.") }
+                if (generation.get() == current) _state.update { it.copy(page = Page.HOME, busy = false, message = if (e is PuzzleSupply.HardGenerationExhausted) HARD_GENERATION_MESSAGE else "Couldn't save the new puzzle. Check available storage and try again.") }
             }
         }
     }
@@ -780,7 +788,7 @@ class GameViewModel internal constructor(
                 val address = "${bindAddress.hostAddress}:$port"
                 _state.update { it.copy(busy = false, roomCode = if (session.requiresCode) hosted.code else "", address = address, resumeHost = if (versus) it.resumeHost else true, resumeRace = if (versus) true else it.resumeRace, saveIssue = null) }
                 discovery.startHosting(port, session.snapshot().sessionId, session.requiresCode)
-            } catch (e: Exception) { if (generation.get() == current) _state.update { it.copy(page = Page.HOME, busy = false, message = if (resume) "Couldn't open the saved game. Try again." else "Couldn't start a nearby game. Check Wi-Fi and available storage, then try again.") } }
+            } catch (e: Exception) { if (generation.get() == current) _state.update { it.copy(page = Page.HOME, busy = false, message = if (e is PuzzleSupply.HardGenerationExhausted) HARD_GENERATION_MESSAGE else if (resume) "Couldn't open the saved game. Try again." else "Couldn't start a nearby game. Check Wi-Fi and available storage, then try again.") } }
         }
     }
     fun showJoin(resume: Boolean = false) {
@@ -977,9 +985,9 @@ class GameViewModel internal constructor(
                         it.copy(message = "Wait for your rival to return, then try again.")
                     else it
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 if (generation.get() == token) {
-                    _state.update { it.copy(message = "Couldn't save a new puzzle. Your current puzzle is still here.") }
+                    _state.update { it.copy(message = if (e is PuzzleSupply.HardGenerationExhausted) HARD_GENERATION_MESSAGE else "Couldn't save a new puzzle. Your current puzzle is still here.") }
                 }
             } finally {
                 if (generation.get() == token) _state.update { it.copy(busy = false) }
