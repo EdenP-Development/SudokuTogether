@@ -2,7 +2,7 @@ name: Beta 5 longevity audit
 on:
   push:
     branches: [feat/beta5-longevity]
-    paths: ['.github/workflows/beta5-longevity.yml', 'core/src/test/kotlin/com/playereden/sudokutogether/core/LongevityAuditTest.kt']
+    paths: ['.github/workflows/beta5-longevity.yml', 'core/src/test/kotlin/com/playereden/sudokutogether/core/LongevityAuditTest.kt', 'core/src/test/kotlin/com/playereden/sudokutogether/core/HardRecoveryAuditTest.kt']
   workflow_dispatch:
 permissions:
   contents: read
@@ -62,6 +62,25 @@ jobs:
           accepted=[dict(zip(fields,r)) for r in rows if r[4]=='OK']
           print('GLOBAL accepted',len(accepted),'distinct IDs',len({r['id'] for r in accepted}),'distinct raw masks',len({r['mask'] for r in accepted}))
           PY
+      - name: Replay Hard exhaustion and compare recovery
+        env:
+          GRIDMATES_HARD_RECOVERY_AUDIT: '1'
+        run: |
+          set -o pipefail
+          ./gradlew :core:test --tests '*HardRecoveryAuditTest' --no-daemon --max-workers=2 --console=plain | tee hard-recovery.txt
+          python3 - <<'PY'
+          import csv
+          from pathlib import Path
+          rows = [l.strip().split(',')[1:] for l in Path('hard-recovery.txt').read_text().splitlines() if l.strip().startswith('HARD_RECOVERY,')]
+          assert len(rows)==12 and all(len(r)==7 for r in rows)
+          assert {(int(r[0]),r[1]) for r in rows} == {(i,p) for i in (307,553,615,775,877,878) for p in ('FLOOR24','MIXED_24_25_26')}
+          assert all(1 <= int(r[2]) <= 200 and r[3] in ('OK','EXHAUSTED') for r in rows)
+          with open('hard-recovery.csv','w') as f:
+              w=csv.writer(f); w.writerow(['index','policy','extraAttempts','status','id','clues','elapsedMicros']); w.writerows(rows)
+          for p in ('FLOOR24','MIXED_24_25_26'):
+              group=[r for r in rows if r[1]==p]
+              print(p, 'recovered',sum(r[3]=='OK' for r in group),'of',len(group),'extra attempts',[int(r[2]) for r in group])
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -69,5 +88,7 @@ jobs:
           path: |
             longevity.txt
             longevity.csv
+            hard-recovery.txt
+            hard-recovery.csv
             core/build/test-results/test/
           retention-days: 14
