@@ -9,7 +9,7 @@ permissions:
 jobs:
   baseline:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -20,8 +20,8 @@ jobs:
       - name: Measure actual suppliers
         env:
           GRIDMATES_LONGEVITY_AUDIT: '1'
-          GRIDMATES_LONGEVITY_SAMPLES: '100'
-          GRIDMATES_LONGEVITY_DAYS: '366'
+          GRIDMATES_LONGEVITY_SAMPLES: '1000'
+          GRIDMATES_LONGEVITY_DAYS: '3653'
         run: |
           set -o pipefail
           ./gradlew :core:test --tests '*LongevityAuditTest' --rerun-tasks --no-daemon --max-workers=2 --console=plain | tee longevity.txt
@@ -32,21 +32,35 @@ jobs:
           from pathlib import Path
           rows = [line.strip().split(',')[1:] for line in Path('longevity.txt').read_text().splitlines() if line.strip().startswith('LONG,')]
           fields = 'mode,index,date,attempts,status,id,clues,grade,techniques,mask,elapsedMicros'.split(',')
-          assert len(rows) == 766, len(rows)
+          assert len(rows) == 7653, len(rows)
           assert all(len(r) == len(fields) for r in rows)
           assert len({(r[0],r[1]) for r in rows}) == len(rows)
           with open('longevity.csv','w') as f:
               w=csv.writer(f); w.writerow(fields); w.writerows(rows)
           for mode in ('EASY','SOLO_MEDIUM','LEGACY_MEDIUM','HARD','DAILY'):
               group=[dict(zip(fields,r)) for r in rows if r[0]==mode]
-              assert len(group)==(366 if mode=='DAILY' else 100)
+              assert len(group)==(3653 if mode=='DAILY' else 1000)
+              assert {int(r['index']) for r in group} == set(range(len(group)))
+              assert all(r['status'] in ('OK','EXHAUSTED') for r in group)
+              if mode == 'DAILY':
+                  from datetime import date, timedelta
+                  assert all(r['date'] == (date(2027,1,1)+timedelta(days=int(r['index']))).isoformat() and r['status']=='OK' for r in group)
+              else:
+                  assert all(1 <= int(r['attempts']) <= 200 for r in group)
+                  assert all(int(r['attempts']) == 200 for r in group if r['status']=='EXHAUSTED')
               ok=[r for r in group if r['status']=='OK']
               print(mode,collections.Counter(r['status'] for r in group))
               if ok:
                   print('distinct IDs',len({r['id'] for r in ok}),'distinct raw clue masks',len({r['mask'] for r in ok}))
+                  assert all(len(r['mask'])==81 and set(r['mask']) <= {'0','1'} and r['mask'].count('1')==int(r['clues']) for r in ok)
+                  signatures=collections.Counter(r['techniques'] for r in ok)
+                  print('distinct technique count signatures',len(signatures),'most common',signatures.most_common(3))
+                  print('clue histogram',sorted(collections.Counter(int(r['clues']) for r in ok).items()))
                   for k in ('attempts','clues','elapsedMicros'):
                       v=sorted(int(r[k]) for r in ok if r[k])
                       if v: print(k,'median',statistics.median(v),'p95',v[(95*len(v)+99)//100-1],'max',v[-1])
+          accepted=[dict(zip(fields,r)) for r in rows if r[4]=='OK']
+          print('GLOBAL accepted',len(accepted),'distinct IDs',len({r['id'] for r in accepted}),'distinct raw masks',len({r['mask'] for r in accepted}))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
