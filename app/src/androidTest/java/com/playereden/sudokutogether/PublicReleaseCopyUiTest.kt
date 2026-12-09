@@ -67,9 +67,16 @@ class PublicReleaseCopyUiTest {
         for (title in titles) {
             compose.onNodeWithText(title).performScrollTo().performClick()
             compose.onNodeWithTag("font_license_dialog").assertExists()
-            compose.onNodeWithTag("font_license_text").assertTextContains(
-                if (title == "Software attribution") "Guava ListenableFuture 1.0" else "Apache License",
-                substring = true, ignoreCase = true)
+            val text = compose.onNodeWithTag("font_license_text")
+            if (title == "Software attribution") {
+                // Match the audited Media3 maintenance attribution rather than
+                // the superseded standalone ListenableFuture 1.0 dependency.
+                for (label in listOf("AndroidX and Jetpack Compose", "Kotlin standard library",
+                    "Media3 1.8.0", "Guava 33.3.1-android", "FailureAccess 1.0.2",
+                    "ListenableFuture compatibility placeholder", "Apache License 2.0")) {
+                    text.assertTextContains(label, substring = true, ignoreCase = true)
+                }
+            } else text.assertTextContains("Apache License", substring = true, ignoreCase = true)
             compose.onNodeWithText("Back to About").performClick()
         }
     }
