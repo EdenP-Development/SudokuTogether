@@ -54,6 +54,31 @@ object PuzzleSupply {
         error("Could not generate a fresh ${requested.name.lowercase()} puzzle in $attempts attempts. Try again; no saved puzzle was replaced.")
     }
 
+    /**
+     * Interactive Hard-only recovery. Legacy nextRated and Daily seeds remain
+     * unchanged. The callback can abort before each candidate; no saved state
+     * is mutated here. At most two batches of 200 candidates are inspected.
+     */
+    fun nextInteractiveHard(
+        recentIds: Collection<String>,
+        seed: () -> Long,
+        checkActive: () -> Unit = {}
+    ): RatedPuzzle {
+        val blocked = recentIds.toHashSet()
+        repeat(MAX_RATED_ATTEMPTS * 2) {
+            checkActive()
+            val puzzle = Sudoku.generate(seed(), 24)
+            if (puzzle.id in blocked) return@repeat
+            val assessment = HumanSudoku.assess(puzzle)
+            if (assessment.uniqueSolution && assessment.logicallySolved &&
+                assessment.grade == HumanSudoku.Grade.HARD) {
+                checkActive()
+                return RatedPuzzle(puzzle.copy(difficulty = "HARD"), assessment)
+            }
+        }
+        error("Could not generate a fresh hard puzzle. Try again; no saved puzzle was replaced.")
+    }
+
     fun remember(recentIds: Collection<String>, puzzleId: String): List<String> =
         (recentIds.filter { it != puzzleId } + puzzleId).takeLast(RECENT_LIMIT)
 }
