@@ -1,3 +1,17 @@
+## PROMO-RECOVERY — Owner-supplied storefront references and authentic gameplay sources (2026-12-08 ET)
+
+Five exact supplied WebP files preserved in existing authorized Drive QA archive, subfolder **GridMates Sudoku - Storefront Artwork and Gameplay Sources**. Each upload and independent full retrieval verified against supplied bytes, SHA256 and image decoding. Owner's alternate account has direct viewer access to these five files only; no public or parent-folder sharing. Private locators omitted from public Git. Search folder/file names through connected Drive; no new infrastructure.
+
+| Archived filename | Size (bytes) | Dimensions | SHA256 |
+|---|---:|---|---|
+| promo-01-play-together-nearby-itch-recovered.webp | 21996 | 250x312 | 31ab5bb35e1f15f2918cad734b8fc554db318e7fcf0f24f648940067f1466d44 |
+| promo-02-unlock-your-style-itch-recovered.webp | 23092 | 250x312 | b3e9a64b30943af68d4d286090bbb6b0b5eada19e2ad3e77057753b145ca5512 |
+| promo-03-classic-sudoku-made-cozy-itch-recovered.webp | 20740 | 250x312 | 7ed0825986aaa8d286acf64ecc644c89cbccca69419a562035013dfc62696a6a |
+| source-solo-medium-conflict-feedback-2026-12-08.webp | 41240 | 674x1536 | 2745dc8afa591f5602b7cf7dc128f50680c1a468dbdae7ab0c05787ecf7871f9 |
+| source-solo-easy-dark-board-2026-12-08.webp | 41470 | 674x1536 | b43e92300fd0f326a5ebba9adf71b49d898dd8fbf934f6f760a394d49999417a |
+
+First three are owner-downloaded itch gallery references, not recovered full-resolution design masters. Last two are owner-captured Solo screenshots; supplied .png filenames actually contained WebP, so archive extension corrected without re-encoding. They establish real gameplay and visual customization, not live multiplayer. Preserve original source pixels; crop only system bars and composite around actual captures. Match existing portrait 4:5-ish woodland composition, cream/forest-green palette, original wordmark, ribbon headlines and lower feature icons/woodland scene. No generative recreation of UI. Previously generated mockups are not approved or factual gameplay evidence. Future panel exports and reusable source/layout must be preserved and verified separately. No storefront publication or runtime changes. Itch remains current priority, Amazon deferred until itch closeout.
+
 # itch.io promotional asset checklist
 
 ## Final branding handoff — 2026-11-24
