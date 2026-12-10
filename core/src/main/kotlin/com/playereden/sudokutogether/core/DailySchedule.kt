@@ -13,6 +13,8 @@ import java.time.LocalDate
 object DailySchedule {
     const val LEGACY = 1
     const val HYBRID = 2
+    // Intentionally disabled until a common release activation date is approved.
+    val RELEASE_ACTIVATION_DATE: String? = null
     private const val SALT = "SudokuTogether/daily-v2/"
     private const val HARD_ATTEMPTS = 1600
 
