@@ -32,7 +32,7 @@ object DailyChallenge {
     fun open(data: LocalPlayerData, date: String, nowMs: Long, puzzleFactory: () -> Puzzle = { puzzle(date) }): LocalPlayerData {
         require(LocalDate.parse(date).toString() == date) { "Date must be ISO yyyy-MM-dd" }
         if (data.dailyProgress.any { it.date == date }) return data
-        require(data.records.none { it.mode == DAILY && it.result == "SOLVED" && it.dailyDate == date }) {
+        require(data.dailyResults.none { it.date == date } && data.records.none { it.mode == DAILY && it.result == "SOLVED" && it.dailyDate == date }) {
             "That Daily Challenge is already completed and its board is no longer saved."
         }
         require(data.dailyProgress.count { !it.solo.completed } < MAX_SAVED_DAYS) {
@@ -71,12 +71,14 @@ object DailyChallenge {
         require(existing == null || (existing.mode == DAILY && existing.dailyDate == date))
         if (existing != null && data.dailyProgress.none { it.date == date && it.solo.id == progress.id }) return data
         val updated = update(data, date, progress)
-        if (existing != null) return updated
+        if (existing != null) return DailyLedger.preserve(updated)
         val record = GameRecord(progress.id, DAILY, "SOLVED", progress.puzzle.id,
             progress.elapsedMs, progress.moves, progress.finishedAtMs!!,
             progress.puzzle.difficulty, assisted = progress.assisted,
             hintsUsed = progress.hintsUsed, dailyDate = date, checksUsed = progress.checksUsed)
-        return updated.copy(records = (updated.records + record).takeLast(MAX_RECORDS))
+        return DailyLedger.preserve(updated.copy(records = (updated.records + record).takeLast(MAX_RECORDS),
+            dailyResults = DailyLedger.merge(DailyLedger.preserve(data).dailyResults,
+                listOfNotNull(DailyLedger.fromRecord(record)))))
     }
 
     fun completedDays(records: List<GameRecord>): Int =
