@@ -36,6 +36,26 @@ class ProgressBackupTest {
         root.deleteRecursively()
     }
 
+    @Test fun dailyJournalSurvivesRecordPruningRestartAndPortableRestore() {
+        val results = List(3653) { index ->
+            DailyResult(java.time.LocalDate.of(2027,1,1).plusDays(index.toLong()).toString(),
+                recentId, "EASY", 1234L, false, 0, 0)
+        }
+        val source = LocalPlayerStore(File(root, "journal-source.json"))
+        val original = source.update { it.copy(dailyResults = results) }
+        source.update { it.copy(records = emptyList(), dailyResults = emptyList()) }
+        val reopened = LocalPlayerStore(File(root, "journal-source.json"))
+        assertEquals(original.dailyResults, reopened.current().dailyResults)
+        val bytes = ProgressBackup.encode(reopened.current(), BackupSettings(), "1.0.0-beta.5")
+        assertTrue(bytes.size < ProgressBackup.MAX_BYTES)
+        val preview = ProgressBackup.decode(bytes.inputStream())
+        assertEquals(results, preview.progress.dailyResults)
+        val destination = LocalPlayerStore(profileFile)
+        val restored = ProgressBackupStore(profileFile, preferences).restore(destination, preview)
+        assertEquals(results, restored.dailyResults)
+        assertEquals(results, LocalPlayerStore(profileFile).current().dailyResults)
+    }
+
     @Test fun portableRestoreKeepsDestinationIdentityAndRoomsAndUsesImportedResultsForStyles() {
         val source = LocalPlayerStore(File(root, "source.json"))
         val incoming = source.update { fixture(it.playerId) }
