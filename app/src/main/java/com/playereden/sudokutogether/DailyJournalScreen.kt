@@ -1,6 +1,9 @@
 package com.playereden.sudokutogether
 
 import androidx.activity.compose.BackHandler
+import android.content.Intent
+import android.content.ActivityNotFoundException
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +26,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable internal fun DailyJournalScreen(profile: LocalPlayerData, todayDate: String, back: () -> Unit) {
+    val context = LocalContext.current
+    var shareError by remember { mutableStateOf(false) }
     val today = LocalDate.parse(todayDate)
     val current = YearMonth.from(today)
     var month by remember(todayDate) { mutableStateOf(current) }
@@ -91,6 +96,21 @@ import java.util.Locale
                     Text("${result.difficulty.lowercase(Locale.ENGLISH).replaceFirstChar { it.uppercase() }} · ${seconds/60}m ${seconds%60}s", color = Forest)
                     Text("Hints: ${result.hintsUsed} · Checks: ${result.checksUsed}", color = Muted)
                     Text(if (result.assisted) "Assisted completion" else "Unassisted completion", color = Muted)
+                    OutlinedButton(onClick = {
+                        shareError = false
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, DailyResultShare.format(result))
+                        }
+                        try {
+                            context.startActivity(Intent.createChooser(intent,"Share Daily result"))
+                        } catch (_: ActivityNotFoundException) {
+                            shareError = true
+                        }
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("journal_share_result")) {
+                        Text("Share result")
+                    }
+                    if (shareError) Text("No sharing app is available.", color = Muted)
                 } else Text(when { day.inProgress -> "In progress"; day.future -> "Upcoming"; else -> "No recorded completion" }, color = Muted)
             }
             Surface(color = Paper, shape = RoundedCornerShape(19.dp), border = BorderStroke(1.dp, Rule)) {
