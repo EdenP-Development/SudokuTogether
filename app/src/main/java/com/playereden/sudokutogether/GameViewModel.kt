@@ -638,15 +638,13 @@ class GameViewModel internal constructor(
         viewModelScope.launch(workDispatcher) {
             try {
                 if (generation.get() != current) return@launch
-                val prepared = if (DailyChallenge.find(localPlayer.current(), date) == null) DailyChallenge.puzzle(date) else null
+                val prepared = if (DailyChallenge.find(localPlayer.current(), date) == null) DailySchedule.puzzle(date, DailySchedule.versionFor(date, DailySchedule.RELEASE_ACTIVATION_DATE)) else null
                 synchronized(localStartLock) {
                     if (generation.get() != current) return@launch
                     val saved = localPlayer.update { data ->
                         if (date != today && data.dailyProgress.none { it.date == date })
                             error("That older daily puzzle is no longer saved.")
-                        DailyChallenge.open(data, date, System.currentTimeMillis()) {
-                            checkNotNull(prepared) { "That daily save changed. Open it again." }
-                        }
+                        DailyChallenge.openVersioned(data, date, DailyChallenge.today(), System.currentTimeMillis(), prepared = prepared)
                     }
                     val progress = DailyChallenge.find(saved, date)!!
                     _state.update { it.copy(page = Page.PLAY, role = SOLO, dailyDate = date,
