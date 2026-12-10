@@ -207,7 +207,8 @@ object Cosmetics {
     val knownIds: Set<String> get() = entries.keys
 
     fun preserveEarned(profile: LocalPlayerData): LocalPlayerData {
-        val fromCurrentRecords = progressAll(profile.records).filterValues { it.unlocked && it.target > 0 }.keys
+        val counts = totals(profile.records, profile.dailyResults)
+        val fromCurrentRecords = entries.mapValues { (_, entry) -> progress(entry, counts) }.filterValues { it.unlocked && it.target > 0 }.keys
         val owned = (profile.ownedCosmeticIds + fromCurrentRecords).distinct().sorted()
         return if (profile.ownedCosmeticIds == owned) profile else profile.copy(ownedCosmeticIds = owned)
     }
@@ -229,7 +230,7 @@ object Cosmetics {
     }
 
     /** One deduplicated pass across locally stored records for every catalog item. */
-    private fun totals(records: List<GameRecord>): Totals {
+    private fun totals(records: List<GameRecord>, journal: List<DailyResult> = emptyList()): Totals {
         var finish = 0
         var solo = 0
         var coop = 0
@@ -238,6 +239,7 @@ object Cosmetics {
         var hardSolo = 0
         var cleanSolo = 0
         val dailyDates = HashSet<String>()
+        journal.forEach { dailyDates.add(it.date) }
         for (record in records.distinctBy { it.id }) {
             when {
                 record.mode == SOLO && record.result == "SOLVED" -> {
@@ -278,8 +280,8 @@ object Cosmetics {
     }
 
     /** Read-only presentation of the nearest existing Daily alternative goal. */
-    fun nextDailyGoal(records: List<GameRecord>, owned: Collection<String> = emptyList()): Pair<Cosmetic, CosmeticProgress>? {
-        val counts = totals(records)
+    fun nextDailyGoal(records: List<GameRecord>, owned: Collection<String> = emptyList(), journal: List<DailyResult> = emptyList()): Pair<Cosmetic, CosmeticProgress>? {
+        val counts = totals(records, journal)
         return extraGoals.entries.asSequence()
             .filter { it.value.kind == Challenge.DAILY_DAYS }
             .sortedWith(compareBy({ it.value.target }, { it.key }))
