@@ -23,6 +23,12 @@ class DailyChallengeTest {
         assertTrue(saved.records.any { it.id == "previous-record" })
         assertEquals("2026-09-01", saved.records.last().dailyDate)
         assertEquals(saved, DailyChallenge.complete(saved, "2026-09-01", completed))
+        assertEquals(32, saved.dailyResults.size)
+        val pruned = saved.copy(records = emptyList())
+        assertEquals(pruned, DailyChallenge.complete(pruned, "2026-09-01", completed))
+        assertThrows(IllegalArgumentException::class.java) {
+            DailyChallenge.open(pruned, "2026-09-01", 6000L) { error("Must not generate") }
+        }
     }
 
     @Test fun archivedCompletedDateCannotBeReopenedForAnotherCompletion() {
