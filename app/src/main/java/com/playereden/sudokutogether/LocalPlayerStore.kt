@@ -32,7 +32,7 @@ class LocalPlayerStore internal constructor(file: File, private val profileMaxBy
         if (loaded != null) {
             // Old saves remain readable. Keep already-earned unlocks in memory;
             // only write the upgraded profile during a normal verified save.
-            data = Achievements.preserveEarned(Cosmetics.preserveEarned(loaded))
+            data = Achievements.preserveEarned(Cosmetics.preserveEarned(DailyLedger.preserve(loaded)))
             val preserve = buildList {
                 if (primary == null || hasSidecars(atomic)) addAll(sources(atomic))
                 if (backup == null || hasSidecars(recovery)) addAll(sources(recovery))
@@ -85,13 +85,14 @@ class LocalPlayerStore internal constructor(file: File, private val profileMaxBy
 
     @Synchronized fun update(transform: (LocalPlayerData) -> LocalPlayerData): LocalPlayerData {
         if (!canSave) throw IOException("Existing local progress needs recovery. It has not been replaced.")
-        val proposed = transform(data)
+        val proposed = DailyLedger.preserve(transform(data))
         // Normal updates are monotonic for earned rewards: even a future caller
         // rebuilding a profile cannot accidentally drop previous ownership.
         // Explicit, confirmed portable restore uses replaceForRestore instead.
         val next = Achievements.preserveEarned(Cosmetics.preserveEarned(proposed.copy(
             ownedCosmeticIds = (data.ownedCosmeticIds + proposed.ownedCosmeticIds).distinct(),
-            earnedAchievementIds = (data.earnedAchievementIds + proposed.earnedAchievementIds).distinct()
+            earnedAchievementIds = (data.earnedAchievementIds + proposed.earnedAchievementIds).distinct(),
+            dailyResults = DailyLedger.merge(data.dailyResults, proposed.dailyResults)
         )))
         require(next.playerId == data.playerId)
         validateLocalPlayerData(next)
@@ -111,7 +112,7 @@ class LocalPlayerStore internal constructor(file: File, private val profileMaxBy
         }
         // Only replaying our private journal can recover an identity that had not yet been saved.
         require(rollback || next.playerId == data.playerId)
-        val migrated = Achievements.preserveEarned(Cosmetics.preserveEarned(next))
+        val migrated = Achievements.preserveEarned(Cosmetics.preserveEarned(DailyLedger.preserve(next)))
         validateLocalPlayerData(migrated)
         // The separate transaction journal protects the previous pair. Both normal
         // profile copies must agree with the settings after the restore commits.
@@ -157,6 +158,7 @@ internal fun writeVerifiedAtomic(file: AtomicFile, bytes: ByteArray) {
 }
 
 internal fun validateLocalPlayerData(saved: LocalPlayerData) {
+    DailyLedger.validate(saved.dailyResults)
     require(saved.schema == 1 && saved.playerId.length in 1..128 && saved.records.size <= MAX_RECORDS)
     require(saved.ownedCosmeticIds.size <= Cosmetics.knownIds.size &&
         saved.ownedCosmeticIds.toSet().size == saved.ownedCosmeticIds.size &&
