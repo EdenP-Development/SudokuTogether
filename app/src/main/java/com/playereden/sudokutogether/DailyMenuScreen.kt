@@ -35,8 +35,11 @@ internal fun dailyDisplayDate(date: String, compact: Boolean = false): String =
         DailyJournalScreen(state.profile, state.todayDate) { journalOpen = false }
         return
     }
-    val days = remember(state.todayDate, state.profile.records, state.profile.dailyProgress) {
-        DailyActivity.recentSevenDays(state.todayDate, state.profile.records, state.profile.dailyProgress)
+    val days = remember(state.todayDate, state.profile) {
+        val completedDates = state.profile.dailyResults.map { it.date }.toSet()
+        DailyActivity.recentSevenDays(state.todayDate, state.profile.records, state.profile.dailyProgress).map {
+            if (it.date in completedDates) it.copy(complete = true, inProgress = false) else it
+        }
     }
     val saved = state.profile.dailyProgress.firstOrNull { it.date == state.todayDate }
     val done = days.lastOrNull()?.complete == true
