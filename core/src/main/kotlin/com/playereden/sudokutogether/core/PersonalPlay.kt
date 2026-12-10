@@ -58,7 +58,8 @@ const val MAX_RECORDS = 10_000
     val ownedCosmeticIds: List<String> = emptyList(),
     /** Persisted achievement medals survive record pruning and old-save upgrades. */
     val earnedAchievementIds: List<String> = emptyList(),
-    val dailyResults: List<DailyResult> = emptyList()
+    val dailyResults: List<DailyResult> = emptyList(),
+    val dailyCollection: List<DailyCollectionEntry> = emptyList()
 )
 
 data class PersonalStats(
