@@ -31,7 +31,7 @@ const val MAX_RECORDS = 10_000
     )
 }
 
-@Serializable data class DailyProgress(val date: String, val solo: SoloProgress)
+@Serializable data class DailyProgress(val date: String, val solo: SoloProgress, val scheduleVersion: Int = DailySchedule.LEGACY)
 
 @Serializable data class GameRecord(
     val id: String,
@@ -45,7 +45,8 @@ const val MAX_RECORDS = 10_000
     val assisted: Boolean = false,
     val hintsUsed: Int = 0,
     val dailyDate: String? = null,
-    val checksUsed: Int = 0
+    val checksUsed: Int = 0,
+    val dailyScheduleVersion: Int = DailySchedule.LEGACY
 )
 
 @Serializable data class LocalPlayerData(
