@@ -30,6 +30,11 @@ internal fun dailyDisplayDate(date: String, compact: Boolean = false): String =
 
 /** Daily presentation only: opening this menu never creates or modifies a puzzle. */
 @Composable internal fun DailyMenuScreen(state: GameUiState, actions: GameActions, back: () -> Unit) {
+    var journalOpen by remember { mutableStateOf(false) }
+    if (journalOpen) {
+        DailyJournalScreen(state.profile, state.todayDate) { journalOpen = false }
+        return
+    }
     val days = remember(state.todayDate, state.profile.records, state.profile.dailyProgress) {
         DailyActivity.recentSevenDays(state.todayDate, state.profile.records, state.profile.dailyProgress)
     }
@@ -38,7 +43,7 @@ internal fun dailyDisplayDate(date: String, compact: Boolean = false): String =
     val finished = days.count { it.complete }
     val recentDays = days.map { Triple(it.weekday, it.date, if (it.complete) 2 else if (it.inProgress) 1 else 0) }
     val records = state.profile.records
-    val total = remember(records) { DailyChallenge.completedDays(records) }
+    val total = remember(state.profile) { DailyLedger.preserve(state.profile).dailyResults.size }
     val goal = remember(records, state.profile.ownedCosmeticIds) {
         Cosmetics.nextDailyGoal(records, state.profile.ownedCosmeticIds)
     }
@@ -56,7 +61,7 @@ internal fun dailyDisplayDate(date: String, compact: Boolean = false): String =
             (state.message ?: state.saveIssue)?.let { Notice(it) }
             Surface(color = Paper, shape = RoundedCornerShape(19.dp), border = BorderStroke(1.dp, Rule)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(dailyDisplayDate(state.todayDate) + " · Easy", color = Muted,
+                    Text(dailyDisplayDate(state.todayDate) + " · " + (saved?.solo?.puzzle?.difficulty ?: DailySchedule.difficulty(state.todayDate, DailySchedule.versionFor(state.todayDate, DailySchedule.RELEASE_ACTIVATION_DATE))).lowercase(Locale.ENGLISH).replaceFirstChar { it.uppercase() }, color = Muted,
                         modifier = Modifier.testTag("daily_display_date"))
                     Text(when { done -> "Completed"; saved != null -> "In progress"; else -> "Ready" }, color = Forest)
                     if (done && saved == null) {
@@ -68,6 +73,7 @@ internal fun dailyDisplayDate(date: String, compact: Boolean = false): String =
                     }
                 }
             }
+            OutlinedButton(onClick = { journalOpen = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("daily_journal_open")) { Text("Daily Journal") }
             Surface(color = GoldTint, shape = RoundedCornerShape(19.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Recent activity", color = Forest, fontWeight = FontWeight.Bold)
