@@ -25,7 +25,7 @@ class DailyLedgerTest {
     @Test fun rejectsInvalidDatesDuplicateDatesAndAssistanceMismatch() {
         val r = result("2027-01-01")
         for (bad in listOf(listOf(r,r),listOf(r.copy(date="2027-02-29")),
-            listOf(r.copy(hintsUsed=1)),listOf(r.copy(puzzleId="invalid")))) {
+            listOf(r.copy(hintsUsed=1)),listOf(r.copy(puzzleId="invalid id")))) {
             assertTrue(runCatching { DailyLedger.validate(bad) }.isFailure)
         }
     }
