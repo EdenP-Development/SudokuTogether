@@ -7,6 +7,7 @@ on:
       - 'app/src/main/java/com/playereden/sudokutogether/HomeScreen.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/HomeChapterArt.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/DailyMenuScreen.kt'
+      - 'app/src/main/java/com/playereden/sudokutogether/DailyJournalScreen.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/AboutGame.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/ProgressBackupSettings.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/PrivateMusicPilot.kt'
