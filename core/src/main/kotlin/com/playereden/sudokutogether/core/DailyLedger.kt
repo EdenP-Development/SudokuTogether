@@ -30,7 +30,9 @@ object DailyLedger {
         require(results.map { it.date }.toSet().size == results.size)
         results.forEach {
             require(it.date.length == 10 && LocalDate.parse(it.date).toString() == it.date)
-            require(it.puzzleId.matches(Regex("standard-[a-f0-9]{16}")))
+            // Preserve the identifier range already accepted by portable backups.
+            // Canonical generated identity is checked separately at generation/board validation.
+            require(it.puzzleId.matches(Regex("[A-Za-z0-9][A-Za-z0-9_-]{0,127}")))
             require(it.difficulty in setOf("EASY", "MEDIUM", "HARD"))
             require(it.elapsedMs >= 0 && it.hintsUsed in 0..9999 && it.checksUsed in 0..9999)
             require((it.hintsUsed == 0 && it.checksUsed == 0) || it.assisted)
@@ -45,7 +47,7 @@ object DailyLedger {
     }
 
     fun preserve(data: LocalPlayerData): LocalPlayerData {
-        val boards = data.dailyProgress.filter { it.solo.completed }.map {
+        val boards = data.dailyProgress.filter { it.solo.completed && Sudoku.complete(it.solo.puzzle, it.solo.cells.map { cell -> cell.value }) }.map {
             val p = it.solo
             DailyResult(it.date,p.puzzle.id,p.puzzle.difficulty ?: "EASY",
                 p.elapsedMs,p.assisted,p.hintsUsed,p.checksUsed)
