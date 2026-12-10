@@ -69,9 +69,10 @@ object DailyChallenge {
         require(progress.completed && Sudoku.complete(progress.puzzle, progress.cells.map { it.value }))
         val existing = data.records.firstOrNull { it.id == progress.id }
         require(existing == null || (existing.mode == DAILY && existing.dailyDate == date))
-        if (existing != null && data.dailyProgress.none { it.date == date && it.solo.id == progress.id }) return data
+        if (data.dailyProgress.none { it.date == date && it.solo.id == progress.id } &&
+            (existing != null || data.dailyResults.any { it.date == date && it.puzzleId == progress.puzzle.id })) return data
         val updated = update(data, date, progress)
-        if (existing != null) return DailyLedger.preserve(updated)
+        if (existing != null || data.dailyResults.any { it.date == date }) return DailyLedger.preserve(updated)
         val record = GameRecord(progress.id, DAILY, "SOLVED", progress.puzzle.id,
             progress.elapsedMs, progress.moves, progress.finishedAtMs!!,
             progress.puzzle.difficulty, assisted = progress.assisted,
