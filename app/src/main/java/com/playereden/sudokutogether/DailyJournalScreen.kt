@@ -29,6 +29,8 @@ import java.util.Locale
     var selected by remember(todayDate) { mutableStateOf(todayDate) }
     val days = remember(profile,month,today) { DailyJournal.month(profile,month,today) }
     val selectedDay = days.firstOrNull { it.date == selected }
+    val weekProgress = remember(profile,selected,today) { DailyJournal.weekProgress(profile,LocalDate.parse(selected),today) }
+    val monthProgress = remember(profile,month,today) { DailyJournal.monthProgress(profile,month,today) }
     BackHandler(onBack = back)
     Column(Modifier.fillMaxSize().testTag("daily_journal").verticalScroll(rememberScrollState()).padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
@@ -91,8 +93,39 @@ import java.util.Locale
                     Text(if (result.assisted) "Assisted completion" else "Unassisted completion", color = Muted)
                 } else Text(when { day.inProgress -> "In progress"; day.future -> "Upcoming"; else -> "No recorded completion" }, color = Muted)
             }
-            Text("Annual collection · ${profile.dailyCollection.size} / 365", color = Forest, fontWeight = FontWeight.Bold)
-            Text("Calendar slots return each year.", color = Muted)
+            Surface(color = Paper, shape = RoundedCornerShape(19.dp), border = BorderStroke(1.dp, Rule)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Accomplishments", color = Forest, fontWeight = FontWeight.Bold)
+                    JournalProgressRow("Selected week",weekProgress,"journal_week_progress")
+                    JournalProgressRow("Selected month",monthProgress,"journal_month_progress")
+                    Text("Every completed puzzle counts. No streak required.", color = Muted, fontSize = 12.sp)
+                }
+            }
+            Surface(color = GoldTint, shape = RoundedCornerShape(19.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Annual collection · ${profile.dailyCollection.size} / 365", color = Forest, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.testTag("journal_annual_total"))
+                    LinearProgressIndicator(progress = { profile.dailyCollection.size / 365f }, modifier = Modifier.fillMaxWidth(),
+                        color = Forest, trackColor = Rule)
+                    selectedDay?.let {
+                        if (it.collected) Text("Selected calendar slot collected", color = Forest)
+                    }
+                    Text("Calendar slots return each year.", color = Muted)
+                }
+            }
         }
+    }
+}
+
+@Composable private fun JournalProgressRow(label: String, progress: DailyPeriodProgress, tag: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = Forest, modifier = Modifier.weight(1f))
+            Text("${progress.completed} / ${progress.possible}", color = Forest, fontWeight = FontWeight.Bold,
+                modifier = Modifier.testTag(tag))
+        }
+        LinearProgressIndicator(progress = { progress.completed.toFloat() / progress.possible.coerceAtLeast(1) },
+            modifier = Modifier.fillMaxWidth(), color = Forest, trackColor = Rule)
+        Text("${progress.unassisted} unassisted · ${progress.assisted} assisted", color = Muted, fontSize = 12.sp)
     }
 }
