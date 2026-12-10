@@ -53,6 +53,37 @@ class DailyScheduleTest {
             assertEquals(id, DailySchedule.puzzle(date, DailySchedule.LEGACY).id)
     }
 
+    @Test fun versionedOpenPreservesLegacyAndAwardsOnlyCurrentHybridCompletion() {
+        val date = "2027-01-02"
+        val activation = "2027-01-01"
+        val legacy = DailyChallenge.open(LocalPlayerData(),date,1000L)
+        assertEquals(legacy,DailyChallenge.openVersioned(legacy,date,date,2000L,activation))
+        val opened = DailyChallenge.openVersioned(LocalPlayerData(),date,date,1000L,activation)
+        val session = opened.dailyProgress.single()
+        assertEquals(DailySchedule.HYBRID,session.scheduleVersion)
+        assertEquals("HARD",session.solo.puzzle.difficulty)
+        val cells = session.solo.puzzle.clues.toMutableList()
+        fun solve(): Boolean {
+            val i = cells.indexOf(0)
+            if (i < 0) return Sudoku.complete(session.solo.puzzle,cells)
+            for (n in 1..9) {
+                cells[i] = n
+                if (Sudoku.conflicts(cells).isEmpty() && solve()) return true
+            }
+            cells[i] = 0
+            return false
+        }
+        assertTrue(solve())
+        val finished = session.solo.copy(cells = cells.map { Cell(it) },finishedAtMs = 2000L,elapsedMs = 1000L)
+        val late = DailyChallenge.complete(opened,date,finished,"2027-01-03",activation)
+        assertTrue(late.dailyCollection.isEmpty())
+        assertEquals(1,late.dailyResults.size)
+        val done = DailyChallenge.complete(opened,date,finished,date,activation)
+        assertEquals(listOf(DailyCollectionEntry("01-02",date)),done.dailyCollection)
+        assertEquals(DailySchedule.HYBRID,done.records.single().dailyScheduleVersion)
+        assertEquals(done,DailyChallenge.complete(done,date,finished,date,activation))
+    }
+
     @Test fun decadeCandidateAudit() {
         if (System.getenv("GRIDMATES_DAILY_V2_AUDIT") != "1") return
         val start = LocalDate.of(2027,1,1)
