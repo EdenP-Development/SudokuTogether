@@ -47,8 +47,8 @@ internal fun dailyDisplayDate(date: String, compact: Boolean = false): String =
     val recentDays = days.map { Triple(it.weekday, it.date, if (it.complete) 2 else if (it.inProgress) 1 else 0) }
     val records = state.profile.records
     val total = remember(state.profile) { DailyLedger.preserve(state.profile).dailyResults.size }
-    val goal = remember(records, state.profile.ownedCosmeticIds) {
-        Cosmetics.nextDailyGoal(records, state.profile.ownedCosmeticIds)
+    val goal = remember(records, state.profile.ownedCosmeticIds, state.profile.dailyResults) {
+        Cosmetics.nextDailyGoal(records, state.profile.ownedCosmeticIds, state.profile.dailyResults)
     }
     Column(Modifier.fillMaxSize().testTag("daily_menu").verticalScroll(rememberScrollState())
         .padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
