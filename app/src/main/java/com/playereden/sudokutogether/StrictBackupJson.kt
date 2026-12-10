@@ -4,6 +4,7 @@ import android.util.JsonReader
 import android.util.JsonToken
 import com.playereden.sudokutogether.core.Cosmetics
 import com.playereden.sudokutogether.core.DailyChallenge
+import com.playereden.sudokutogether.core.DailyLedger
 import com.playereden.sudokutogether.core.MAX_RECORDS
 import com.playereden.sudokutogether.core.PuzzleSupply
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -64,6 +65,7 @@ internal object StrictBackupJson {
                     "Int", "Cell" -> 81
                     "SoloUndo" -> 128
                     "DailyProgress" -> DailyChallenge.MAX_SAVED_DAYS
+                    "DailyResult" -> DailyLedger.MAX_RESULTS
                     "GameRecord" -> MAX_RECORDS
                     // Recent-puzzle IDs stay limited to 64 by semantic validation.
                     // Earned Collection IDs may grow as future themes arrive.
