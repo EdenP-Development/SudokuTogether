@@ -44,6 +44,15 @@ object DailyLedger {
         return merged
     }
 
+    fun preserve(data: LocalPlayerData): LocalPlayerData {
+        val boards = data.dailyProgress.filter { it.solo.completed }.map {
+            val p = it.solo
+            DailyResult(it.date,p.puzzle.id,p.puzzle.difficulty ?: "EASY",
+                p.elapsedMs,p.assisted,p.hintsUsed,p.checksUsed)
+        }.filter { runCatching { validate(listOf(it)) }.isSuccess }
+        return data.copy(dailyResults = merge(migrate(data.dailyResults,data.records),boards))
+    }
+
     fun migrate(existing: List<DailyResult>, records: List<GameRecord>): List<DailyResult> =
         merge(existing, records.mapNotNull(::fromRecord).filter {
             runCatching { validate(listOf(it)) }.isSuccess
