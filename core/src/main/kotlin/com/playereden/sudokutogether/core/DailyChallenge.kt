@@ -44,6 +44,21 @@ object DailyChallenge {
         return retain(data, data.dailyProgress + progress)
     }
 
+    /** New sessions use the explicit release schedule; saved sessions are never regenerated. */
+    fun openVersioned(data: LocalPlayerData, date: String, today: String, nowMs: Long,
+                      activationDate: String? = DailySchedule.RELEASE_ACTIVATION_DATE,
+                      prepared: Puzzle? = null): LocalPlayerData {
+        if (data.dailyProgress.any { it.date == date }) return data
+        require(date == today) { "Only today's unsaved Daily can be opened." }
+        val version = DailySchedule.versionFor(date, activationDate)
+        val board = prepared ?: DailySchedule.puzzle(date, version)
+        require(board.difficulty == DailySchedule.difficulty(date, version))
+        val opened = open(data,date,nowMs) { board }
+        return opened.copy(dailyProgress = opened.dailyProgress.map {
+            if (it.date == date) it.copy(scheduleVersion = version) else it
+        })
+    }
+
     private fun retain(data: LocalPlayerData, all: List<DailyProgress>): LocalPlayerData {
         val unfinished = all.filterNot { it.solo.completed }
         require(unfinished.size <= MAX_SAVED_DAYS) {
@@ -71,12 +86,13 @@ object DailyChallenge {
         require(existing == null || (existing.mode == DAILY && existing.dailyDate == date))
         if (data.dailyProgress.none { it.date == date && it.solo.id == progress.id } &&
             (existing != null || data.dailyResults.any { it.date == date && it.puzzleId == progress.puzzle.id })) return data
+        val version = data.dailyProgress.first { it.date == date && it.solo.id == progress.id }.scheduleVersion
         val updated = update(data, date, progress)
         if (existing != null || data.dailyResults.any { it.date == date }) return DailyLedger.preserve(updated)
         val record = GameRecord(progress.id, DAILY, "SOLVED", progress.puzzle.id,
             progress.elapsedMs, progress.moves, progress.finishedAtMs!!,
             progress.puzzle.difficulty, assisted = progress.assisted,
-            hintsUsed = progress.hintsUsed, dailyDate = date, checksUsed = progress.checksUsed)
+            hintsUsed = progress.hintsUsed, dailyDate = date, checksUsed = progress.checksUsed, dailyScheduleVersion = version)
         return DailyLedger.preserve(updated.copy(records = (updated.records + record).takeLast(MAX_RECORDS),
             dailyResults = DailyLedger.merge(DailyLedger.preserve(data).dailyResults,
                 listOfNotNull(DailyLedger.fromRecord(record)))))
