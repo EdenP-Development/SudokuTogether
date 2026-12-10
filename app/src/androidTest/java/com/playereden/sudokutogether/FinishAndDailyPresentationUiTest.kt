@@ -117,6 +117,38 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithText("Today's result is recorded. The review board is no longer saved.").assertExists()
     }
 
+    @Test fun journalShowsArchivedResultsAndNavigatesMonthsWithoutStartingPuzzle() {
+        var starts = 0
+        val result = DailyResult("2026-11-16","standard-0123456789abcdef","EASY",120000L,true,1,0)
+        val state = GameUiState(todayDate = "2026-11-17", profile = LocalPlayerData(dailyResults = listOf(result)))
+        compose.setContent { SudokuTogetherTheme {
+            SudokuApp(state, polishActions().copy(daily = { starts++ }), {})
+        } }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_journal_open").performScrollTo().performClick()
+        compose.onNodeWithTag("journal_month").assertTextEquals("November 2026")
+        compose.onNodeWithTag("journal_day_2026-11-16").performScrollTo().performClick()
+        compose.onNodeWithText("Easy · 2m 0s").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Hints: 1 · Checks: 0").assertExists()
+        compose.onNodeWithTag("journal_previous").performScrollTo().performClick()
+        compose.onNodeWithTag("journal_month").assertTextEquals("October 2026")
+        compose.onNodeWithTag("journal_next").performClick()
+        compose.onNodeWithTag("journal_month").assertTextEquals("November 2026")
+        compose.onNodeWithTag("journal_next").assertIsNotEnabled()
+        compose.onNodeWithTag("daily_journal_back").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_menu").assertExists()
+        compose.runOnIdle { org.junit.Assert.assertEquals(0,starts) }
+    }
+
+    @Test fun permanentTodayResultPreventsNewPuzzleAfterRecordPruning() {
+        val result = DailyResult("2026-11-17","standard-0123456789abcdef","EASY",120000L,false,0,0)
+        val state = GameUiState(todayDate = result.date,profile = LocalPlayerData(dailyResults = listOf(result)))
+        compose.setContent { SudokuTogetherTheme { SudokuApp(state,polishActions(),{}) } }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_today_action").assertDoesNotExist()
+        compose.onNodeWithTag("daily_recorded_total").assertTextEquals("1 recorded Daily date completed")
+    }
+
     @Test fun dailyHistoryRemainsReadableAtTwoHundredPercentText() {
         val state = GameUiState(page = Page.HOME, todayDate = "2026-11-17")
         compose.setContent {
