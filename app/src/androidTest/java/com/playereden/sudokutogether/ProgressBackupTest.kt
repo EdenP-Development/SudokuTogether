@@ -36,6 +36,26 @@ class ProgressBackupTest {
         root.deleteRecursively()
     }
 
+    @Test fun annualCollectionSurvivesOrdinaryUpdatesAndPortableRestore() {
+        val entries = (0 until 365).map { index ->
+            val date = java.time.LocalDate.of(2027,1,1).plusDays(index.toLong()).toString()
+            DailyCollectionEntry(DailyCollection.slot(date)!!,date)
+        }
+        val sourceFile = File(root,"annual-source.json")
+        val source = LocalPlayerStore(sourceFile)
+        source.update { it.copy(dailyCollection = entries) }
+        source.update { it.copy(dailyCollection = emptyList(),records = emptyList()) }
+        val reopened = LocalPlayerStore(sourceFile)
+        assertEquals(entries,reopened.current().dailyCollection)
+        val bytes = ProgressBackup.encode(reopened.current(),BackupSettings(),"1.0.0-beta.5")
+        val preview = ProgressBackup.decode(bytes.inputStream())
+        assertEquals(entries,preview.progress.dailyCollection)
+        val destination = LocalPlayerStore(profileFile)
+        val restored = ProgressBackupStore(profileFile,preferences).restore(destination,preview)
+        assertEquals(entries,restored.dailyCollection)
+        assertEquals(entries,LocalPlayerStore(profileFile).current().dailyCollection)
+    }
+
     @Test fun dailyJournalSurvivesRecordPruningRestartAndPortableRestore() {
         val results = List(3653) { index ->
             DailyResult(java.time.LocalDate.of(2027,1,1).plusDays(index.toLong()).toString(),
