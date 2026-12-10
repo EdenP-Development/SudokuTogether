@@ -92,7 +92,8 @@ class LocalPlayerStore internal constructor(file: File, private val profileMaxBy
         val next = Achievements.preserveEarned(Cosmetics.preserveEarned(proposed.copy(
             ownedCosmeticIds = (data.ownedCosmeticIds + proposed.ownedCosmeticIds).distinct(),
             earnedAchievementIds = (data.earnedAchievementIds + proposed.earnedAchievementIds).distinct(),
-            dailyResults = DailyLedger.merge(data.dailyResults, proposed.dailyResults)
+            dailyResults = DailyLedger.merge(data.dailyResults, proposed.dailyResults),
+            dailyCollection = DailyCollection.merge(data.dailyCollection, proposed.dailyCollection)
         )))
         require(next.playerId == data.playerId)
         validateLocalPlayerData(next)
@@ -159,6 +160,7 @@ internal fun writeVerifiedAtomic(file: AtomicFile, bytes: ByteArray) {
 
 internal fun validateLocalPlayerData(saved: LocalPlayerData) {
     DailyLedger.validate(saved.dailyResults)
+    DailyCollection.validate(saved.dailyCollection)
     require(saved.schema == 1 && saved.playerId.length in 1..128 && saved.records.size <= MAX_RECORDS)
     require(saved.ownedCosmeticIds.size <= Cosmetics.knownIds.size &&
         saved.ownedCosmeticIds.toSet().size == saved.ownedCosmeticIds.size &&
