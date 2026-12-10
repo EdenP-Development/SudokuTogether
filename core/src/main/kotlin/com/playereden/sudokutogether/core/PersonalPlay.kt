@@ -57,7 +57,8 @@ const val MAX_RECORDS = 10_000
     /** Durable locally earned cosmetic IDs; optional for all existing Beta 1 saves. */
     val ownedCosmeticIds: List<String> = emptyList(),
     /** Persisted achievement medals survive record pruning and old-save upgrades. */
-    val earnedAchievementIds: List<String> = emptyList()
+    val earnedAchievementIds: List<String> = emptyList(),
+    val dailyResults: List<DailyResult> = emptyList()
 )
 
 data class PersonalStats(
