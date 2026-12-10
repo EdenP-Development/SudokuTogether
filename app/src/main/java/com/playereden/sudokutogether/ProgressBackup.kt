@@ -145,14 +145,14 @@ internal object ProgressBackup {
             require(when (record.mode) {
                 SOLO, COOP -> record.result == "SOLVED" && record.dailyDate == null
                 VERSUS -> record.result in listOf("WIN", "LOSS", "DRAW") && record.dailyDate == null
-                DAILY -> record.result == "SOLVED" && record.difficulty == DailyChallenge.DIFFICULTY &&
-                    record.dailyDate?.let { LocalDate.parse(it).toString() == it } == true
+                DAILY -> record.result == "SOLVED" && record.dailyDate?.let { LocalDate.parse(it).toString() == it &&
+                    record.difficulty == DailySchedule.difficulty(it, record.dailyScheduleVersion) } == true
                 else -> false
             })
         }
 
         val progressIds = mutableSetOf<String>()
-        fun validateBoard(solo: SoloProgress, date: String?) {
+        fun validateBoard(solo: SoloProgress, date: String?, version: Int = DailySchedule.LEGACY) {
             require(identifier.matches(solo.id) && progressIds.add(solo.id) && identifier.matches(solo.puzzle.id))
             require(solo.moves < Int.MAX_VALUE && solo.elapsedMs <= MAX_ELAPSED_MS &&
                 (solo.puzzle.difficulty == null || solo.puzzle.difficulty in difficulties))
@@ -162,17 +162,17 @@ internal object ProgressBackup {
             if (date == null) {
                 require(Sudoku.hasUniqueSolutionWithin(solo.puzzle.clues, maxNodes = 100_000))
             } else {
-                require(solo.puzzle == DailyChallenge.puzzle(date))
+                require(solo.puzzle == DailySchedule.puzzle(date, version))
             }
             records[solo.id]?.let { record ->
                 require(solo.completed && record.mode == (if (date == null) SOLO else DAILY) &&
-                    record.dailyDate == date && record.puzzleId == solo.puzzle.id && record.elapsedMs == solo.elapsedMs &&
+                    record.dailyDate == date && record.dailyScheduleVersion == version && record.puzzleId == solo.puzzle.id && record.elapsedMs == solo.elapsedMs &&
                     record.moves == solo.moves && record.finishedAtMs == solo.finishedAtMs && record.difficulty == solo.puzzle.difficulty &&
                     record.assisted == solo.assisted && record.hintsUsed == solo.hintsUsed && record.checksUsed == solo.checksUsed)
             }
         }
         backup.progress.activeSolo?.let { validateBoard(it, null) }
-        backup.progress.dailyProgress.forEach { validateBoard(it.solo, it.date) }
+        backup.progress.dailyProgress.forEach { validateBoard(it.solo, it.date, it.scheduleVersion) }
     }
 
     private inline fun <T> invalidOnFailure(block: () -> T): T = try {
