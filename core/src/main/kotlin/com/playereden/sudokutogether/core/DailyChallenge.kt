@@ -80,7 +80,8 @@ object DailyChallenge {
         })
     }
 
-    fun complete(data: LocalPlayerData, date: String, progress: SoloProgress): LocalPlayerData {
+    fun complete(data: LocalPlayerData, date: String, progress: SoloProgress,
+                 completionDate: String = today(), activationDate: String? = DailySchedule.RELEASE_ACTIVATION_DATE): LocalPlayerData {
         require(progress.completed && Sudoku.complete(progress.puzzle, progress.cells.map { it.value }))
         val existing = data.records.firstOrNull { it.id == progress.id }
         require(existing == null || (existing.mode == DAILY && existing.dailyDate == date))
@@ -93,7 +94,13 @@ object DailyChallenge {
             progress.elapsedMs, progress.moves, progress.finishedAtMs!!,
             progress.puzzle.difficulty, assisted = progress.assisted,
             hintsUsed = progress.hintsUsed, dailyDate = date, checksUsed = progress.checksUsed, dailyScheduleVersion = version)
-        return DailyLedger.preserve(updated.copy(records = (updated.records + record).takeLast(MAX_RECORDS),
+        val result = DailyLedger.fromRecord(record)
+        val collection = if (version == DailySchedule.HYBRID && result != null &&
+            activationDate != null && date == completionDate &&
+            progress.puzzle == DailySchedule.puzzle(date, version)) {
+            DailyCollection.award(data.dailyCollection,result,completionDate,activationDate,version)
+        } else data.dailyCollection
+        return DailyLedger.preserve(updated.copy(dailyCollection = collection, records = (updated.records + record).takeLast(MAX_RECORDS),
             dailyResults = DailyLedger.merge(DailyLedger.preserve(data).dailyResults,
                 listOfNotNull(DailyLedger.fromRecord(record)))))
     }
