@@ -42,13 +42,15 @@ internal data class BackupProgress(
     val activeSolo: SoloProgress?, val dailyProgress: List<DailyProgress>, val records: List<GameRecord>,
     val ownedCosmeticIds: List<String> = emptyList(),
     val earnedAchievementIds: List<String> = emptyList(),
-    val dailyResults: List<DailyResult> = emptyList()
+    val dailyResults: List<DailyResult> = emptyList(),
+    val dailyCollection: List<DailyCollectionEntry> = emptyList()
 ) {
     constructor(profile: LocalPlayerData) : this(profile.activeSolo, profile.dailyProgress, profile.records,
-        profile.ownedCosmeticIds, profile.earnedAchievementIds, DailyLedger.preserve(profile).dailyResults)
+        profile.ownedCosmeticIds, profile.earnedAchievementIds, DailyLedger.preserve(profile).dailyResults, profile.dailyCollection)
     fun forInstallation(playerId: String) = LocalPlayerData(
         playerId = playerId, activeSolo = activeSolo, dailyProgress = dailyProgress, records = records,
-        ownedCosmeticIds = ownedCosmeticIds, earnedAchievementIds = earnedAchievementIds, dailyResults = dailyResults
+        ownedCosmeticIds = ownedCosmeticIds, earnedAchievementIds = earnedAchievementIds, dailyResults = dailyResults,
+        dailyCollection = dailyCollection
     )
 }
 
