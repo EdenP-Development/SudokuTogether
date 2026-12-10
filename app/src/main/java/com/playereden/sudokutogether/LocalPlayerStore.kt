@@ -192,7 +192,7 @@ internal fun validateLocalPlayerData(saved: LocalPlayerData) {
     require(saved.dailyProgress.map { it.date }.toSet().size == saved.dailyProgress.size)
     saved.dailyProgress.forEach { daily ->
         require(runCatching { java.time.LocalDate.parse(daily.date).toString() == daily.date }.getOrDefault(false))
-        require(daily.solo.puzzle.difficulty == DailyChallenge.DIFFICULTY)
+        require(daily.solo.puzzle.difficulty == DailySchedule.difficulty(daily.date, daily.scheduleVersion))
         validateProgress(daily.solo)
     }
     require(saved.records.all { it.id.isNotBlank() && it.elapsedMs >= 0 && it.moves >= 0 &&
