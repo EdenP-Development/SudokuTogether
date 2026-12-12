@@ -26,6 +26,7 @@ data class CosmeticProgress(
 
 object Cosmetics {
     private enum class Milestone(val verb: String, val singular: String, val plural: String) {
+        ANNUAL("Collect", "calendar slot", "calendar slots"),
         FINISH("Complete", "puzzle", "puzzles"),
         SOLO("Solve", "solo puzzle", "solo puzzles"),
         COOP("Complete", "co-op puzzle", "co-op puzzles"),
@@ -190,8 +191,11 @@ object Cosmetics {
         CatalogEntry("moonlight", "Moonlight", 300, Milestone.FINISH),
         CatalogEntry("grid_master", "Grid Master", 500, Milestone.FINISH)
     )
+    private val dailyEmblemEntries = DailyRewards.catalog.map {
+        CatalogEntry(it.id, it.name, it.requiredSlots, Milestone.ANNUAL)
+    }
     private val portraitEntries = woodlandEntries + oceanEntries + gardenEntries + farmEntries
-    private val entries = (portraitEntries + inkEntries + boardEntries + fontEntries + emblemEntries).associateBy { it.id }
+    private val entries = (portraitEntries + inkEntries + boardEntries + fontEntries + emblemEntries + dailyEmblemEntries).associateBy { it.id }
 
     val woodlandPortraits = woodlandEntries.map(CatalogEntry::cosmetic)
     val oceanPortraits = oceanEntries.map(CatalogEntry::cosmetic)
@@ -202,12 +206,14 @@ object Cosmetics {
     val boards = boardEntries.map(CatalogEntry::cosmetic)
     val fonts = fontEntries.map(CatalogEntry::cosmetic)
     val emblems = emblemEntries.map(CatalogEntry::cosmetic)
+    // Daily emblems remain out of the equip gallery until art and compatibility are ready.
+    val dailyEmblems = dailyEmblemEntries.map(CatalogEntry::cosmetic)
 
     /** Ownership survives record retention and later tuning of unlock thresholds. */
     val knownIds: Set<String> get() = entries.keys
 
     fun preserveEarned(profile: LocalPlayerData): LocalPlayerData {
-        val counts = totals(profile.records, profile.dailyResults)
+        val counts = totals(profile.records, profile.dailyResults, profile.dailyCollection.size)
         val fromCurrentRecords = entries.mapValues { (_, entry) -> progress(entry, counts) }.filterValues { it.unlocked && it.target > 0 }.keys
         val owned = (profile.ownedCosmeticIds + fromCurrentRecords).distinct().sorted()
         return if (profile.ownedCosmeticIds == owned) profile else profile.copy(ownedCosmeticIds = owned)
@@ -219,7 +225,7 @@ object Cosmetics {
 
     private data class Totals(
         val finish: Int, val solo: Int, val coop: Int, val race: Int,
-        val dailyDays: Int, val mediumSolo: Int, val hardSolo: Int, val cleanSolo: Int
+        val dailyDays: Int, val mediumSolo: Int, val hardSolo: Int, val cleanSolo: Int, val annualSlots: Int
     ) {
         fun challengeCount(challenge: Challenge): Int = when (challenge) {
             Challenge.DAILY_DAYS -> dailyDays
@@ -230,7 +236,7 @@ object Cosmetics {
     }
 
     /** One deduplicated pass across locally stored records for every catalog item. */
-    private fun totals(records: List<GameRecord>, journal: List<DailyResult> = emptyList()): Totals {
+    private fun totals(records: List<GameRecord>, journal: List<DailyResult> = emptyList(), annualSlots: Int = 0): Totals {
         var finish = 0
         var solo = 0
         var coop = 0
@@ -262,12 +268,13 @@ object Cosmetics {
                 record.mode == VERSUS && record.result == "WIN" -> { finish++; race++ }
             }
         }
-        return Totals(finish, solo, coop, race, dailyDates.size, mediumSolo, hardSolo, cleanSolo)
+        return Totals(finish, solo, coop, race, dailyDates.size, mediumSolo, hardSolo, cleanSolo, annualSlots)
     }
 
     private fun progress(entry: CatalogEntry, totals: Totals, earned: Boolean = false): CosmeticProgress {
         // Starter items retain 0/0 progress, even for veteran profiles.
         val current = if (entry.target == 0) 0 else when (entry.milestone) {
+            Milestone.ANNUAL -> totals.annualSlots
             Milestone.FINISH -> totals.finish
             Milestone.SOLO -> totals.solo
             Milestone.COOP -> totals.coop
