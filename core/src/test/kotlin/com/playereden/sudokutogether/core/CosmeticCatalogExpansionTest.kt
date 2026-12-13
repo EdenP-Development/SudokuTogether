@@ -9,7 +9,7 @@ class CosmeticCatalogExpansionTest {
         GameRecord(id, mode, result, "puzzle", 1000, 1, 1000)
 
     @Test fun allCatalogEntriesHaveUniqueIdsAndBulkProgressMatchesIndividualProgress() {
-        val items = Cosmetics.portraits + Cosmetics.emblems +
+        val items = Cosmetics.portraits + Cosmetics.emblems + Cosmetics.dailyEmblems +
             Cosmetics.boards + Cosmetics.inks + Cosmetics.fonts
         val ids = items.map { it.id }
         assertEquals("Catalog IDs may not collide across categories", ids.size, ids.toSet().size)
