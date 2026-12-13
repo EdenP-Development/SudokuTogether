@@ -206,7 +206,7 @@ object Cosmetics {
     val boards = boardEntries.map(CatalogEntry::cosmetic)
     val fonts = fontEntries.map(CatalogEntry::cosmetic)
     val emblems = emblemEntries.map(CatalogEntry::cosmetic)
-    // Daily emblems remain out of the equip gallery until art and compatibility are ready.
+    // Daily emblems are local equip options; legacy room wire styles use a safe fallback.
     val dailyEmblems = dailyEmblemEntries.map(CatalogEntry::cosmetic)
 
     /** Ownership survives record retention and later tuning of unlock thresholds. */
@@ -310,16 +310,19 @@ object Cosmetics {
         return entries.mapValues { (id, entry) -> progress(entry, counts, id in owned) }
     }
 
+    fun roomAppearance(a: Appearance): Appearance =
+        if (dailyEmblems.any { it.id == a.emblem }) a.copy(emblem = "tile") else a
+
     fun valid(a: Appearance): Boolean = inks.any { it.id == a.ink } &&
         boards.any { it.id == a.board } && fonts.any { it.id == a.font } &&
-        emblems.any { it.id == a.emblem } && (a.portrait.isEmpty() || portraits.any { it.id == a.portrait })
+        (emblems + dailyEmblems).any { it.id == a.emblem } && (a.portrait.isEmpty() || portraits.any { it.id == a.portrait })
     fun allowed(id: String, records: List<GameRecord>, owned: Collection<String> = emptyList()): Boolean =
         progress(id, records, owned)?.unlocked == true
     fun accessible(a: Appearance, records: List<GameRecord>, owned: Collection<String> = emptyList()): Appearance = Appearance(
         ink = a.ink.takeIf { id -> inks.any { it.id == id } && allowed(id, records, owned) } ?: "forest",
         board = a.board.takeIf { id -> boards.any { it.id == id } && allowed(id, records, owned) } ?: "classic",
         font = a.font.takeIf { id -> fonts.any { it.id == id } && allowed(id, records, owned) } ?: "clear",
-        emblem = a.emblem.takeIf { id -> emblems.any { it.id == id } && allowed(id, records, owned) } ?: "tile",
+        emblem = a.emblem.takeIf { id -> (emblems + dailyEmblems).any { it.id == id } && allowed(id, records, owned) } ?: "tile",
         portrait = a.portrait.takeIf { it.isEmpty() || (portraits.any { item -> item.id == it } && allowed(it, records, owned)) } ?: ""
     )
 }
