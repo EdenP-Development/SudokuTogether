@@ -46,6 +46,12 @@ fun emblemSymbol(id: String): String = when (id) {
     "compass" -> "✧"
     "moonlight" -> "☾"
     "grid_master" -> "❖"
+    "daily_first_entry" -> "✎"
+    "daily_little_ritual" -> "✿"
+    "daily_sunlit_days" -> "☼"
+    "daily_changing_seasons" -> "❋"
+    "daily_half_journey" -> "◐"
+    "daily_full_circle" -> "◎"
     else -> "◆"
 }
 
@@ -66,7 +72,7 @@ internal fun collectionIconLabelSize(name: String): Int = when {
     else -> 14
 }
 
-fun emblemName(id: String): String = Cosmetics.emblems.firstOrNull { it.id == id }?.name ?: "Gridkeeper"
+fun emblemName(id: String): String = (Cosmetics.emblems + Cosmetics.dailyEmblems).firstOrNull { it.id == id }?.name ?: "Gridkeeper"
 
 fun styleLabel(a: Appearance): String = listOf(
     Cosmetics.inks.firstOrNull { it.id == a.ink }?.name ?: "Forest",
@@ -75,7 +81,7 @@ fun styleLabel(a: Appearance): String = listOf(
 ).joinToString(" · ")
 
 private enum class CollectionCategory(val label: String) { ICONS("Player icons"), BOARDS("Boards"), NUMBERS("Numbers") }
-private enum class IconFamily(val label: String) { ALL("All"), BASIC("Basic"), WOODLAND("Woodland"), OCEAN("Ocean"), GARDEN("Garden"), FARM("Farm") }
+private enum class IconFamily(val label: String) { ALL("All"), BASIC("Basic"), WOODLAND("Woodland"), OCEAN("Ocean"), GARDEN("Garden"), FARM("Farm"), DAILY("Daily") }
 private enum class OwnershipFilter(val label: String) { ALL("All items"), AVAILABLE("Available"), LOCKED("Locked") }
 private enum class NumberCategory(val label: String) { COLORS("Number colors"), FONTS("Number fonts") }
 
@@ -103,6 +109,7 @@ private data class CollectionItem(val cosmetic: Cosmetic, val group: CosmeticGro
 }
 
 private val iconItems = Cosmetics.emblems.map { CollectionItem(it, CosmeticGroup.EMBLEM, IconFamily.BASIC) } +
+    Cosmetics.dailyEmblems.map { CollectionItem(it, CosmeticGroup.EMBLEM, IconFamily.DAILY) } +
     Cosmetics.woodlandPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.WOODLAND) } +
     Cosmetics.oceanPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.OCEAN) } +
     Cosmetics.gardenPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.GARDEN) } +
@@ -280,6 +287,7 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
                     IconFamily.OCEAN -> "ocean_octopus"
                     IconFamily.GARDEN -> "garden_honeybee"
                     IconFamily.FARM -> "farm_cow"
+                    IconFamily.DAILY -> "daily_first_entry"
                     else -> ""
                 } } ?: chapterItems.first()
                 val tint = when (album) {
@@ -287,6 +295,7 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
                     IconFamily.OCEAN -> TealLight
                     IconFamily.GARDEN -> GoldTint
                     IconFamily.FARM -> AmberLight
+                    IconFamily.DAILY -> GoldTint
                     else -> Paper
                 }
                 Surface(onClick = {
