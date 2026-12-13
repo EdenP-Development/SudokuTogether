@@ -22,14 +22,15 @@ class CosmeticPacingTest {
     @Test fun multiplayerExclusiveRewardsRemainReachableWithoutChangingSoloThresholds() {
         val solo = assistedEasyRecords(500)
         val locked = Cosmetics.progressAll(solo).filterValues { !it.unlocked }.keys
-        assertEquals(setOf("violet", "circuit", "mono", "duo", "flash", "laurel"), locked)
+        val annual = DailyRewards.catalog.map { it.id }.toSet()
+        assertEquals(setOf("violet", "circuit", "mono", "duo", "flash", "laurel") + annual, locked)
         val coop = (1..2).map {
             GameRecord("coop-pacing-$it", COOP, "SOLVED", "coop", 900000L, 40, it.toLong())
         }
         val wins = (1..3).map {
             GameRecord("race-pacing-$it", VERSUS, "WIN", "race", 900000L, 40, it.toLong())
         }
-        assertEquals(Cosmetics.knownIds, Cosmetics.progressAll(solo + coop + wins)
+        assertEquals(Cosmetics.knownIds - annual, Cosmetics.progressAll(solo + coop + wins)
             .filterValues { it.unlocked }.keys)
     }
 }
