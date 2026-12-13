@@ -131,6 +131,20 @@ import java.util.Locale
                         if (it.collected) Text("Selected calendar slot collected", color = Forest)
                     }
                     Text("Calendar slots return each year.", color = Muted)
+                    HorizontalDivider(color = Rule)
+                    Text("Daily rewards", color = Forest, fontWeight = FontWeight.Bold)
+                    DailyRewards.catalog.forEach { reward ->
+                        val earned = reward.id in profile.ownedCosmeticIds
+                        Row(Modifier.fillMaxWidth().testTag("journal_reward_${reward.id}"),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(reward.name, color = Forest)
+                                Text("${reward.requiredSlots} unique calendar slots", color = Muted, fontSize = 12.sp)
+                            }
+                            Text(if (earned) "Earned" else "Locked", color = if (earned) Forest else Muted,
+                                fontWeight = FontWeight.Medium)
+                        }
+                    }
                 }
             }
         }
