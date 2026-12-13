@@ -339,8 +339,8 @@ class GameViewModel internal constructor(
             try {
                 // A queued older selection must not overwrite the newer equipped style in a room.
                 if (generation.get() == current && _state.value.appearance == next) {
-                    if (state.role == HOST) server?.setHostAppearance(next)
-                    else if (state.role == GUEST) guest?.changeAppearance(next)
+                    if (state.role == HOST) server?.setHostAppearance(Cosmetics.roomAppearance(next))
+                    else if (state.role == GUEST) guest?.changeAppearance(Cosmetics.roomAppearance(next))
                 }
             } catch (_: Exception) {
                 _state.update { it.copy(message = "Your style is saved for your next room.") }
@@ -737,7 +737,7 @@ class GameViewModel internal constructor(
         stopSoloClock()
         val current = closeRoom(); val name = cleanName(_state.value.name, "Player")
         val store = if (versus) raceStore else hostStore
-        val selectedStyle = _state.value.appearance
+        val selectedStyle = Cosmetics.roomAppearance(_state.value.appearance)
         val requireCode = _state.value.requireRoomCode
         val outgoingProfile = _state.value.outgoingProfile()
         _state.update { it.copy(page = Page.PLAY, role = HOST, snapshot = null, busy = true, pendingId = null, selected = -1, notes = false, partnerCell = -1, message = null) }
@@ -851,7 +851,7 @@ class GameViewModel internal constructor(
             }
             try {
                 guest = client
-                client.connect(endpoint.host, endpoint.port, code, name, identity?.token, _state.value.appearance, expectedSessionId = expectedSession, profileSummary = outgoingProfile)
+                client.connect(endpoint.host, endpoint.port, code, name, identity?.token, Cosmetics.roomAppearance(_state.value.appearance), expectedSessionId = expectedSession, profileSummary = outgoingProfile)
                 if (generation.get() != current) { client.close(); return@launch }
                 publishRoomPresence()
                 val formatted = if (endpoint.host.contains(':')) "[${endpoint.host}]:${endpoint.port}" else "${endpoint.host}:${endpoint.port}"
