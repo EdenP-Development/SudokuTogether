@@ -149,7 +149,7 @@ class Beta3VisualCaptureTest {
         capture("15-gift-emblem-preview")
         compose.onNodeWithText("Close").performClick()
         compose.onNodeWithTag("nav_settings").performClick()
-        compose.onNodeWithTag("gift_code_input").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("gift_redeem_button").performScrollTo().assertIsDisplayed()
         capture("16-gift-settings")
     }
 }
