@@ -215,7 +215,14 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     val (available, locked) = items.partition { it.isEquipped(look) || progress.getValue(it.id).unlocked }
     if (category == CollectionCategory.ICONS && family == IconFamily.GIFTS) {
         SectionTitle("${ownedGifts.size} collected")
-        if (ownedGifts.isNotEmpty()) CosmeticGrid(ownedGifts, progress, look, !state.busy, true, open)
+        GiftCosmetics.ownedPacks(state.profile.ownedCosmeticIds).forEach { pack ->
+            Column(Modifier.fillMaxWidth().testTag("gift_pack_${pack.id}"),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionTitle(pack.title)
+                val packItems = pack.itemIds.mapNotNull { id -> ownedGifts.firstOrNull { it.id == id } }
+                CosmeticGrid(packItems, progress, look, !state.busy, true, open)
+            }
+        }
     } else {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Eyebrow("YOUR ALBUM", Gold)
