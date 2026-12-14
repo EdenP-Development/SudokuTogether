@@ -121,4 +121,31 @@ class Beta3VisualCaptureTest {
         compose.onNodeWithTag("coach_cell_15").assertExists()
         capture("10-focused-coach")
     }
+    @Test fun littleCooGiftPresentation() {
+        // Synthetic ownership for native visual evidence; no public campaign activation.
+        val state = androidx.compose.runtime.mutableStateOf(GameUiState(
+            page = Page.PROFILE, name = "Happy Maple Fox",
+            profile = LocalPlayerData(ownedCosmeticIds = GiftCosmetics.pigeonPack),
+            appearance = Appearance(portrait = "gift_pigeon_friend")))
+        compose.setContent { SudokuTogetherTheme { SudokuApp(state.value, polishActions(), {}) } }
+        compose.onNodeWithTag("profile_player_card").assertIsDisplayed()
+        capture("11-gift-equipped-profile")
+        compose.onNodeWithTag("nav_collection").performClick()
+        compose.onNodeWithTag("collection_album_GIFTS").performScrollTo().assertIsDisplayed()
+        capture("12-gift-album-entry")
+        compose.onNodeWithTag("collection_album_GIFTS").performClick()
+        compose.onNodeWithTag("portrait_gift_pigeon_friend").performScrollTo().assertIsDisplayed()
+        capture("13-gift-pack")
+        compose.onNodeWithTag("portrait_gift_pigeon_friend").performClick()
+        compose.onNodeWithText("Close").assertIsDisplayed()
+        capture("14-gift-portrait-preview")
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithTag("cosmetic_emblem_gift_cozy_heart").performScrollTo().performClick()
+        compose.onNodeWithText("Use icon").assertIsDisplayed()
+        capture("15-gift-emblem-preview")
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithTag("nav_settings").performClick()
+        compose.onNodeWithTag("gift_code_input").performScrollTo().assertIsDisplayed()
+        capture("16-gift-settings")
+    }
 }
