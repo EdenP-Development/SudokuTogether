@@ -76,6 +76,7 @@ internal fun dailyDisplayDate(date: String, compact: Boolean = false): String =
                     }
                 }
             }
+            DailyEventCard(state.todayDate)
             OutlinedButton(onClick = { journalOpen = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("daily_journal_open")) { Text("Daily Journal") }
             Surface(color = GoldTint, shape = RoundedCornerShape(19.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -132,6 +133,29 @@ internal fun dailyDisplayDate(date: String, compact: Boolean = false): String =
                             modifier = Modifier.fillMaxWidth(), color = Forest, trackColor = Rule)
                     } ?: Text("All existing Daily collection goals are available.", color = Muted)
                 }
+            }
+        }
+    }
+}
+
+/** Local date only: no network, timer service, or yearly ownership reset. */
+@Composable private fun DailyEventCard(todayDate: String) {
+    val activation = DailySchedule.RELEASE_ACTIVATION_DATE ?: return
+    val remaining = DailySchedule.daysUntilActivation(todayDate, activation) ?: return
+    Surface(color = GoldTint, shape = RoundedCornerShape(19.dp), modifier = Modifier.fillMaxWidth().testTag("daily_event_card")) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(if (remaining > 0) "UPCOMING EVENT" else "DAILY COLLECTION", color = Muted, fontSize = 12.sp)
+            Text("A Year of Puzzles", color = Forest, fontFamily = FontFamily.Serif,
+                fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            if (remaining > 0) {
+                Text("Coming ${dailyDisplayDate(activation)}", color = Forest)
+                Text(if (remaining == 1L) "1 day to go" else "$remaining days to go",
+                    color = Forest, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("daily_event_countdown"))
+                Text("Get ready! 365 calendar slots and six special rewards await. Today's original Daily is still playable.", color = Muted)
+            } else {
+                Text(if (todayDate == activation) "Welcome! Your Daily adventure begins today." else "Your Daily adventure continues.",
+                    color = Forest, modifier = Modifier.testTag("daily_event_active"))
+                Text("Fresh puzzles every day. Medium on Wednesdays, Hard on Saturdays, Easy on other days.", color = Muted)
             }
         }
     }
