@@ -76,7 +76,7 @@ class ProgressBackupSettingsUiTest {
     }
 
 
-    @Test fun giftSettingsAreDiscoverableAndInactiveCodeDoesNotModifyProfile() {
+    @Test fun giftSettingsAreDiscoverableAndUnknownCodeDoesNotModifyProfile() {
         openSettings()
         val model = compose.runOnUiThread { ViewModelProvider(compose.activity)[GameViewModel::class.java] }
         val before = model.state.value.profile
@@ -84,7 +84,7 @@ class ProgressBackupSettingsUiTest {
         val redeem = compose.onNodeWithTag("gift_redeem_button")
         input.performScrollTo().assertIsDisplayed().assertIsEnabled()
         redeem.performScrollTo().assertIsNotEnabled()
-        input.performScrollTo().performTextInput("PIGEONLOVE")
+        input.performScrollTo().performTextInput("UNKNOWNGIFT")
         redeem.performScrollTo().assertIsEnabled().performClick()
         compose.waitUntil(30000) {
             model.giftMessage.value?.message == "That gift code isn't available." && !model.state.value.busy
@@ -92,6 +92,56 @@ class ProgressBackupSettingsUiTest {
         compose.onNodeWithText("That gift code isn't available.").performScrollTo().assertIsDisplayed()
         assertEquals(before, model.state.value.profile)
         assertEquals(false, model.giftMessage.value?.success)
+    }
+
+
+    @Test fun productionLittleCooCodeUnlocksThroughSettingsAndRepeatsSafely() {
+        openSettings()
+        val model = compose.runOnUiThread { ViewModelProvider(compose.activity)[GameViewModel::class.java] }
+        val before = model.state.value
+        val saved = File.createTempFile("gift-original-", ".json", compose.activity.cacheDir)
+        val clean = File.createTempFile("gift-clean-", ".json", compose.activity.cacheDir)
+        try {
+            compose.runOnUiThread { model.exportProgressBackup(Uri.fromFile(saved)) }
+            awaitMessage(model, "Progress backup saved.")
+            clean.writeBytes(ProgressBackup.encode(
+                before.profile.copy(ownedCosmeticIds = before.profile.ownedCosmeticIds.filterNot {
+                    it in com.playereden.sudokutogether.core.GiftCosmetics.ids
+                }),
+                BackupSettings(name = before.name, difficulty = before.selectedDifficulty),
+                BuildConfig.VERSION_NAME))
+            compose.runOnUiThread { model.previewProgressBackup(Uri.fromFile(clean)) }
+            awaitPreview(model)
+            compose.runOnUiThread { model.confirmProgressBackupRestore() }
+            awaitMessage(model, "Progress restored.")
+            val input = compose.onNodeWithTag("gift_code_input")
+            val redeem = compose.onNodeWithTag("gift_redeem_button")
+            input.performScrollTo().performTextInput("PIGEONLOVE")
+            redeem.performScrollTo().assertIsEnabled().performClick()
+            compose.waitUntil(30000) {
+                model.giftMessage.value?.message == "Gift unlocked! Find it in your Collection." && !model.state.value.busy
+            }
+            compose.onNodeWithText("Gift unlocked! Find it in your Collection.").performScrollTo().assertIsDisplayed()
+            val unlocked = model.state.value.profile
+            assertEquals(true, unlocked.ownedCosmeticIds.containsAll(com.playereden.sudokutogether.core.GiftCosmetics.ids))
+            redeem.performScrollTo().assertIsEnabled().performClick()
+            compose.waitUntil(30000) {
+                model.giftMessage.value?.message == "You already own this gift." && !model.state.value.busy
+            }
+            assertEquals(unlocked, model.state.value.profile)
+            compose.onNodeWithTag("nav_collection").performClick()
+            compose.onNodeWithTag("collection_album_GIFTS").performScrollTo().performClick()
+            compose.onNodeWithText("A Little Coo").performScrollTo().assertIsDisplayed()
+        } finally {
+            if (saved.length() > 0L && !model.state.value.busy) {
+                compose.runOnUiThread { model.previewProgressBackup(Uri.fromFile(saved)) }
+                awaitPreview(model)
+                compose.runOnUiThread { model.confirmProgressBackupRestore() }
+                awaitMessage(model, "Progress restored.")
+            }
+            saved.delete()
+            clean.delete()
+        }
     }
 
     private fun openSettings() {
