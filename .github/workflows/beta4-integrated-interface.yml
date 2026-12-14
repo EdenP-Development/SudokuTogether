@@ -29,6 +29,7 @@ on:
       - 'app/src/main/java/com/playereden/sudokutogether/PuzzleFeedback.kt'
       - 'app/src/main/java/com/playereden/sudokutogether/CosmeticUi.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/CollectionPolishUiTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/Beta3VisualCaptureTest.kt'
       - 'core/src/main/kotlin/com/playereden/sudokutogether/core/Cosmetics.kt'
       - 'core/src/test/kotlin/com/playereden/sudokutogether/core/*Cosmetic*Test.kt'
       - 'core/src/test/kotlin/com/playereden/sudokutogether/core/Beta3RewardContinuityTest.kt'
