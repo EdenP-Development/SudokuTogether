@@ -8,7 +8,7 @@ import com.playereden.sudokutogether.core.GridMatesEmote
  * Register a companion only after its complete twelve-expression set is approved.
  * Missing/unsupported companions use the original Fox set on every device.
  */
-internal enum class CompanionEmotePack { FOX_V1, OWL_V1, OCTOPUS_V1, HONEYBEE_V1, COW_V1 }
+internal enum class CompanionEmotePack { FOX_V1, OWL_V1, OCTOPUS_V1, HONEYBEE_V1, COW_V1, PIGEON_V1 }
 
 internal fun companionEmotePack(appearance: Appearance): CompanionEmotePack =
     when (appearance.portrait) {
@@ -17,6 +17,7 @@ internal fun companionEmotePack(appearance: Appearance): CompanionEmotePack =
         "ocean_octopus" -> CompanionEmotePack.OCTOPUS_V1
         "garden_honeybee" -> CompanionEmotePack.HONEYBEE_V1
         "farm_cow" -> CompanionEmotePack.COW_V1
+        "gift_pigeon_friend" -> CompanionEmotePack.PIGEON_V1
         else -> CompanionEmotePack.FOX_V1
     }
 
@@ -40,6 +41,7 @@ internal fun companionEmoteDrawable(appearance: Appearance, emote: GridMatesEmot
         CompanionEmotePack.OCTOPUS_V1 -> octopusEmoteDrawable(emote)
         CompanionEmotePack.HONEYBEE_V1 -> honeybeeEmoteDrawable(emote)
         CompanionEmotePack.COW_V1 -> cowEmoteDrawable(emote)
+        CompanionEmotePack.PIGEON_V1 -> pigeonEmoteDrawable(emote)
     }
 
 /** Stable wire IDs map to the approved, bundled Fox V1 stickers. */
@@ -128,3 +130,20 @@ internal fun cowEmoteDrawable(emote: GridMatesEmote): Int = when (emote.id) {
     else -> error("Unmapped GridMates emote")
 }
 
+
+/** Owner-approved Little Coo V1; existing semantic wire IDs are unchanged. */
+internal fun pigeonEmoteDrawable(emote: GridMatesEmote): Int = when (emote.id) {
+    "happy" -> R.drawable.gm_emote_pigeon_happy
+    "approve" -> R.drawable.gm_emote_pigeon_approve
+    "disapprove" -> R.drawable.gm_emote_pigeon_disapprove
+    "appreciation" -> R.drawable.gm_emote_pigeon_appreciation
+    "thinking" -> R.drawable.gm_emote_pigeon_thinking
+    "celebration" -> R.drawable.gm_emote_pigeon_celebration
+    "oops" -> R.drawable.gm_emote_pigeon_oops
+    "greeting" -> R.drawable.gm_emote_pigeon_greeting
+    "confused" -> R.drawable.gm_emote_pigeon_confused
+    "applause" -> R.drawable.gm_emote_pigeon_applause
+    "break" -> R.drawable.gm_emote_pigeon_break
+    "ready" -> R.drawable.gm_emote_pigeon_ready
+    else -> error("Unmapped GridMates emote")
+}

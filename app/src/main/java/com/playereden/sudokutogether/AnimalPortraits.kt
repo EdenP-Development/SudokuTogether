@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.*
 import com.playereden.sudokutogether.core.*
 
 internal fun animalDrawable(id: String): Int? = when (id) {
+    "gift_pigeon_friend" -> R.drawable.gift_pigeon_friend
     "woodland_owl" -> R.drawable.woodland_owl
     "woodland_fox" -> R.drawable.woodland_fox
     "woodland_rabbit" -> R.drawable.woodland_rabbit
@@ -83,6 +84,8 @@ internal fun refinedPortraitScale(id: String, enabled: Boolean): Float =
     if (enabled && id in setOf("woodland_woodpecker", "woodland_chipmunk", "woodland_beaver", "woodland_skunk", "garden_firefly")) 1f else portraitDisplayScale(id)
 
 internal fun identityStyleName(appearance: Appearance): String {
+    GiftCosmetics.portraits.firstOrNull { it.id == appearance.portrait }?.let { return "${it.name} · Gifts" }
+    GiftCosmetics.emblems.firstOrNull { appearance.portrait.isEmpty() && it.id == appearance.emblem }?.let { return "${it.name} · Gifts" }
     Cosmetics.farmPortraits.firstOrNull { it.id == appearance.portrait }?.let { return "${it.name} · Farm" }
     Cosmetics.gardenPortraits.firstOrNull { it.id == appearance.portrait }?.let { return "${it.name} · Garden" }
     Cosmetics.oceanPortraits.firstOrNull { it.id == appearance.portrait }?.let { return "${it.name} · Ocean" }
@@ -112,6 +115,12 @@ internal fun portraitDisplayScale(id: String): Float = when (id) {
     val concept = if (appearance.portrait.isEmpty() &&
         LocalContext.current.resources.getBoolean(R.bool.gridmates_insignia_art_enabled)
     ) candidateInsigniaDrawable(appearance.emblem) else null
+    val giftEmblem = if (appearance.portrait.isEmpty()) when (appearance.emblem) {
+        "gift_pigeon_emblem" -> R.drawable.gift_pigeon_emblem
+        "gift_soft_feather" -> R.drawable.gift_soft_feather
+        "gift_cozy_heart" -> R.drawable.gift_cozy_heart
+        else -> null
+    } else null
     BoxWithConstraints(modifier.sizeIn(minWidth = 24.dp, minHeight = 24.dp, maxWidth = 140.dp, maxHeight = 140.dp)
         .clip(CircleShape).background(GreenTint)
         .testTag("portrait_image_${appearance.portrait.ifEmpty { appearance.emblem }}"), contentAlignment = Alignment.Center) {
@@ -119,6 +128,8 @@ internal fun portraitDisplayScale(id: String): Float = when (id) {
             modifier = Modifier.fillMaxSize().padding(maxWidth * .08f)
                 .scale(refinedPortraitScale(appearance.portrait, refinement)),
             contentScale = ContentScale.Fit)
+        else if (giftEmblem != null) Image(painterResource(giftEmblem), contentDescription = null,
+            modifier = Modifier.fillMaxSize().padding(maxWidth * .08f), contentScale = ContentScale.Fit)
         else if (concept != null) Image(painterResource(concept), contentDescription = null,
             modifier = Modifier.fillMaxSize().padding(maxWidth * .08f),
             contentScale = ContentScale.Fit)
