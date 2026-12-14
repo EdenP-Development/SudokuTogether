@@ -108,8 +108,13 @@ class LocalPlayerStore internal constructor(file: File, private val profileMaxBy
     }
 
     /** Return a successful gift receipt only after the existing verified save commits. */
-    @Synchronized fun redeemGift(input: String): CosmeticRedeem.Result {
-        val receipt = CosmeticRedeem.redeem(data, input)
+    @Synchronized fun redeemGift(input: String): CosmeticRedeem.Result =
+        redeemGiftWith(input, CosmeticRedeem::redeem)
+
+    /** Internal transaction seam; the public entry point always uses the production catalog. */
+    @Synchronized internal fun redeemGiftWith(input: String,
+        evaluate: (LocalPlayerData, String) -> CosmeticRedeem.Result): CosmeticRedeem.Result {
+        val receipt = evaluate(data, input)
         if (receipt.status != CosmeticRedeem.Status.REDEEMED) return receipt
         val saved = update { receipt.profile }
         return receipt.copy(profile = saved)
