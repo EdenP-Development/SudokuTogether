@@ -29,6 +29,22 @@ class HomeLivingBookUiTest {
         return GameUiState(profile = LocalPlayerData(activeSolo = saved), resumeSolo = true)
     }
 
+    @Test fun homeAndDailyMenuAgreeOnHybridHardDay() {
+        compose.setContent { SudokuTogetherTheme {
+            SudokuApp(GameUiState(todayDate = "2027-01-02"), polishActions(), {})
+        } }
+        compose.onNodeWithTag("home_daily_date", useUnmergedTree = true).assertTextEquals("Jan 2, 2027 · Hard")
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_display_date").assertTextEquals("January 2, 2027 · Hard")
+    }
+
+    @Test fun recordedLegacyDifficultyTakesPrecedenceOverSchedule() {
+        val state = GameUiState(todayDate = "2027-01-02",
+            profile = LocalPlayerData(dailyResults = listOf(
+                DailyResult("2027-01-02", "legacy-result", "EASY", 1000L, false, 0, 0))))
+        assertEquals("EASY", dailyDisplayedDifficulty(state))
+    }
+
     @Test fun savedDashboardFitsOrdinaryPortraitViewportWithoutScroll() {
         compose.setContent { SudokuTogetherTheme {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) {
