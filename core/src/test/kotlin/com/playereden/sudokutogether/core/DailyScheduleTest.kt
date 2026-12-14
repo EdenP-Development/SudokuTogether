@@ -6,6 +6,18 @@ import java.time.LocalDate
 import java.time.DayOfWeek
 
 class DailyScheduleTest {
+    @Test fun approvedReleaseBoundaryAndCountdown() {
+        val activation = DailySchedule.RELEASE_ACTIVATION_DATE
+        assertEquals("2027-01-01", activation)
+        assertEquals(DailySchedule.LEGACY, DailySchedule.versionFor("2026-12-31", activation))
+        assertEquals(DailySchedule.HYBRID, DailySchedule.versionFor("2027-01-01", activation))
+        assertEquals(18L, DailySchedule.daysUntilActivation("2026-12-14"))
+        assertEquals(1L, DailySchedule.daysUntilActivation("2026-12-31"))
+        assertEquals(0L, DailySchedule.daysUntilActivation("2027-01-01"))
+        assertEquals(0L, DailySchedule.daysUntilActivation("2028-01-01"))
+        assertNull(DailySchedule.daysUntilActivation("2026-12-31", null))
+    }
+
     @Test fun activationIsExplicitAndLegacyIsUnchanged() {
         assertEquals(1,DailySchedule.versionFor("2027-01-01",null))
         assertEquals(1,DailySchedule.versionFor("2027-01-01","2027-01-02"))
