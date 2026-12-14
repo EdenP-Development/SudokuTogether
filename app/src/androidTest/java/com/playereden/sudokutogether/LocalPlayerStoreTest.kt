@@ -281,4 +281,39 @@ class LocalPlayerStoreTest {
         assertEquals(original, store.current())
         assertEquals(original, json.decodeFromString<LocalPlayerData>(file.readText()))
     }
+    @Test fun giftOwnershipSurvivesVerifiedSaveRestartAndExplicitRestore() {
+        val file = target().also { it.writeText(json.encodeToString(saved())) }
+        val store = LocalPlayerStore(file)
+        val before = store.current()
+        val granted = store.update { it.copy(ownedCosmeticIds = it.ownedCosmeticIds + GiftCosmetics.pigeonPack) }
+        assertTrue(granted.ownedCosmeticIds.containsAll(GiftCosmetics.ids))
+        assertEquals(before.playerId, granted.playerId)
+        assertEquals(before.activeSolo, granted.activeSolo)
+        val reopened = LocalPlayerStore(file)
+        assertEquals(granted, reopened.current())
+        reopened.update { it.copy(ownedCosmeticIds = emptyList()) }
+        assertTrue(LocalPlayerStore(file).current().ownedCosmeticIds.containsAll(GiftCosmetics.ids))
+        reopened.replaceForRestore(before, rollback = false)
+        assertEquals(before, LocalPlayerStore(file).current())
+        assertTrue(LocalPlayerStore(file).current().ownedCosmeticIds.none { it in GiftCosmetics.ids })
+    }
+
+    @Test fun inactiveAndInvalidGiftCodesLeaveBothCommittedCopiesUntouched() {
+        val file = target().also { it.writeText(json.encodeToString(saved())) }
+        val store = LocalPlayerStore(file)
+        store.update { it.copy(ownedCosmeticIds = it.ownedCosmeticIds + GiftCosmetics.pigeonPack) }
+        val before = store.current()
+        val primary = file.readBytes()
+        val recovery = File(file.path + ".recovery")
+        val backup = recovery.readBytes()
+        for (code in listOf("PIGEONLOVE", "unknown-gift", "", "bad/code")) {
+            val result = store.redeemGift(code)
+            assertEquals(CosmeticRedeem.Status.INVALID, result.status)
+            assertTrue(result.grantedIds.isEmpty())
+            assertEquals(before, result.profile)
+            assertEquals(before, store.current())
+            assertArrayEquals(primary, file.readBytes())
+            assertArrayEquals(backup, recovery.readBytes())
+        }
+    }
 }
