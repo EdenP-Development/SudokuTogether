@@ -97,7 +97,7 @@ jobs:
           from pathlib import Path
           from PIL import Image
           root = Path('integrated-visual')
-          expected = {'01-home','01b-daily-menu','02-profile','03-name-collection','04-name-builder','05-name-dropdown','06a-albums','06b-woodland-album','06-available-icons','07-number-fonts','08-settings','09-gameplay','10-focused-coach'}
+          expected = {'01-home','01b-daily-menu','02-profile','03-name-collection','04-name-builder','05-name-dropdown','06a-albums','06b-woodland-album','06-available-icons','07-number-fonts','08-settings','09-gameplay','10-focused-coach','11-gift-equipped-profile','12-gift-album-entry','13-gift-pack','14-gift-portrait-preview','15-gift-emblem-preview','16-gift-settings'}
           assert {p.stem for p in root.glob('*.png')} == expected
           for p in root.glob('*.png'):
               with Image.open(p) as im:
