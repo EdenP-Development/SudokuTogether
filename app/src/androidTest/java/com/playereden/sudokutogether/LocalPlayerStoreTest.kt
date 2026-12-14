@@ -298,7 +298,7 @@ class LocalPlayerStoreTest {
         assertTrue(LocalPlayerStore(file).current().ownedCosmeticIds.none { it in GiftCosmetics.ids })
     }
 
-    @Test fun inactiveAndInvalidGiftCodesLeaveBothCommittedCopiesUntouched() {
+    @Test fun invalidAndAlreadyOwnedGiftCodesLeaveBothCommittedCopiesUntouched() {
         val file = target().also { it.writeText(json.encodeToString(saved())) }
         val store = LocalPlayerStore(file)
         store.update { it.copy(ownedCosmeticIds = it.ownedCosmeticIds + GiftCosmetics.pigeonPack) }
@@ -306,7 +306,10 @@ class LocalPlayerStoreTest {
         val primary = file.readBytes()
         val recovery = File(file.path + ".recovery")
         val backup = recovery.readBytes()
-        for (code in listOf("PIGEONLOVE", "unknown-gift", "", "bad/code")) {
+        assertEquals(CosmeticRedeem.Status.ALREADY_OWNED, store.redeemGift("PIGEONLOVE").status)
+        assertArrayEquals(primary, file.readBytes())
+        assertArrayEquals(backup, recovery.readBytes())
+        for (code in listOf("unknown-gift", "", "bad/code")) {
             val result = store.redeemGift(code)
             assertEquals(CosmeticRedeem.Status.INVALID, result.status)
             assertTrue(result.grantedIds.isEmpty())
@@ -316,7 +319,7 @@ class LocalPlayerStoreTest {
             assertArrayEquals(backup, recovery.readBytes())
         }
     }
-    // Synthetic receipt evaluator isolates Android storage from the inactive production campaign.
+    // Synthetic receipt evaluator isolates Android storage from the production campaign.
     private fun testGiftReceipt(profile: LocalPlayerData, code: String): CosmeticRedeem.Result {
         if (CosmeticRedeem.normalize(code) != "TESTCOO")
             return CosmeticRedeem.Result(CosmeticRedeem.Status.INVALID, profile)
@@ -355,5 +358,19 @@ class LocalPlayerStoreTest {
         assertEquals(before, store.current())
         assertArrayEquals(primary, file.readBytes())
         assertTrue(store.current().ownedCosmeticIds.none { it in GiftCosmetics.ids })
+    }
+    @Test fun productionLittleCooRedemptionPersistsAcrossStoreRestart() {
+        val file = target().also { it.writeText(json.encodeToString(saved())) }
+        val store = LocalPlayerStore(file)
+        val receipt = store.redeemGift("PIGEONLOVE")
+        assertEquals(CosmeticRedeem.Status.REDEEMED, receipt.status)
+        assertEquals(GiftCosmetics.ids, receipt.grantedIds.toSet())
+        val reopened = LocalPlayerStore(file)
+        assertEquals(receipt.profile, reopened.current())
+        val primary = file.readBytes()
+        val backup = File(file.path + ".recovery").readBytes()
+        assertEquals(CosmeticRedeem.Status.ALREADY_OWNED, reopened.redeemGift("pigeon love").status)
+        assertArrayEquals(primary, file.readBytes())
+        assertArrayEquals(backup, File(file.path + ".recovery").readBytes())
     }
 }
