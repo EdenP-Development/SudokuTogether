@@ -147,11 +147,20 @@ class ProgressBackupTest {
             val start = android.os.SystemClock.elapsedRealtime()
             store.update { it.copy(dailyResults = results) }
             val initialMs = android.os.SystemClock.elapsedRealtime() - start
+            // Prepare once, outside the measurements. Each timed transaction
+            // changes elapsed time on the same saved puzzle, as leaving play does.
+            val prepared = PersonalPlay.newSolo(DailySchedule.puzzle("2027-01-01", DailySchedule.LEGACY), 1000L)
+            store.update { it.copy(activeSolo = prepared) }
             val timings = mutableListOf<Long>()
             repeat(3) { index ->
+                val elapsed = (index + 1) * 1000L
                 val begin = android.os.SystemClock.elapsedRealtime()
-                store.update { it.copy(activeSolo = PersonalPlay.newSolo(DailySchedule.puzzle("2027-01-01", DailySchedule.LEGACY), 1000L + index)) }
+                val saved = store.update { data ->
+                    data.copy(activeSolo = PersonalPlay.withElapsed(data.activeSolo!!, elapsed))
+                }
                 timings += android.os.SystemClock.elapsedRealtime() - begin
+                assertEquals(elapsed, saved.activeSolo!!.elapsedMs)
+                assertEquals(prepared.id, saved.activeSolo!!.id)
             }
             val reopenStart = android.os.SystemClock.elapsedRealtime()
             val reopened = LocalPlayerStore(file)
@@ -175,7 +184,7 @@ class ProgressBackupTest {
             val restoreMs = android.os.SystemClock.elapsedRealtime() - restoreStart
             assertEquals(results, restored.dailyResults)
             assertEquals(results, LocalPlayerStore(destinationFile).current().dailyResults)
-            println("DAILY_STORAGE,$count,${file.length()},${bytes.size},$initialMs,${timings.joinToString(":")},$reopenMs,$exportMs,$decodeMs,$restoreMs")
+            println("DAILY_STORAGE_ELAPSED,$count,${file.length()},${bytes.size},$initialMs,${timings.joinToString(":")},$reopenMs,$exportMs,$decodeMs,$restoreMs")
         }
     }
 
