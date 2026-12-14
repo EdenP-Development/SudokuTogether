@@ -40,4 +40,23 @@ class CosmeticRedeemTest {
         assertEquals(original, CosmeticRedeem.redeem(original, "PIGEONLOVE").profile)
         assertEquals(CosmeticRedeem.Status.INVALID, CosmeticRedeem.redeem(original, "PIGEONLOVE").status)
     }
+    @Test fun completePigeonPackGrantsAllFourAndPreservesExistingRewards() {
+        val original = LocalPlayerData(ownedCosmeticIds = listOf("gift_soft_feather"))
+        val catalog = mapOf("TESTCOO" to GiftCosmetics.pigeonPack)
+        val expected = setOf("gift_pigeon_friend", "gift_pigeon_emblem", "gift_soft_feather", "gift_cozy_heart")
+        assertEquals(expected, GiftCosmetics.pigeonPack.toSet())
+        assertEquals(4, GiftCosmetics.pigeonPack.size)
+        val fresh = CosmeticRedeem.redeemFromCatalog(LocalPlayerData(), "test-coo", catalog)
+        assertEquals(CosmeticRedeem.Status.REDEEMED, fresh.status)
+        assertEquals(expected, fresh.grantedIds.toSet())
+        val partial = CosmeticRedeem.redeemFromCatalog(original, "test coo", catalog)
+        assertEquals(CosmeticRedeem.Status.REDEEMED, partial.status)
+        assertEquals(expected - "gift_soft_feather", partial.grantedIds.toSet())
+        assertTrue(partial.profile.ownedCosmeticIds.containsAll(expected))
+        assertEquals(original, partial.profile.copy(ownedCosmeticIds = original.ownedCosmeticIds))
+        val repeat = CosmeticRedeem.redeemFromCatalog(partial.profile, "TESTCOO", catalog)
+        assertEquals(CosmeticRedeem.Status.ALREADY_OWNED, repeat.status)
+        assertEquals(partial.profile, repeat.profile)
+        assertTrue(repeat.grantedIds.isEmpty())
+    }
 }
