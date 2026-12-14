@@ -22,7 +22,7 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
         val socket = socketFactory()
         try {
             socket.connect(InetSocketAddress(host, port), 5000); socket.soTimeout = 8000; socket.tcpNoDelay = true
-            Protocol.write(socket.getOutputStream(), Message("hello", code = code, name = name, token = resumeToken, appearance = RoomCapabilities.appearance(appearance, false), text = RoomCapabilities.CURRENT))
+            Protocol.write(socket.getOutputStream(), Message("hello", code = code, name = name, token = resumeToken, appearance = RoomCapabilities.appearance(appearance, false), text = ProfileExchange.CAPABILITY, cell = RoomCapabilities.HELLO_GIFT_MARKER))
             val welcome = try { Protocol.read(socket.getInputStream()) }
                 catch (e: java.io.EOFException) {
                     throw IOException("Connection closed. Check that both phones use the same app version, then try again.", e)
