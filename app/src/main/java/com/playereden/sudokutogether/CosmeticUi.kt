@@ -81,7 +81,7 @@ fun styleLabel(a: Appearance): String = listOf(
 ).joinToString(" · ")
 
 private enum class CollectionCategory(val label: String) { ICONS("Player icons"), BOARDS("Boards"), NUMBERS("Numbers") }
-private enum class IconFamily(val label: String) { ALL("All"), BASIC("Basic"), WOODLAND("Woodland"), OCEAN("Ocean"), GARDEN("Garden"), FARM("Farm"), DAILY("Daily") }
+private enum class IconFamily(val label: String) { ALL("All"), BASIC("Basic"), WOODLAND("Woodland"), OCEAN("Ocean"), GARDEN("Garden"), FARM("Farm"), DAILY("Daily"), GIFTS("Gifts") }
 private enum class OwnershipFilter(val label: String) { ALL("All items"), AVAILABLE("Available"), LOCKED("Locked") }
 private enum class NumberCategory(val label: String) { COLORS("Number colors"), FONTS("Number fonts") }
 
@@ -114,6 +114,8 @@ private val iconItems = Cosmetics.emblems.map { CollectionItem(it, CosmeticGroup
     Cosmetics.oceanPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.OCEAN) } +
     Cosmetics.gardenPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.GARDEN) } +
     Cosmetics.farmPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.FARM) }
+private val giftItems = GiftCosmetics.portraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.GIFTS) } +
+    GiftCosmetics.emblems.map { CollectionItem(it, CosmeticGroup.EMBLEM, IconFamily.GIFTS) }
 private val boardItems = Cosmetics.boards.map { CollectionItem(it, CosmeticGroup.BOARD) }
 private val inkItems = Cosmetics.inks.map { CollectionItem(it, CosmeticGroup.INK) }
 private val fontItems = Cosmetics.fonts.map { CollectionItem(it, CosmeticGroup.FONT) }
@@ -133,6 +135,8 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     val progress = remember(records, state.profile.ownedCosmeticIds) {
         Cosmetics.progressAll(records, state.profile.ownedCosmeticIds)
     }
+    val ownedGifts = giftItems.filter { it.id in state.profile.ownedCosmeticIds }
+    LaunchedEffect(ownedGifts.isEmpty()) { if (ownedGifts.isEmpty() && family == IconFamily.GIFTS) family = IconFamily.ALL }
     val look = state.appearance
     val open: (CollectionItem) -> Unit = { previewId = it.id }
 
@@ -196,7 +200,7 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
                 }
                 SectionTitle("${family.label} album")
             }
-            iconItems.filter { family == IconFamily.ALL || it.family == family }
+            if (family == IconFamily.GIFTS) ownedGifts else iconItems.filter { family == IconFamily.ALL || it.family == family }
         }
         CollectionCategory.BOARDS -> boardItems
         CollectionCategory.NUMBERS -> {
@@ -209,6 +213,10 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
         }
     }
     val (available, locked) = items.partition { it.isEquipped(look) || progress.getValue(it.id).unlocked }
+    if (category == CollectionCategory.ICONS && family == IconFamily.GIFTS) {
+        SectionTitle("${ownedGifts.size} collected")
+        if (ownedGifts.isNotEmpty()) CosmeticGrid(ownedGifts, progress, look, !state.busy, true, open)
+    } else {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Eyebrow("YOUR ALBUM", Gold)
         SectionTitle("${available.size} of ${items.size} available")
@@ -276,10 +284,10 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
             CosmeticGrid(visibleItems, progress, look, !state.busy, iconGallery = true, open = open)
         }
     } else if (category == CollectionCategory.ICONS && family == IconFamily.ALL) {
-        val albums = IconFamily.entries.filter { it != IconFamily.ALL }
+        val albums = IconFamily.entries.filter { it != IconFamily.ALL && (it != IconFamily.GIFTS || ownedGifts.isNotEmpty()) }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             albums.forEach { album ->
-                val chapterItems = iconItems.filter { it.family == album }
+                val chapterItems = if (album == IconFamily.GIFTS) ownedGifts else iconItems.filter { it.family == album }
                 val owned = chapterItems.count { it.isEquipped(look) || progress.getValue(it.id).unlocked }
                 val cover = chapterItems.firstOrNull { it.id == when (album) {
                     IconFamily.BASIC -> "tile"
@@ -295,7 +303,7 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
                     IconFamily.OCEAN -> TealLight
                     IconFamily.GARDEN -> GoldTint
                     IconFamily.FARM -> AmberLight
-                    IconFamily.DAILY -> GoldTint
+                    IconFamily.DAILY, IconFamily.GIFTS -> GoldTint
                     else -> Paper
                 }
                 Surface(onClick = {
@@ -312,9 +320,9 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(album.label, color = Forest, fontFamily = FontFamily.Serif,
                                 fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                            Text("$owned of ${chapterItems.size} available", color = Muted,
+                            Text(if (album == IconFamily.GIFTS) "$owned collected" else "$owned of ${chapterItems.size} available", color = Muted,
                                 style = MaterialTheme.typography.bodySmall)
-                            MilestoneTrack(owned, chapterItems.size)
+                            if (album != IconFamily.GIFTS) MilestoneTrack(owned, chapterItems.size)
                         }
                         GameIcon(GameSymbol.RIGHT, Forest, Modifier.size(18.dp))
                     }
@@ -323,6 +331,7 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
         }
     } else {
         if (visibleItems.isNotEmpty()) CosmeticGrid(visibleItems, progress, look, !state.busy, category == CollectionCategory.ICONS, open)
+    }
     }
     if (stylePreviewOpen) {
         AlertDialog(
@@ -334,7 +343,7 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
             }
         )
     }
-    allCollectionItems.firstOrNull { it.id == previewId }?.let { item ->
+    (allCollectionItems + ownedGifts).firstOrNull { it.id == previewId }?.let { item ->
         CosmeticPreview(item, progress.getValue(item.id), state, close = { previewId = null }, use = {
             actions.cosmetic(item.group.key, item.id)
             previewId = null

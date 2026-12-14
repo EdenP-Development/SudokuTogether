@@ -23,3 +23,7 @@ Daily Collection corrected integrated run 49200149090 passed. CosmeticRedeem fou
 
 ## Little Coo V1 — owner-approved artwork preservation (2026-12-13)
 Owner approved the simplified forest-green-outline artwork after comparison with original Fox, Owl, Robin and Honeybee. Final neutral portrait, twelve expressions and three gift emblems approved. Prepared archive reported 34 files, 3,273,493 bytes, expected SHA-256 fbc232dfe7645c870b8729cf91eff7e85488aa54c2f1b69e0ed3f9f1d5195249. Drive upload accepted: https://drive.google.com/file/d/1kdEwn8_e0-H7Z67_-uWuKsw1ytKe5_SD/view?usp=drivesdk. Uploaded bytes have not yet been independently downloaded and checked against receipt; GitHub binary transfer pending. Preserve source artwork, no regeneration. Hub main observed d37958848dd8c30e99eaff4b1d2aa7333cd3f4da; full delta review pending. Campaign remains inactive. Next verify archive bytes, transfer approved assets, integrate gift-only IDs, atomic save and native Settings UI; no public release changes.
+
+
+## Owner-approved visibility rule (December 14, 2026)
+Settings redemption is always discoverable. Gifts album appears only when at least one gift is owned; only owned gifts are displayed. No locked silhouettes, undiscovered counts or ordinary Collection completion denominator changes. Explicit restore may remove ownership and hide the album again. Keep campaign inactive until native acceptance. Runtime assets committed at 7e917a0; renderer at 6f0f565. Legacy room appearance uses safe fallback until capability negotiation is accepted.

@@ -313,19 +313,20 @@ object Cosmetics {
     }
 
     fun roomAppearance(a: Appearance): Appearance =
-        if (dailyEmblems.any { it.id == a.emblem }) a.copy(emblem = "tile") else a
+        a.copy(emblem = if (dailyEmblems.any { it.id == a.emblem } || GiftCosmetics.emblems.any { it.id == a.emblem }) "tile" else a.emblem,
+            portrait = if (GiftCosmetics.portraits.any { it.id == a.portrait }) "woodland_fox" else a.portrait)
 
     fun valid(a: Appearance): Boolean = inks.any { it.id == a.ink } &&
         boards.any { it.id == a.board } && fonts.any { it.id == a.font } &&
-        (emblems + dailyEmblems).any { it.id == a.emblem } && (a.portrait.isEmpty() || portraits.any { it.id == a.portrait })
+        (emblems + dailyEmblems + GiftCosmetics.emblems).any { it.id == a.emblem } && (a.portrait.isEmpty() || (portraits + GiftCosmetics.portraits).any { it.id == a.portrait })
     fun allowed(id: String, records: List<GameRecord>, owned: Collection<String> = emptyList()): Boolean =
         progress(id, records, owned)?.unlocked == true
     fun accessible(a: Appearance, records: List<GameRecord>, owned: Collection<String> = emptyList()): Appearance = Appearance(
         ink = a.ink.takeIf { id -> inks.any { it.id == id } && allowed(id, records, owned) } ?: "forest",
         board = a.board.takeIf { id -> boards.any { it.id == id } && allowed(id, records, owned) } ?: "classic",
         font = a.font.takeIf { id -> fonts.any { it.id == id } && allowed(id, records, owned) } ?: "clear",
-        emblem = a.emblem.takeIf { id -> (emblems + dailyEmblems).any { it.id == id } && allowed(id, records, owned) } ?: "tile",
-        portrait = a.portrait.takeIf { it.isEmpty() || (portraits.any { item -> item.id == it } && allowed(it, records, owned)) } ?: ""
+        emblem = a.emblem.takeIf { id -> (emblems + dailyEmblems + GiftCosmetics.emblems).any { it.id == id } && allowed(id, records, owned) } ?: "tile",
+        portrait = a.portrait.takeIf { it.isEmpty() || ((portraits + GiftCosmetics.portraits).any { item -> item.id == it } && allowed(it, records, owned)) } ?: ""
     )
 }
 
