@@ -187,4 +187,43 @@ class ProfileExchangeSocketTest {
             worker.join(5000)
         }
     }
+    @Test fun historicalProfileHostStillExchangesSummaryWithUpdatedGiftGuest() {
+        val frames = LinkedBlockingQueue<Message>()
+        val guests = LinkedBlockingQueue<ClientEvent>()
+        val session = game()
+        val identity = session.admitCanonicalGuest("Lucky Otter")
+        val pigeon = Appearance(portrait = "gift_pigeon_friend")
+        ServerSocket(0).use { server ->
+            val worker = thread(isDaemon = true) {
+                server.accept().use { socket ->
+                    socket.soTimeout = 5000
+                    val hello = Protocol.read(socket.getInputStream())
+                    frames.offer(hello)
+                    val capable = hello.text == ProfileExchange.CAPABILITY
+                    Protocol.write(socket.getOutputStream(), Message("welcome",
+                        snapshot = session.snapshotForGuest(), status = RoomStatus(true, true, true),
+                        token = identity.token, text = if (capable) ProfileExchange.CAPABILITY else ""))
+                    if (capable) {
+                        Protocol.write(socket.getOutputStream(), ProfileExchange.message(summary))
+                        frames.offer(Protocol.read(socket.getInputStream()))
+                        frames.offer(Protocol.read(socket.getInputStream()))
+                    }
+                }
+            }
+            GuestClient(listener = guests::offer).use { guest ->
+                guest.connect("127.0.0.1", server.localPort, "", "Lucky Otter",
+                    appearance = pigeon, profileSummary = summary)
+                val hello = await(frames) { true }
+                assertEquals(ProfileExchange.CAPABILITY, hello.text)
+                assertEquals(Cosmetics.roomAppearance(pigeon), hello.appearance)
+                assertEquals(summary, await(guests) { it.profileReceived }.peerProfile)
+                assertEquals(summary, ProfileExchange.decode(await(frames) { true }))
+                guest.changeAppearance(pigeon)
+                val style = await(frames) { true }
+                assertEquals("style", style.type)
+                assertEquals(Cosmetics.roomAppearance(pigeon), style.appearance)
+            }
+            worker.join(5000)
+        }
+    }
 }
