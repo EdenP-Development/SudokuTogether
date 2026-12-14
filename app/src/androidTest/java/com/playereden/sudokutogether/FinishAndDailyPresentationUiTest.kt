@@ -78,6 +78,27 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithText("Back home").performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun upcomingEventDoesNotLockOriginalDaily() {
+        var starts = 0
+        compose.setContent { SudokuTogetherTheme {
+            SudokuApp(GameUiState(todayDate = "2026-12-31"), polishActions().copy(daily = { starts++ }), {})
+        } }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_event_countdown").performScrollTo().assertTextEquals("1 day to go")
+        compose.onNodeWithTag("daily_today_action").performScrollTo().assertIsEnabled().performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals(1, starts) }
+    }
+
+    @Test fun eventLaunchDayShowsActiveState() {
+        compose.setContent { SudokuTogetherTheme {
+            SudokuApp(GameUiState(todayDate = "2027-01-01"), polishActions(), {})
+        } }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_event_active").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("daily_event_countdown").assertDoesNotExist()
+        compose.onNodeWithTag("daily_today_action").performScrollTo().assertIsEnabled()
+    }
+
     @Test fun dedicatedDailyMenuShowsRecentRecords() {
         val records = listOf(completed("yesterday", DAILY, "2026-11-16"),
             completed("lastweek", DAILY, "2026-11-10"))
