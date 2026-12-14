@@ -20,3 +20,6 @@ Keep campaign inactive until all four assets, catalog, persistence, UI, and comp
 
 ## Evidence
 Daily Collection corrected integrated run 49200149090 passed. CosmeticRedeem foundation 937a645 committed; production campaign map empty. Next add dedicated gift allowlist, tests, asset pipeline inventory, gift catalog and atomic Settings redemption.
+
+## Little Coo V1 — owner-approved artwork preservation (2026-12-13)
+Owner approved the simplified forest-green-outline artwork after comparison with original Fox, Owl, Robin and Honeybee. Final neutral portrait, twelve expressions and three gift emblems approved. Prepared archive reported 34 files, 3,273,493 bytes, expected SHA-256 fbc232dfe7645c870b8729cf91eff7e85488aa54c2f1b69e0ed3f9f1d5195249. Drive upload accepted: https://drive.google.com/file/d/1kdEwn8_e0-H7Z67_-uWuKsw1ytKe5_SD/view?usp=drivesdk. Uploaded bytes have not yet been independently downloaded and checked against receipt; GitHub binary transfer pending. Preserve source artwork, no regeneration. Hub main observed d37958848dd8c30e99eaff4b1d2aa7333cd3f4da; full delta review pending. Campaign remains inactive. Next verify archive bytes, transfer approved assets, integrate gift-only IDs, atomic save and native Settings UI; no public release changes.
