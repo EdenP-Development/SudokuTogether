@@ -134,6 +134,51 @@ class ProgressBackupTest {
         assertEquals(results, LocalPlayerStore(profileFile).current().dailyResults)
     }
 
+    @Test fun dailyLedgerCapacityAndNativeStorageTimings() {
+        // Descriptive emulator measurements, not physical-device latency promises.
+        // Use valid synthetic historical records; no annual eligibility is inferred.
+        for (count in listOf(365, 3653, DailyLedger.MAX_RESULTS)) {
+            val results = List(count) { index ->
+                val date = java.time.LocalDate.of(2027, 1, 1).plusDays(index.toLong()).toString()
+                DailyResult(date, recentId, "EASY", 1234L, false, 0, 0)
+            }
+            val file = File(root, "ledger-capacity-$count.json")
+            val store = LocalPlayerStore(file)
+            val start = android.os.SystemClock.elapsedRealtime()
+            store.update { it.copy(dailyResults = results) }
+            val initialMs = android.os.SystemClock.elapsedRealtime() - start
+            val timings = mutableListOf<Long>()
+            repeat(3) { index ->
+                val begin = android.os.SystemClock.elapsedRealtime()
+                store.update { it.copy(activeSolo = PersonalPlay.newSolo(DailySchedule.puzzle("2027-01-01", DailySchedule.LEGACY), 1000L + index)) }
+                timings += android.os.SystemClock.elapsedRealtime() - begin
+            }
+            val reopenStart = android.os.SystemClock.elapsedRealtime()
+            val reopened = LocalPlayerStore(file)
+            val reopenMs = android.os.SystemClock.elapsedRealtime() - reopenStart
+            assertEquals(results, reopened.current().dailyResults)
+            assertTrue(reopened.canSave)
+            assertTrue(reopened.current().dailyCollection.isEmpty())
+            assertTrue(file.length() <= LOCAL_PROFILE_MAX_BYTES)
+            val exportStart = android.os.SystemClock.elapsedRealtime()
+            val bytes = ProgressBackup.encode(reopened.current(), BackupSettings(), "1.0.0-beta.5")
+            val exportMs = android.os.SystemClock.elapsedRealtime() - exportStart
+            assertTrue(bytes.size <= ProgressBackup.MAX_BYTES)
+            val decodeStart = android.os.SystemClock.elapsedRealtime()
+            val preview = ProgressBackup.decode(bytes.inputStream())
+            val decodeMs = android.os.SystemClock.elapsedRealtime() - decodeStart
+            assertEquals(results, preview.progress.dailyResults)
+            val destinationFile = File(root, "ledger-restored-$count.json")
+            val destination = LocalPlayerStore(destinationFile)
+            val restoreStart = android.os.SystemClock.elapsedRealtime()
+            val restored = ProgressBackupStore(destinationFile, preferences).restore(destination, preview)
+            val restoreMs = android.os.SystemClock.elapsedRealtime() - restoreStart
+            assertEquals(results, restored.dailyResults)
+            assertEquals(results, LocalPlayerStore(destinationFile).current().dailyResults)
+            println("DAILY_STORAGE,$count,${file.length()},${bytes.size},$initialMs,${timings.joinToString(":")},$reopenMs,$exportMs,$decodeMs,$restoreMs")
+        }
+    }
+
     @Test fun portableRestoreKeepsDestinationIdentityAndRoomsAndUsesImportedResultsForStyles() {
         val source = LocalPlayerStore(File(root, "source.json"))
         val incoming = source.update { fixture(it.playerId) }
