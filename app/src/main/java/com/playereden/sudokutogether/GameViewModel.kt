@@ -282,6 +282,32 @@ class GameViewModel internal constructor(
         }
     }
 
+    private val _giftMessage = MutableStateFlow<GiftFeedback?>(null)
+    internal val giftMessage = _giftMessage.asStateFlow()
+
+    internal fun redeemGift(code: String) {
+        if (settingsLocked || _state.value.localSaveBlocked || _state.value.page !in listOf(Page.HOME, Page.PROFILE)) return
+        _giftMessage.value = null
+        _state.update { it.copy(busy = true) }
+        viewModelScope.launch(workDispatcher) {
+            try {
+                val receipt = localPlayer.redeemGift(code)
+                _state.update { it.copy(profile = receipt.profile) }
+                _giftMessage.value = when (receipt.status) {
+                    CosmeticRedeem.Status.INVALID -> GiftFeedback("That gift code isn't available.", false)
+                    CosmeticRedeem.Status.ALREADY_OWNED -> GiftFeedback("You already own this gift.", true)
+                    CosmeticRedeem.Status.REDEEMED -> GiftFeedback("Gift unlocked! Find it in your Collection.", true)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _giftMessage.value = GiftFeedback("Couldn't save your gift. Check storage and try again.", false)
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
     fun setName(name: String) {
         if (settingsLocked) return
         val selection = NameCollection.parseCanonical(name) ?: return

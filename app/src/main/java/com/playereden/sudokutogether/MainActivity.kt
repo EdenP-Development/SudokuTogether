@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(background, Forest.toArgb()), navigationBarStyle = SystemBarStyle.light(background, Forest.toArgb()))
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
+            val giftFeedback by model.giftMessage.collectAsStateWithLifecycle()
             val progressBackup by model.progressBackup.collectAsStateWithLifecycle()
             val modelReadiness by model.startup.collectAsStateWithLifecycle()
             val readiness = if (BuildConfig.DEBUG) StartupReadinessTestControl.override.value ?: modelReadiness else modelReadiness
@@ -102,6 +103,7 @@ class MainActivity : ComponentActivity() {
                     settingsLocked = progressBackup.working || progressBackup.recoveryRequired,
                     settingsExtra = {
                         musicPanel()
+                        GiftRedeemSettings(giftFeedback, !state.busy && !state.localSaveBlocked && !progressBackup.working && !progressBackup.recoveryRequired, model::redeemGift)
                         ProgressBackupSettings(
                             progressBackup,
                             enabled = !state.busy && !state.localSaveBlocked,
