@@ -399,6 +399,8 @@ class CollectionPolishUiTest {
         compose.onNodeWithText("6 of 61 available").assertExists()
         compose.onNodeWithTag("collection_album_GIFTS").performScrollTo().performClick()
         compose.onNodeWithText("1 collected").assertExists()
+        compose.onNodeWithTag("gift_pack_little_coo").assertExists()
+        compose.onNodeWithText("A Little Coo").assertExists()
         compose.onNodeWithTag("portrait_gift_pigeon_friend").assertExists()
         compose.onNodeWithTag("cosmetic_emblem_gift_pigeon_emblem").assertDoesNotExist()
         compose.onNodeWithTag("cosmetic_emblem_gift_soft_feather").assertDoesNotExist()
@@ -409,6 +411,7 @@ class CollectionPolishUiTest {
                 ownedCosmeticIds = com.playereden.sudokutogether.core.GiftCosmetics.pigeonPack))
         }
         compose.onNodeWithText("4 collected").assertExists()
+        compose.onNodeWithText("A Little Coo").assertExists()
         compose.onNodeWithTag("portrait_gift_pigeon_friend").performScrollTo().performClick()
         compose.onNodeWithText("Use icon").performClick()
         compose.onNodeWithTag("portrait_gift_pigeon_friend").assertIsSelected()
