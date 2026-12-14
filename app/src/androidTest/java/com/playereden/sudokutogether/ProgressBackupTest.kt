@@ -500,4 +500,40 @@ class ProgressBackupTest {
         assertEquals(restored, player.current())
     }
 
+    @Test fun giftPackAndEquippedGiftSurvivePortableExportAndRestore() {
+        val sourceFile = File(root, "gift-source.json")
+        val source = LocalPlayerStore(sourceFile)
+        val incoming = source.update { fixture(it.playerId).copy(
+            ownedCosmeticIds = GiftCosmetics.pigeonPack + "rose") }
+        check(preferences.edit().putString("cosmeticPortrait", "gift_pigeon_friend")
+            .putString("cosmeticEmblem", "gift_cozy_heart")
+            .putString("cosmeticInk", "rose").commit())
+        val bytes = ProgressBackupStore(sourceFile, preferences).export(source, "1.0.0-beta.5")
+        val decoded = ProgressBackup.decode(bytes.inputStream())
+        assertTrue(decoded.progress.ownedCosmeticIds.containsAll(GiftCosmetics.ids))
+        assertEquals("gift_pigeon_friend", decoded.settings.appearance.portrait)
+        assertEquals("gift_cozy_heart", decoded.settings.appearance.emblem)
+        val destination = LocalPlayerStore(profileFile)
+        val destinationId = destination.current().playerId
+        val backupStore = ProgressBackupStore(profileFile, preferences)
+        val restored = backupStore.restore(destination, decoded)
+        assertEquals(incoming.copy(playerId = destinationId), restored)
+        assertEquals(restored, LocalPlayerStore(profileFile).current())
+        assertEquals(decoded.settings.appearance, readAppearance())
+        assertTrue(Cosmetics.allowed("rose", restored.records, restored.ownedCosmeticIds))
+        assertEquals(incoming, LocalPlayerStore(sourceFile).current())
+
+        // Explicit restore of a gift-free backup removes gifts and rejects
+        // equipped gift IDs when the incoming ledger does not own them.
+        val noGifts = LocalPlayerData(playerId = "gift-free-source")
+        val oldBytes = ProgressBackup.encode(noGifts,
+            BackupSettings(appearance = decoded.settings.appearance), "1.0.0-beta.5")
+        val oldPreview = ProgressBackup.decode(oldBytes.inputStream())
+        val replaced = backupStore.restore(destination, oldPreview)
+        assertEquals(destinationId, replaced.playerId)
+        assertTrue(replaced.ownedCosmeticIds.none { it in GiftCosmetics.ids })
+        assertTrue(readAppearance().portrait !in GiftCosmetics.ids)
+        assertTrue(readAppearance().emblem !in GiftCosmetics.ids)
+        assertEquals(replaced, LocalPlayerStore(profileFile).current())
+    }
 }
