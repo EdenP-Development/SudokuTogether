@@ -130,7 +130,14 @@ import java.util.Locale
                     selectedDay?.let {
                         if (it.collected) Text("Selected calendar slot collected", color = Forest)
                     }
-                    Text("Calendar slots return each year.", color = Muted)
+                    val activation = DailySchedule.RELEASE_ACTIVATION_DATE
+                    Text(when {
+                        activation == null -> "Annual collection is not active yet."
+                        today.isBefore(LocalDate.parse(activation)) -> "Annual collection begins ${dailyDisplayDate(activation)}."
+                        else -> "Annual collection is active."
+                    }, color = Forest, modifier = Modifier.testTag("journal_annual_eligibility"))
+                    Text("Finish the day's new Daily on the same date after the event begins to collect its calendar slot. Hints and checks are welcome.", color = Muted)
+                    Text("Missed slots return each year. Older puzzles still count in your Journal. February 29 is outside the 365-slot collection.", color = Muted, fontSize = 12.sp)
                     HorizontalDivider(color = Rule)
                     Text("Daily rewards", color = Forest, fontWeight = FontWeight.Bold)
                     DailyRewards.catalog.forEach { reward ->
