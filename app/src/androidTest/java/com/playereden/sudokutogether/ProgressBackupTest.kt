@@ -87,6 +87,33 @@ class ProgressBackupTest {
         assertEquals(appearance, readAppearance())
     }
 
+    @Test fun legacyAndHybridDailySessionsSurviveRestartAndPortableRestore() {
+        val legacyDate = "2026-12-31"
+        val hybridDate = "2027-01-02"
+        val activation = "2027-01-01"
+        val sourceFile = File(root, "versioned-daily-source.json")
+        val source = LocalPlayerStore(sourceFile)
+        source.update { DailyChallenge.open(it, legacyDate, 1000L) }
+        source.update { DailyChallenge.openVersioned(it, hybridDate, hybridDate, 2000L, activation) }
+        val before = source.current()
+        assertEquals(listOf(DailySchedule.LEGACY, DailySchedule.HYBRID),
+            before.dailyProgress.map { it.scheduleVersion })
+        assertEquals("HARD", before.dailyProgress.last().solo.puzzle.difficulty)
+        assertEquals(before, LocalPlayerStore(sourceFile).current())
+        val bytes = ProgressBackup.encode(before, BackupSettings(), "1.0.0-beta.5")
+        val preview = ProgressBackup.decode(bytes.inputStream())
+        assertEquals(before.dailyProgress, preview.progress.dailyProgress)
+        val destination = LocalPlayerStore(profileFile)
+        val restored = ProgressBackupStore(profileFile, preferences).restore(destination, preview)
+        assertEquals(before.dailyProgress, restored.dailyProgress)
+        val reopened = LocalPlayerStore(profileFile).current()
+        assertEquals(restored, reopened)
+        assertEquals(reopened, DailyChallenge.openVersioned(reopened, legacyDate, hybridDate, 3000L, activation))
+        assertEquals(reopened, DailyChallenge.openVersioned(reopened, hybridDate, hybridDate, 3000L, activation))
+        assertTrue(reopened.dailyCollection.isEmpty())
+        assertTrue(reopened.dailyResults.isEmpty())
+    }
+
     @Test fun dailyJournalSurvivesRecordPruningRestartAndPortableRestore() {
         val results = List(3653) { index ->
             DailyResult(java.time.LocalDate.of(2027,1,1).plusDays(index.toLong()).toString(),
