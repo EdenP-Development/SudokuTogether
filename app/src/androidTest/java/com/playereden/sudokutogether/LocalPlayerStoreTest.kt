@@ -316,4 +316,44 @@ class LocalPlayerStoreTest {
             assertArrayEquals(backup, recovery.readBytes())
         }
     }
+    // Synthetic receipt evaluator isolates Android storage from the inactive production campaign.
+    private fun testGiftReceipt(profile: LocalPlayerData, code: String): CosmeticRedeem.Result {
+        if (CosmeticRedeem.normalize(code) != "TESTCOO")
+            return CosmeticRedeem.Result(CosmeticRedeem.Status.INVALID, profile)
+        val missing = GiftCosmetics.pigeonPack.filterNot { it in profile.ownedCosmeticIds }
+        if (missing.isEmpty()) return CosmeticRedeem.Result(CosmeticRedeem.Status.ALREADY_OWNED, profile)
+        return CosmeticRedeem.Result(CosmeticRedeem.Status.REDEEMED,
+            profile.copy(ownedCosmeticIds = (profile.ownedCosmeticIds + missing).distinct().sorted()), missing)
+    }
+
+    @Test fun successfulGiftReceiptRequiresVerifiedCommitAndRepeatDoesNotWrite() {
+        val file = target().also { it.writeText(json.encodeToString(saved())) }
+        val store = LocalPlayerStore(file)
+        val before = store.update { it.copy(ownedCosmeticIds = listOf("rose", "gift_soft_feather")) }
+        val receipt = store.redeemGiftWith("test-coo", ::testGiftReceipt)
+        assertEquals(CosmeticRedeem.Status.REDEEMED, receipt.status)
+        assertEquals(GiftCosmetics.ids - "gift_soft_feather", receipt.grantedIds.toSet())
+        assertEquals(receipt.profile, LocalPlayerStore(file).current())
+        assertEquals(before, receipt.profile.copy(ownedCosmeticIds = before.ownedCosmeticIds))
+        val primary = file.readBytes()
+        val recovery = File(file.path + ".recovery")
+        val backup = recovery.readBytes()
+        val repeat = store.redeemGiftWith("TESTCOO", ::testGiftReceipt)
+        assertEquals(CosmeticRedeem.Status.ALREADY_OWNED, repeat.status)
+        assertTrue(repeat.grantedIds.isEmpty())
+        assertArrayEquals(primary, file.readBytes())
+        assertArrayEquals(backup, recovery.readBytes())
+    }
+
+    @Test fun failedGiftCommitDoesNotReturnSuccessOrModifyExistingProgress() {
+        val file = target().also { it.writeText(json.encodeToString(saved())) }
+        val store = LocalPlayerStore(file)
+        val before = store.current()
+        val primary = file.readBytes()
+        File(file.path + ".recovery").also { check(it.mkdir()); File(it, "blocker").writeText("keep") }
+        assertThrows(IOException::class.java) { store.redeemGiftWith("TESTCOO", ::testGiftReceipt) }
+        assertEquals(before, store.current())
+        assertArrayEquals(primary, file.readBytes())
+        assertTrue(store.current().ownedCosmeticIds.none { it in GiftCosmetics.ids })
+    }
 }
