@@ -72,7 +72,7 @@ internal fun collectionIconLabelSize(name: String): Int = when {
     else -> 14
 }
 
-fun emblemName(id: String): String = (Cosmetics.emblems + Cosmetics.dailyEmblems).firstOrNull { it.id == id }?.name ?: "Gridkeeper"
+fun emblemName(id: String): String = (Cosmetics.emblems + Cosmetics.dailyEmblems + GiftCosmetics.emblems).firstOrNull { it.id == id }?.name ?: "Gridkeeper"
 
 fun styleLabel(a: Appearance): String = listOf(
     Cosmetics.inks.firstOrNull { it.id == a.ink }?.name ?: "Forest",
