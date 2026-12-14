@@ -5,7 +5,7 @@ import org.junit.Test
 
 class CosmeticRedeemTest {
     // Dedicated gift IDs are fixtures for the redemption transaction.
-    // The production campaign remains inactive.
+    // Synthetic catalogs remain isolated from the production campaign.
     private val fixture = mapOf("TESTGIFT" to listOf("gift_cozy_heart", "gift_pigeon_friend", "gift_cozy_heart"))
 
     @Test fun normalizationAcceptsFriendlyFormatting() {
@@ -37,8 +37,8 @@ class CosmeticRedeemTest {
             assertEquals(CosmeticRedeem.Status.INVALID, result.status)
             assertEquals(original, result.profile)
         }
-        assertEquals(original, CosmeticRedeem.redeem(original, "PIGEONLOVE").profile)
-        assertEquals(CosmeticRedeem.Status.INVALID, CosmeticRedeem.redeem(original, "PIGEONLOVE").status)
+        assertEquals(original, CosmeticRedeem.redeem(original, "UNKNOWNGIFT").profile)
+        assertEquals(CosmeticRedeem.Status.INVALID, CosmeticRedeem.redeem(original, "UNKNOWNGIFT").status)
     }
     @Test fun completePigeonPackGrantsAllFourAndPreservesExistingRewards() {
         val original = LocalPlayerData(ownedCosmeticIds = listOf("gift_soft_feather"))
@@ -57,6 +57,18 @@ class CosmeticRedeemTest {
         val repeat = CosmeticRedeem.redeemFromCatalog(partial.profile, "TESTCOO", catalog)
         assertEquals(CosmeticRedeem.Status.ALREADY_OWNED, repeat.status)
         assertEquals(partial.profile, repeat.profile)
+        assertTrue(repeat.grantedIds.isEmpty())
+    }
+    @Test fun productionLittleCooCampaignGrantsExactlyFourAndIsIdempotent() {
+        val before = LocalPlayerData()
+        val receipt = CosmeticRedeem.redeem(before, " pigeon-love ")
+        assertEquals(CosmeticRedeem.Status.REDEEMED, receipt.status)
+        assertEquals(GiftCosmetics.pigeonPack.toSet(), receipt.grantedIds.toSet())
+        assertEquals(4, receipt.grantedIds.size)
+        assertEquals(before, receipt.profile.copy(ownedCosmeticIds = before.ownedCosmeticIds))
+        val repeat = CosmeticRedeem.redeem(receipt.profile, "PIGEONLOVE")
+        assertEquals(CosmeticRedeem.Status.ALREADY_OWNED, repeat.status)
+        assertEquals(receipt.profile, repeat.profile)
         assertTrue(repeat.grantedIds.isEmpty())
     }
 }
