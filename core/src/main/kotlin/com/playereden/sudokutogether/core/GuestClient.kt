@@ -8,6 +8,8 @@ import java.util.concurrent.Executors
 class GuestClient(private val socketFactory: () -> Socket = { Socket() }, private val listener: (ClientEvent) -> Unit = {}) : AutoCloseable {
     private val reader = Executors.newSingleThreadExecutor(threads("sudoku-input"))
     @Volatile private var link: Link? = null
+    // Capability is scoped to the current connection, not the saved room.
+    private var giftCapable = false
     @Volatile private var latestSnapshot: Snapshot? = null
     @Volatile private var latestStatus: RoomStatus? = null
     private fun emit(event: ClientEvent) { runCatching { listener(event) } }
@@ -20,7 +22,7 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
         val socket = socketFactory()
         try {
             socket.connect(InetSocketAddress(host, port), 5000); socket.soTimeout = 8000; socket.tcpNoDelay = true
-            Protocol.write(socket.getOutputStream(), Message("hello", code = code, name = name, token = resumeToken, appearance = appearance, text = ProfileExchange.CAPABILITY))
+            Protocol.write(socket.getOutputStream(), Message("hello", code = code, name = name, token = resumeToken, appearance = RoomCapabilities.appearance(appearance, false), text = RoomCapabilities.CURRENT))
             val welcome = try { Protocol.read(socket.getInputStream()) }
                 catch (e: java.io.EOFException) {
                     throw IOException("Connection closed. Check that both phones use the same app version, then try again.", e)
@@ -33,11 +35,20 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
                 throw IOException("This is a different puzzle room. Rejoin your original room or start a new join.")
             if (welcome.token.length !in 32..128) throw IOException("Invalid rejoin credential")
             socket.soTimeout = 10_000
-            val current = Link(socket) { drop(it, "Connection paused. Reconnect to the host to continue.") }; link = current
-            latestSnapshot = welcome.snapshot; latestStatus = welcome.status
-            val profileCapable = welcome.text == ProfileExchange.CAPABILITY
+            val current = Link(socket) { drop(it, "Connection paused. Reconnect to the host to continue.") }
+            val profileCapable = RoomCapabilities.supportsProfile(welcome.text)
+            val supportsGifts = RoomCapabilities.supportsGifts(welcome.text)
+            synchronized(this) {
+                giftCapable = supportsGifts
+                latestSnapshot = welcome.snapshot; latestStatus = welcome.status
+                // Queue the initial upgrade before exposing the connection to style changes.
+                if (profileCapable) current.send(ProfileExchange.message(profileSummary))
+                val negotiated = RoomCapabilities.appearance(appearance, supportsGifts)
+                if (negotiated != RoomCapabilities.appearance(appearance, false))
+                    current.send(Message("style", appearance = negotiated))
+                link = current
+            }
             emit(ClientEvent(welcome.snapshot, welcome.status, welcome.token, history = welcome.lines))
-            if (profileCapable) current.send(ProfileExchange.message(profileSummary))
             reader.execute {
                 var latest: Snapshot = welcome.snapshot
                 var receivedProfile = false
@@ -91,7 +102,7 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
     private fun drop(current: Link, reason: String) {
         synchronized(this) {
             if (link !== current) return
-            link = null; latestSnapshot = null; latestStatus = null; current.close(); emit(ClientEvent(disconnected = true, message = reason))
+            link = null; giftCapable = false; latestSnapshot = null; latestStatus = null; current.close(); emit(ClientEvent(disconnected = true, message = reason))
         }
     }
     fun submit(operation: Operation) {
@@ -110,13 +121,14 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
         require(QuickChat.isPreset(text)) { "Choose an approved Quick Chat message." }
         (link ?: throw IOException("Reconnect to chat.")).send(Message("chat", text = text))
     }
-    fun changeAppearance(appearance: Appearance) {
+    fun changeAppearance(appearance: Appearance) = synchronized(this) {
         require(Cosmetics.valid(appearance))
-        (link ?: throw IOException("Reconnect to update your style.")).send(Message("style", appearance = appearance))
+        (link ?: throw IOException("Reconnect to update your style.")).send(
+            Message("style", appearance = RoomCapabilities.appearance(appearance, giftCapable)))
     }
     fun setForeground(active: Boolean) { link?.send(Message("presence", active = active)) }
     override fun close() {
-        synchronized(this) { val current = link; link = null; latestSnapshot = null; latestStatus = null; current?.close(); reader.shutdownNow() }
+        synchronized(this) { val current = link; link = null; giftCapable = false; latestSnapshot = null; latestStatus = null; current?.close(); reader.shutdownNow() }
     }
 }
 
