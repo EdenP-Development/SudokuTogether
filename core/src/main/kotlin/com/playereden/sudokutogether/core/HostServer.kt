@@ -124,7 +124,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
                 val attempts = failures.getOrPut(address) { mutableListOf() }.also { it.removeAll { time -> now - time > 60_000 } }
                 if (attempts.size >= 5) reject("Too many incorrect codes. Try again in a minute.")
                 if (session.requiresCode && hello.token == null && hello.code != code) { attempts.add(now); reject("That room code is incorrect.") }
-                val gifts = RoomCapabilities.supportsGifts(hello.text)
+                val gifts = RoomCapabilities.supportsGuestGifts(hello)
                 val identity = try { session.admitCanonicalGuest(hello.name, hello.token, RoomCapabilities.appearance(hello.appearance, gifts)) } catch (e: Exception) { reject(approvedRoomError(e.message.orEmpty())) }
                 incoming.soTimeout = 10_000
                 val snapshot = session.snapshotForGuest()
@@ -135,7 +135,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
                 syncPresence()
                 profileCapable = RoomCapabilities.supportsProfile(hello.text)
                 Protocol.write(incoming.getOutputStream(), Message("welcome", snapshot = RoomCapabilities.snapshot(snapshot, gifts), status = status(), token = identity.token, lines = chatHistory.toList(),
-                    text = RoomCapabilities.replyTo(hello.text)))
+                    text = RoomCapabilities.replyTo(hello)))
                 if (profileCapable) link.send(ProfileExchange.message(profileSummary))
                 emit()
             }
