@@ -17,10 +17,12 @@ import java.time.LocalDate
 object DailyLedger {
     // More than a century of daily results. Never silently prune.
     const val MAX_RESULTS = 40_000
+    private val puzzleIdPattern = Regex("[A-Za-z0-9][A-Za-z0-9_-]{0,127}")
+    private val supportedDifficulties = setOf("EASY", "MEDIUM", "HARD")
 
     fun fromRecord(record: GameRecord): DailyResult? {
         if (record.mode != DAILY || record.result != "SOLVED" || record.dailyDate == null ||
-            record.difficulty !in setOf("EASY", "MEDIUM", "HARD")) return null
+            record.difficulty !in supportedDifficulties) return null
         return DailyResult(record.dailyDate, record.puzzleId, record.difficulty!!,
             record.elapsedMs, record.assisted, record.hintsUsed, record.checksUsed)
     }
@@ -32,8 +34,8 @@ object DailyLedger {
             require(it.date.length == 10 && LocalDate.parse(it.date).toString() == it.date)
             // Preserve the identifier range already accepted by portable backups.
             // Canonical generated identity is checked separately at generation/board validation.
-            require(it.puzzleId.matches(Regex("[A-Za-z0-9][A-Za-z0-9_-]{0,127}")))
-            require(it.difficulty in setOf("EASY", "MEDIUM", "HARD"))
+            require(it.puzzleId.matches(puzzleIdPattern))
+            require(it.difficulty in supportedDifficulties)
             require(it.elapsedMs >= 0 && it.hintsUsed in 0..9999 && it.checksUsed in 0..9999)
             require((it.hintsUsed == 0 && it.checksUsed == 0) || it.assisted)
         }
