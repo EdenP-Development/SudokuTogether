@@ -36,6 +36,86 @@ class ProgressBackupTest {
         root.deleteRecursively()
     }
 
+    @Test fun hardExhaustionAndCancellationPreserveExistingSoloAndAllowRecovery() {
+        val app = context.applicationContext as android.app.Application
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val original = LocalPlayerStore(profileFile).update {
+            it.copy(activeSolo = PersonalPlay.newSolo(DailyChallenge.puzzle("2026-12-14"), 1000L))
+        }.activeSolo!!
+        val goodSeed = (2001L..2048L).first {
+            HumanSudoku.assess(Sudoku.generate(it, 24)).grade == HumanSudoku.Grade.HARD
+        }
+        val blocked = Sudoku.generate(goodSeed, 24)
+        val otherSeed = (2049L..3000L).first {
+            val puzzle = Sudoku.generate(it, 24)
+            puzzle.id != blocked.id && HumanSudoku.assess(puzzle).grade == HumanSudoku.Grade.HARD
+        }
+        check(preferences.edit().putString("difficulty", "HARD")
+            .putString("recentPuzzleIds", blocked.id).commit())
+        val phase = java.util.concurrent.atomic.AtomicInteger(0)
+        val calls = java.util.concurrent.atomic.AtomicInteger(0)
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val store = androidx.lifecycle.ViewModelStore()
+        lateinit var model: GameViewModel
+        fun await(predicate: () -> Boolean) {
+            val deadline = android.os.SystemClock.elapsedRealtime() + 60000
+            while (!predicate() && android.os.SystemClock.elapsedRealtime() < deadline)
+                android.os.SystemClock.sleep(25)
+            assertTrue("ViewModel did not reach expected state", predicate())
+        }
+        try {
+            instrumentation.runOnMainSync {
+                val factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                        GameViewModel(app, kotlinx.coroutines.Dispatchers.IO, root, settingsName) {
+                            calls.incrementAndGet()
+                            when (phase.get()) {
+                                0 -> goodSeed
+                                1 -> {
+                                    entered.countDown()
+                                    check(release.await(15, java.util.concurrent.TimeUnit.SECONDS))
+                                    otherSeed
+                                }
+                                else -> otherSeed
+                            }
+                        } as T
+                }
+                model = androidx.lifecycle.ViewModelProvider(store, factory)[GameViewModel::class.java]
+            }
+            await { model.startup.value == StartupReadiness.READY }
+            instrumentation.runOnMainSync { model.solo(false) }
+            await { !model.state.value.busy && model.state.value.message?.contains("previous puzzle was not replaced") == true }
+            assertEquals(400, calls.get())
+            assertEquals(original, LocalPlayerStore(profileFile).current().activeSolo)
+            assertEquals(blocked.id, preferences.getString("recentPuzzleIds", ""))
+            phase.set(1)
+            instrumentation.runOnMainSync { model.solo(false) }
+            assertTrue(entered.await(15, java.util.concurrent.TimeUnit.SECONDS))
+            instrumentation.runOnMainSync { model.home() }
+            release.countDown()
+            phase.set(2)
+            // A new request may queue behind the cancelled generator; its
+            // generation token must prevent the stale request from committing.
+            instrumentation.runOnMainSync { model.solo(true) }
+            await { !model.state.value.busy && model.state.value.snapshot?.sessionId == original.id }
+            assertEquals(original.puzzle, LocalPlayerStore(profileFile).current().activeSolo!!.puzzle)
+            assertEquals(blocked.id, preferences.getString("recentPuzzleIds", ""))
+            instrumentation.runOnMainSync { model.home(); model.solo(false) }
+            await { !model.state.value.busy && model.state.value.snapshot?.puzzle?.id == Sudoku.generate(otherSeed, 24).id }
+            val saved = LocalPlayerStore(profileFile).current().activeSolo!!
+            assertEquals(HumanSudoku.Grade.HARD, HumanSudoku.assess(saved.puzzle).grade)
+            assertNotEquals(original.id, saved.id)
+            instrumentation.runOnMainSync { model.home(); model.solo(true) }
+            await { !model.state.value.busy && model.state.value.snapshot?.sessionId == saved.id }
+            assertEquals(saved.puzzle, model.state.value.snapshot!!.puzzle)
+        } finally {
+            release.countDown()
+            instrumentation.runOnMainSync { store.clear() }
+        }
+    }
+
     @Test fun annualCollectionSurvivesOrdinaryUpdatesAndPortableRestore() {
         val entries = (0 until 365).map { index ->
             val date = java.time.LocalDate.of(2027,1,1).plusDays(index.toLong()).toString()
