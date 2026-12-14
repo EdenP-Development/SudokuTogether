@@ -25,7 +25,7 @@ data class MultiplayerProfileSummary(
         return counts.all { it in 0..MAX_RECORDS } &&
             counts.sumOf { it.toLong() } <= MAX_RECORDS.toLong() &&
             achievements in 0..Achievements.knownIds.size &&
-            cosmetics in 0..Cosmetics.knownIds.size &&
+            cosmetics in 0..(Cosmetics.knownIds - GiftCosmetics.ids).size &&
             featuredAchievementIds.size <= minOf(MAX_FEATURED, achievements) &&
             featuredAchievementIds.distinct().size == featuredAchievementIds.size &&
             featuredAchievementIds.all { it in Achievements.knownIds }
@@ -50,7 +50,7 @@ data class MultiplayerProfileSummary(
                 soloSolved = stats.soloWins, dailySolved = daily, coopSolved = stats.coopCompletions,
                 versusWins = stats.versusWins, versusLosses = stats.versusLosses,
                 versusDraws = stats.versusDraws, achievements = earned.size,
-                cosmetics = Cosmetics.progressAll(records, profile.ownedCosmeticIds).count { it.value.unlocked },
+                cosmetics = Cosmetics.progressAll(records, profile.ownedCosmeticIds).count { it.key !in GiftCosmetics.ids && it.value.unlocked },
                 featuredAchievementIds = featured.asSequence().filter { it in earned }.distinct()
                     .take(MAX_FEATURED).toList()
             ).also { check(it.isValid()) }
