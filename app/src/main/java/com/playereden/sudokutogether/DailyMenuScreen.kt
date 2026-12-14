@@ -28,6 +28,12 @@ internal fun dailyDisplayDate(date: String, compact: Boolean = false): String =
             if (compact) "MMM d, uuuu" else "MMMM d, uuuu", Locale.ENGLISH))
     } catch (_: java.time.DateTimeException) { date }
 
+/** Saved board and recorded result take precedence over the current schedule. */
+internal fun dailyDisplayedDifficulty(state: GameUiState): String =
+    state.profile.dailyProgress.firstOrNull { it.date == state.todayDate }?.solo?.puzzle?.difficulty
+        ?: state.profile.dailyResults.firstOrNull { it.date == state.todayDate }?.difficulty
+        ?: DailySchedule.difficulty(state.todayDate, DailySchedule.versionFor(state.todayDate, DailySchedule.RELEASE_ACTIVATION_DATE))
+
 /** Daily presentation only: opening this menu never creates or modifies a puzzle. */
 @Composable internal fun DailyMenuScreen(state: GameUiState, actions: GameActions, back: () -> Unit) {
     var journalOpen by remember { mutableStateOf(false) }
@@ -64,7 +70,7 @@ internal fun dailyDisplayDate(date: String, compact: Boolean = false): String =
             (state.message ?: state.saveIssue)?.let { Notice(it) }
             Surface(color = Paper, shape = RoundedCornerShape(19.dp), border = BorderStroke(1.dp, Rule)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(dailyDisplayDate(state.todayDate) + " · " + (saved?.solo?.puzzle?.difficulty ?: DailySchedule.difficulty(state.todayDate, DailySchedule.versionFor(state.todayDate, DailySchedule.RELEASE_ACTIVATION_DATE))).lowercase(Locale.ENGLISH).replaceFirstChar { it.uppercase() }, color = Muted,
+                    Text(dailyDisplayDate(state.todayDate) + " · " + difficultyName(dailyDisplayedDifficulty(state)), color = Muted,
                         modifier = Modifier.testTag("daily_display_date"))
                     Text(when { done -> "Completed"; saved != null -> "In progress"; else -> "Ready" }, color = Forest)
                     if (done && saved == null) {
