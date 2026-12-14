@@ -429,4 +429,10 @@ class CollectionPolishUiTest {
         compose.onNodeWithText("6 of 61 available").assertExists()
         compose.onNodeWithTag("portrait_gift_pigeon_friend").assertDoesNotExist()
     }
+    @Test fun giftEmblemsUseTheirRegisteredDisplayNames() {
+        assertEquals("Feathered Friend", emblemName("gift_pigeon_emblem"))
+        assertEquals("Soft Feather", emblemName("gift_soft_feather"))
+        assertEquals("With Love", emblemName("gift_cozy_heart"))
+        assertEquals("Gridkeeper", emblemName("unknown-emblem"))
+    }
 }
