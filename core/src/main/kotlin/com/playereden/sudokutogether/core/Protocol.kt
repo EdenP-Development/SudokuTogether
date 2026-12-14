@@ -51,6 +51,35 @@ internal object ProfileExchange {
         } catch (e: Exception) { throw IOException("Invalid profile summary", e) }
     }
 }
+/** Explicit, versioned capability advertisements within the existing handshake text.
+ * Unknown advertisements do not enable new behavior. Older peers remain supported.
+ */
+internal object RoomCapabilities {
+    const val GIFT_APPEARANCE = "gift-appearance-v1"
+    const val CURRENT = ProfileExchange.CAPABILITY + "," + GIFT_APPEARANCE
+
+    fun supportsProfile(text: String): Boolean =
+        text == ProfileExchange.CAPABILITY || text == CURRENT
+
+    fun supportsGifts(text: String): Boolean = text == CURRENT
+
+    fun replyTo(text: String): String = when {
+        supportsGifts(text) -> CURRENT
+        supportsProfile(text) -> ProfileExchange.CAPABILITY
+        else -> ""
+    }
+
+    // Daily emblems retain their established room fallback, even on new clients.
+    fun appearance(look: Appearance, giftCapable: Boolean): Appearance =
+        if (!giftCapable) Cosmetics.roomAppearance(look)
+        else look.copy(emblem = if (Cosmetics.dailyEmblems.any { it.id == look.emblem }) "tile" else look.emblem)
+
+    fun snapshot(snapshot: Snapshot, giftCapable: Boolean): Snapshot = snapshot.copy(
+        hostAppearance = appearance(snapshot.hostAppearance, giftCapable),
+        guestAppearance = appearance(snapshot.guestAppearance, giftCapable)
+    )
+}
+
 object Protocol {
     private val json = Json { encodeDefaults = true }
     fun read(input: InputStream): Message {
