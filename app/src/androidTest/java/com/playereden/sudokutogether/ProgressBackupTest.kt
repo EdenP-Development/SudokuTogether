@@ -56,6 +56,37 @@ class ProgressBackupTest {
         assertEquals(entries,LocalPlayerStore(profileFile).current().dailyCollection)
     }
 
+    @Test fun annualRewardOwnershipAndEquippedEmblemSurvivePortableRestore() {
+        val entries = (0 until 365).map { index ->
+            val date = java.time.LocalDate.of(2027, 1, 1).plusDays(index.toLong()).toString()
+            DailyCollectionEntry(DailyCollection.slot(date)!!, date)
+        }
+        val sourceFile = File(root, "annual-rewards-source.json")
+        val source = LocalPlayerStore(sourceFile)
+        val rewardIds = DailyRewards.catalog.map { it.id }.toSet()
+        assertTrue(source.current().ownedCosmeticIds.none { it in rewardIds })
+        for (threshold in listOf(1, 7, 30, 90, 180, 365)) {
+            val expected = DailyRewards.catalog.filter { it.requiredSlots <= threshold }.map { it.id }.toSet()
+            source.update { it.copy(dailyCollection = entries.take(threshold)) }
+            assertEquals(expected, source.current().ownedCosmeticIds.filter { it in rewardIds }.toSet())
+            assertEquals(expected, LocalPlayerStore(sourceFile).current().ownedCosmeticIds.filter { it in rewardIds }.toSet())
+        }
+        val appearance = Appearance(emblem = "daily_full_circle")
+        check(preferences.edit().putString("cosmeticEmblem", appearance.emblem).commit())
+        val bytes = ProgressBackupStore(sourceFile, preferences).export(source, "1.0.0-beta.5")
+        val preview = ProgressBackup.decode(bytes.inputStream())
+        assertEquals(appearance, preview.settings.appearance)
+        assertEquals(entries, preview.progress.dailyCollection)
+        val destination = LocalPlayerStore(profileFile)
+        val restored = ProgressBackupStore(profileFile, preferences).restore(destination, preview)
+        assertEquals(rewardIds, restored.ownedCosmeticIds.filter { it in rewardIds }.toSet())
+        assertEquals(appearance, readAppearance())
+        assertEquals(entries, LocalPlayerStore(profileFile).current().dailyCollection)
+        destination.update { it.copy(dailyCollection = emptyList(), ownedCosmeticIds = emptyList()) }
+        assertEquals(rewardIds, LocalPlayerStore(profileFile).current().ownedCosmeticIds.filter { it in rewardIds }.toSet())
+        assertEquals(appearance, readAppearance())
+    }
+
     @Test fun dailyJournalSurvivesRecordPruningRestartAndPortableRestore() {
         val results = List(3653) { index ->
             DailyResult(java.time.LocalDate.of(2027,1,1).plusDays(index.toLong()).toString(),
