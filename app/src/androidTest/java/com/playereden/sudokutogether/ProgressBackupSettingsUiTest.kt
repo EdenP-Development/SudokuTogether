@@ -3,6 +3,8 @@ package com.playereden.sudokutogether
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isEnabled
@@ -71,6 +73,25 @@ class ProgressBackupSettingsUiTest {
             saved.delete()
             incoming.delete()
         }
+    }
+
+
+    @Test fun giftSettingsAreDiscoverableAndInactiveCodeDoesNotModifyProfile() {
+        openSettings()
+        val model = compose.runOnUiThread { ViewModelProvider(compose.activity)[GameViewModel::class.java] }
+        val before = model.state.value.profile
+        val input = compose.onNodeWithTag("gift_code_input")
+        val redeem = compose.onNodeWithTag("gift_redeem_button")
+        input.performScrollTo().assertIsDisplayed().assertIsEnabled()
+        redeem.performScrollTo().assertIsNotEnabled()
+        input.performScrollTo().performTextInput("PIGEONLOVE")
+        redeem.performScrollTo().assertIsEnabled().performClick()
+        compose.waitUntil(30000) {
+            model.giftMessage.value?.message == "That gift code isn't available." && !model.state.value.busy
+        }
+        compose.onNodeWithText("That gift code isn't available.").performScrollTo().assertIsDisplayed()
+        assertEquals(before, model.state.value.profile)
+        assertEquals(false, model.giftMessage.value?.success)
     }
 
     private fun openSettings() {
