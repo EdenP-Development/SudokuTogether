@@ -8,6 +8,7 @@ import com.playereden.sudokutogether.core.Achievements
 import com.playereden.sudokutogether.core.Appearance
 import com.playereden.sudokutogether.core.Cosmetic
 import com.playereden.sudokutogether.core.Cosmetics
+import com.playereden.sudokutogether.core.GiftCosmetics
 import com.playereden.sudokutogether.core.GameRecord
 import com.playereden.sudokutogether.core.LocalPlayerData
 import com.playereden.sudokutogether.core.NameCollection
@@ -209,8 +210,8 @@ internal class ProgressBackupStore(
         fun cosmetic(key: String, group: List<Cosmetic>): String =
             value(key).takeIf { id -> group.any { it.id == id } } ?: defaultPreferences.getValue(key).content
         val appearance = Appearance(cosmetic("cosmeticInk", Cosmetics.inks), cosmetic("cosmeticBoard", Cosmetics.boards),
-            cosmetic("cosmeticFont", Cosmetics.fonts), cosmetic("cosmeticEmblem", Cosmetics.emblems),
-            cosmetic("cosmeticPortrait", Cosmetics.portraits))
+            cosmetic("cosmeticFont", Cosmetics.fonts), cosmetic("cosmeticEmblem", Cosmetics.emblems + Cosmetics.dailyEmblems + GiftCosmetics.emblems),
+            cosmetic("cosmeticPortrait", Cosmetics.portraits + GiftCosmetics.portraits))
         return BackupSettings(
             name = value("name").let { if (NameCollection.parseCanonical(it) != null) it else cleanPlayerName(it) },
             appearance = Cosmetics.accessible(appearance, profile.records, profile.ownedCosmeticIds),
