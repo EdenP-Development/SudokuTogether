@@ -7,8 +7,8 @@ object CosmeticRedeem {
     enum class Status { INVALID, ALREADY_OWNED, REDEEMED }
     data class Result(val status: Status, val profile: LocalPlayerData, val grantedIds: List<String> = emptyList())
 
-    // No public campaign is activated until its dedicated cosmetic assets are accepted.
-    private val campaigns: Map<String, List<String>> = emptyMap()
+    // Owner-approved Little Coo artwork; development-branch activation for acceptance.
+    private val campaigns: Map<String, List<String>> = mapOf("PIGEONLOVE" to GiftCosmetics.pigeonPack)
 
     fun normalize(input: String): String? {
         if (input.length > 80) return null
