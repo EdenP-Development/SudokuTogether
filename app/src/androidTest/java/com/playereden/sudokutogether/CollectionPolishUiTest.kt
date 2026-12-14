@@ -375,4 +375,55 @@ class CollectionPolishUiTest {
         compose.onNodeWithText("Close").performClick()
     }
 
+    @Test fun giftsAppearOnlyForOwnedItemsAndNeverChangeOrdinaryTotals() {
+        val state = mutableStateOf(GameUiState(page = Page.PROFILE))
+        val actions = polishActions(cosmetic = { group, id ->
+            assertTrue(id in com.playereden.sudokutogether.core.GiftCosmetics.ids)
+            val look = state.value.appearance
+            state.value = state.value.copy(appearance = when (group) {
+                "portrait" -> look.copy(portrait = id)
+                "emblem" -> look.copy(emblem = id, portrait = "")
+                else -> error("Unexpected gift group: $group")
+            })
+        })
+        compose.setContent { SudokuTogetherTheme { SudokuApp(state.value, actions, {}) } }
+        compose.onNodeWithTag("nav_collection").performClick()
+        compose.onNodeWithText("6 of 61 available").assertExists()
+        compose.onNodeWithTag("collection_album_GIFTS").assertDoesNotExist()
+
+        // Seed ownership only: this is a Collection UI test, not a redemption transaction.
+        compose.runOnIdle {
+            state.value = state.value.copy(profile = state.value.profile.copy(
+                ownedCosmeticIds = listOf("gift_pigeon_friend")))
+        }
+        compose.onNodeWithText("6 of 61 available").assertExists()
+        compose.onNodeWithTag("collection_album_GIFTS").performScrollTo().performClick()
+        compose.onNodeWithText("1 collected").assertExists()
+        compose.onNodeWithTag("portrait_gift_pigeon_friend").assertExists()
+        compose.onNodeWithTag("cosmetic_emblem_gift_pigeon_emblem").assertDoesNotExist()
+        compose.onNodeWithTag("cosmetic_emblem_gift_soft_feather").assertDoesNotExist()
+        compose.onNodeWithTag("cosmetic_emblem_gift_cozy_heart").assertDoesNotExist()
+
+        compose.runOnIdle {
+            state.value = state.value.copy(profile = state.value.profile.copy(
+                ownedCosmeticIds = com.playereden.sudokutogether.core.GiftCosmetics.pigeonPack))
+        }
+        compose.onNodeWithText("4 collected").assertExists()
+        compose.onNodeWithTag("portrait_gift_pigeon_friend").performScrollTo().performClick()
+        compose.onNodeWithText("Use icon").performClick()
+        compose.onNodeWithTag("portrait_gift_pigeon_friend").assertIsSelected()
+        compose.onNodeWithTag("cosmetic_emblem_gift_pigeon_emblem").assertExists()
+        compose.onNodeWithTag("cosmetic_emblem_gift_soft_feather").assertExists()
+        compose.onNodeWithTag("cosmetic_emblem_gift_cozy_heart").performScrollTo().performClick()
+        compose.onNodeWithText("Use icon").performClick()
+        compose.onNodeWithTag("cosmetic_emblem_gift_cozy_heart").assertIsSelected()
+
+        // Simulate a restore that replaces the profile with no gift ownership.
+        compose.runOnIdle {
+            state.value = state.value.copy(profile = LocalPlayerData(), appearance = Appearance())
+        }
+        compose.onNodeWithTag("collection_album_GIFTS").assertDoesNotExist()
+        compose.onNodeWithText("6 of 61 available").assertExists()
+        compose.onNodeWithTag("portrait_gift_pigeon_friend").assertDoesNotExist()
+    }
 }
