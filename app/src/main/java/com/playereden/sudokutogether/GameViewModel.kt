@@ -73,7 +73,8 @@ data class GameUiState(
 
 class GameViewModel internal constructor(
     application: Application, private val workDispatcher: CoroutineDispatcher,
-    storageRoot: File, settingsName: String
+    storageRoot: File, settingsName: String,
+    private val hardSeedOverride: (() -> Long)? = null
 ) : AndroidViewModel(application) {
     @JvmOverloads constructor(application: Application, workDispatcher: CoroutineDispatcher = Dispatchers.IO) :
         this(application, workDispatcher, application.filesDir, "settings")
@@ -568,7 +569,7 @@ class GameViewModel internal constructor(
         }
         val puzzle = when {
             grade == HumanSudoku.Grade.HARD ->
-                PuzzleSupply.nextInteractiveHard(recent, puzzleRandom::nextLong) {
+                PuzzleSupply.nextInteractiveHard(recent, hardSeedOverride ?: puzzleRandom::nextLong) {
                     if (generation.get() != token || backupLocked)
                         throw CancellationException("Puzzle request superseded")
                 }.puzzle
