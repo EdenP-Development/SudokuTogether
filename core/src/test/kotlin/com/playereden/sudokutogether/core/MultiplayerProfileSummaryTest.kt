@@ -47,4 +47,13 @@ class MultiplayerProfileSummaryTest {
         assertFalse(empty.copy(achievements = 2, featuredAchievementIds = listOf("first-grid", "first-grid")).isValid())
         assertFalse(empty.copy(achievements = 0, featuredAchievementIds = listOf("first-grid")).isValid())
     }
+    @Test fun supporterGiftsDoNotInflateOrdinaryProfileProgress() {
+        val profile = LocalPlayerData(ownedCosmeticIds = listOf("rose"))
+        val ordinary = requireNotNull(MultiplayerProfileSummary.from(profile, true))
+        val gifted = profile.copy(ownedCosmeticIds = profile.ownedCosmeticIds + GiftCosmetics.pigeonPack)
+        assertEquals(ordinary, MultiplayerProfileSummary.from(gifted, true))
+        val ordinaryMaximum = (Cosmetics.knownIds - GiftCosmetics.ids).size
+        assertTrue(ordinary.copy(cosmetics = ordinaryMaximum).isValid())
+        assertFalse(ordinary.copy(cosmetics = ordinaryMaximum + 1).isValid())
+    }
 }
