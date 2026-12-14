@@ -55,6 +55,8 @@ internal object ProfileExchange {
  * Unknown advertisements do not enable new behavior. Older peers remain supported.
  */
 internal object RoomCapabilities {
+    // The hello cell field is unused by historical v11 hosts. Preserve their exact profile text.
+    const val HELLO_GIFT_MARKER = -2
     const val GIFT_APPEARANCE = "gift-appearance-v1"
     const val CURRENT = ProfileExchange.CAPABILITY + "," + GIFT_APPEARANCE
 
@@ -63,9 +65,12 @@ internal object RoomCapabilities {
 
     fun supportsGifts(text: String): Boolean = text == CURRENT
 
-    fun replyTo(text: String): String = when {
-        supportsGifts(text) -> CURRENT
-        supportsProfile(text) -> ProfileExchange.CAPABILITY
+    fun supportsGuestGifts(hello: Message): Boolean = hello.type == "hello" &&
+        hello.text == ProfileExchange.CAPABILITY && hello.cell == HELLO_GIFT_MARKER
+
+    fun replyTo(hello: Message): String = when {
+        supportsGuestGifts(hello) -> CURRENT
+        supportsProfile(hello.text) -> ProfileExchange.CAPABILITY
         else -> ""
     }
 
