@@ -127,7 +127,11 @@ class Beta3VisualCaptureTest {
             page = Page.PROFILE, name = "Happy Maple Fox",
             profile = LocalPlayerData(ownedCosmeticIds = GiftCosmetics.pigeonPack),
             appearance = Appearance(portrait = "gift_pigeon_friend")))
-        compose.setContent { SudokuTogetherTheme { SudokuApp(state.value, polishActions(), {}) } }
+        compose.setContent { SudokuTogetherTheme {
+            SudokuApp(state.value, polishActions(), {}, settingsExtra = {
+                GiftRedeemSettings(feedback = null, enabled = true, redeem = {})
+            })
+        } }
         compose.onNodeWithTag("profile_player_card").assertIsDisplayed()
         capture("11-gift-equipped-profile")
         compose.onNodeWithTag("nav_collection").performClick()
