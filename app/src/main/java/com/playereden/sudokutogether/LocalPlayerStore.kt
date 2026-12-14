@@ -107,6 +107,14 @@ class LocalPlayerStore internal constructor(file: File, private val profileMaxBy
         return data
     }
 
+    /** Return a successful gift receipt only after the existing verified save commits. */
+    @Synchronized fun redeemGift(input: String): CosmeticRedeem.Result {
+        val receipt = CosmeticRedeem.redeem(data, input)
+        if (receipt.status != CosmeticRedeem.Status.REDEEMED) return receipt
+        val saved = update { receipt.profile }
+        return receipt.copy(profile = saved)
+    }
+
     @Synchronized internal fun replaceForRestore(next: LocalPlayerData, rollback: Boolean) {
         if (!canSave && (!rollback || !preserveSources(sources(atomic) + sources(recovery)))) {
             throw IOException("Existing local progress needs recovery. It has not been replaced.")
