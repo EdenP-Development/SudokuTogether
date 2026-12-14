@@ -99,4 +99,92 @@ class ProfileExchangeSocketTest {
             }
         }
     }
+    @Test fun giftCapablePeersExchangeActualStylesAndProfiles() {
+        val hosts = LinkedBlockingQueue<HostEvent>()
+        val guests = LinkedBlockingQueue<ClientEvent>()
+        val pigeon = Appearance(portrait = "gift_pigeon_friend")
+        val heart = Appearance(emblem = "gift_cozy_heart")
+        HostServer(game(), hosts::offer).use { host ->
+            host.setHostAppearance(pigeon)
+            host.configureProfileSummary(summary)
+            GuestClient(listener = guests::offer).use { guest ->
+                guest.connect("127.0.0.1", host.start(), "", "Lucky Otter",
+                    appearance = heart, profileSummary = summary)
+                assertEquals(pigeon, await(guests) { it.token != null }.snapshot!!.hostAppearance)
+                assertEquals(summary, await(guests) { it.profileReceived }.peerProfile)
+                assertEquals(heart, await(hosts) { it.snapshot.guestAppearance == heart }.snapshot.guestAppearance)
+                assertEquals(heart, await(guests) { it.snapshot?.guestAppearance == heart }.snapshot!!.guestAppearance)
+                guest.changeAppearance(pigeon)
+                assertEquals(pigeon, await(guests) { it.snapshot?.guestAppearance == pigeon }.snapshot!!.guestAppearance)
+                host.setHostAppearance(heart)
+                assertEquals(heart, await(guests) { it.snapshot?.hostAppearance == heart }.snapshot!!.hostAppearance)
+            }
+        }
+    }
+
+    @Test fun legacyGuestReceivesFallbackAndReconnectNegotiatesAgain() {
+        val hosts = LinkedBlockingQueue<HostEvent>()
+        val pigeon = Appearance(portrait = "gift_pigeon_friend")
+        val heart = Appearance(emblem = "gift_cozy_heart")
+        HostServer(game(), hosts::offer).use { host ->
+            host.setHostAppearance(pigeon)
+            val port = host.start()
+            val token = Socket("127.0.0.1", port).use { socket ->
+                socket.soTimeout = 5000
+                Protocol.write(socket.getOutputStream(), Message("hello", name = "Lucky Otter",
+                    text = ProfileExchange.CAPABILITY))
+                val welcome = Protocol.read(socket.getInputStream())
+                assertEquals(ProfileExchange.CAPABILITY, welcome.text)
+                assertEquals(Cosmetics.roomAppearance(pigeon), welcome.snapshot!!.hostAppearance)
+                assertEquals("profile_summary", Protocol.read(socket.getInputStream()).type)
+                host.setHostAppearance(heart)
+                var message = Protocol.read(socket.getInputStream())
+                while (message.type == "ping") {
+                    Protocol.write(socket.getOutputStream(), Message("pong"))
+                    message = Protocol.read(socket.getInputStream())
+                }
+                assertEquals("state", message.type)
+                assertEquals(Cosmetics.roomAppearance(heart), message.snapshot!!.hostAppearance)
+                assertEquals(heart, host.session.snapshot().hostAppearance)
+                requireNotNull(welcome.token)
+            }
+            await(hosts) { !it.peerConnected && it.status.reserved }
+            val guests = LinkedBlockingQueue<ClientEvent>()
+            GuestClient(listener = guests::offer).use { guest ->
+                guest.connect("127.0.0.1", port, "", "Lucky Otter", resumeToken = token, appearance = pigeon)
+                assertEquals(heart, await(guests) { it.token != null }.snapshot!!.hostAppearance)
+                assertEquals(pigeon, await(guests) { it.snapshot?.guestAppearance == pigeon }.snapshot!!.guestAppearance)
+            }
+        }
+    }
+
+    @Test fun legacyHostReceivesOnlyCompatibleGiftStyles() {
+        val frames = LinkedBlockingQueue<Message>()
+        val session = game()
+        val identity = session.admitCanonicalGuest("Lucky Otter")
+        val pigeon = Appearance(portrait = "gift_pigeon_friend")
+        val heart = Appearance(emblem = "gift_cozy_heart")
+        ServerSocket(0).use { server ->
+            val worker = thread(isDaemon = true) {
+                server.accept().use { socket ->
+                    socket.soTimeout = 5000
+                    frames.offer(Protocol.read(socket.getInputStream()))
+                    Protocol.write(socket.getOutputStream(), Message("welcome",
+                        snapshot = session.snapshotForGuest(), status = RoomStatus(true, true, true), token = identity.token))
+                    frames.offer(Protocol.read(socket.getInputStream()))
+                }
+            }
+            GuestClient().use { guest ->
+                guest.connect("127.0.0.1", server.localPort, "", "Lucky Otter", appearance = pigeon)
+                val hello = await(frames) { true }
+                assertEquals("hello", hello.type)
+                assertEquals(Cosmetics.roomAppearance(pigeon), hello.appearance)
+                guest.changeAppearance(heart)
+                val style = await(frames) { true }
+                assertEquals("style", style.type)
+                assertEquals(Cosmetics.roomAppearance(heart), style.appearance)
+            }
+            worker.join(5000)
+        }
+    }
 }
