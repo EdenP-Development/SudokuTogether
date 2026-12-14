@@ -6,15 +6,20 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 
 /**
- * Candidate versioned Daily contract. No activation date is selected here;
+ * Versioned Daily contract for A Year of Puzzles;
  * existing DailyChallenge.puzzle remains the v1 implementation.
  * Changes to generation dependencies require golden-fixture verification.
  */
 object DailySchedule {
     const val LEGACY = 1
     const val HYBRID = 2
-    // Intentionally disabled until a common release activation date is approved.
-    val RELEASE_ACTIVATION_DATE: String? = null
+    // Owner-approved local calendar launch. Preserve v1 before this boundary.
+    val RELEASE_ACTIVATION_DATE: String? = "2027-01-01"
+
+    fun daysUntilActivation(date: String, activationDate: String? = RELEASE_ACTIVATION_DATE): Long? {
+        val today = parse(date)
+        return activationDate?.let { java.time.temporal.ChronoUnit.DAYS.between(today, parse(it)).coerceAtLeast(0L) }
+    }
     private const val SALT = "SudokuTogether/daily-v2/"
     private const val HARD_ATTEMPTS = 1600
 
