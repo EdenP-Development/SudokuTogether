@@ -4,9 +4,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CosmeticRedeemTest {
-    // Existing cosmetic IDs are fixtures for the redemption transaction only.
-    // Production gift eligibility will be narrowed to the dedicated Gifts catalog.
-    private val fixture = mapOf("TESTGIFT" to listOf("rose", "woodland_beaver", "rose"))
+    // Dedicated gift IDs are fixtures for the redemption transaction.
+    // The production campaign remains inactive.
+    private val fixture = mapOf("TESTGIFT" to listOf("gift_cozy_heart", "gift_pigeon_friend", "gift_cozy_heart"))
 
     @Test fun normalizationAcceptsFriendlyFormatting() {
         assertEquals("TESTGIFT", CosmeticRedeem.normalize("  test-gift "))
@@ -21,7 +21,7 @@ class CosmeticRedeemTest {
         val original = LocalPlayerData()
         val result = CosmeticRedeem.redeemFromCatalog(original, "test-gift", fixture)
         assertEquals(CosmeticRedeem.Status.REDEEMED, result.status)
-        assertEquals(setOf("rose", "woodland_beaver"), result.grantedIds.toSet())
+        assertEquals(setOf("gift_cozy_heart", "gift_pigeon_friend"), result.grantedIds.toSet())
         assertEquals(original, result.profile.copy(ownedCosmeticIds = original.ownedCosmeticIds))
         val repeat = CosmeticRedeem.redeemFromCatalog(result.profile, "TESTGIFT", fixture)
         assertEquals(CosmeticRedeem.Status.ALREADY_OWNED, repeat.status)
@@ -31,8 +31,8 @@ class CosmeticRedeemTest {
 
     @Test fun invalidCampaignsDoNotModifyOwnership() {
         val original = LocalPlayerData()
-        for (ids in listOf(emptyList(), listOf("rose", "unknown-item"),
-            listOf("rose", "daily_full_circle"))) {
+        for (ids in listOf(emptyList(), listOf("gift_cozy_heart", "unknown-item"),
+            listOf("gift_cozy_heart", "daily_full_circle"), listOf("rose"))) {
             val result = CosmeticRedeem.redeemFromCatalog(original, "TESTGIFT", mapOf("TESTGIFT" to ids))
             assertEquals(CosmeticRedeem.Status.INVALID, result.status)
             assertEquals(original, result.profile)

@@ -210,7 +210,7 @@ object Cosmetics {
     val dailyEmblems = dailyEmblemEntries.map(CatalogEntry::cosmetic)
 
     /** Ownership survives record retention and later tuning of unlock thresholds. */
-    val knownIds: Set<String> get() = entries.keys
+    val knownIds: Set<String> get() = entries.keys + GiftCosmetics.ids
 
     fun preserveEarned(profile: LocalPlayerData): LocalPlayerData {
         val counts = totals(profile.records, profile.dailyResults, profile.dailyCollection.size)
@@ -302,12 +302,14 @@ object Cosmetics {
 
     /** The same milestone controls the preview and the equip permission. */
     fun progress(id: String, records: List<GameRecord>, owned: Collection<String> = emptyList()): CosmeticProgress? =
-        entries[id]?.let { progress(it, totals(records), id in owned) }
+        if (id in GiftCosmetics.ids) CosmeticProgress(0, 1, GiftCosmetics.owns(id, owned))
+        else entries[id]?.let { progress(it, totals(records), id in owned) }
 
     /** Collection-wide progress with one record scan, even as new items arrive. */
     fun progressAll(records: List<GameRecord>, owned: Collection<String> = emptyList()): Map<String, CosmeticProgress> {
         val counts = totals(records)
-        return entries.mapValues { (id, entry) -> progress(entry, counts, id in owned) }
+        return entries.mapValues { (id, entry) -> progress(entry, counts, id in owned) } +
+            GiftCosmetics.ids.associateWith { CosmeticProgress(0, 1, GiftCosmetics.owns(it, owned)) }
     }
 
     fun roomAppearance(a: Appearance): Appearance =

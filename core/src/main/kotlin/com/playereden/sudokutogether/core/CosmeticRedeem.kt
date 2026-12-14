@@ -22,8 +22,7 @@ object CosmeticRedeem {
     internal fun redeemFromCatalog(profile: LocalPlayerData, input: String, catalog: Map<String, List<String>>): Result {
         val code = normalize(input) ?: return Result(Status.INVALID, profile)
         val ids = catalog[code]?.distinct() ?: return Result(Status.INVALID, profile)
-        val annualIds = DailyRewards.catalog.map { it.id }.toSet()
-        if (ids.isEmpty() || ids.any { it !in Cosmetics.knownIds || it in annualIds })
+        if (ids.isEmpty() || ids.any { it !in GiftCosmetics.ids })
             return Result(Status.INVALID, profile)
         val owned = Cosmetics.preserveEarned(profile)
         val granted = ids.filter { !Cosmetics.allowed(it, owned.records, owned.ownedCosmeticIds) }
