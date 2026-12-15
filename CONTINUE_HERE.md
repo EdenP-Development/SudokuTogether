@@ -1,3 +1,6 @@
+## V1-VIS-01 — Native evidence retrieved and reviewed (2026-12-14)
+160 native tests and 27 captures passed at 282078d, run 49457440600; original artifact 16840578407 independently SHA256/CRC verified and all captures inspected. See docs/V1-WHOLE-GAME-AUDIT.md for contrast, starter guidance and Join inset findings. Durable off-provider archive still pending. Historical gift timeout did not recur; cause not established. Next correct demonstrated polish issues and verify actual Activity layout. No release authorized.
+
 ## V1-AUDIT-01 — Historical puzzle evidence reconciled (2026-12-14)
 See docs/V1-WHOLE-GAME-AUDIT.md. Historical longevity, Hard recovery, independent 1000-request sample, and 3653-date hybrid schedule evidence recorded; no generator rewrite indicated. Current source delta and physical latency still open. Native 49457031925 failed only Little Coo timeout; diagnostic run 49457440600 pending. No release authorized.
 
