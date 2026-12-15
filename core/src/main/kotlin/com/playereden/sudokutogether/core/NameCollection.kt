@@ -205,6 +205,18 @@ object NameCollection {
         NameWord("last.comet", "Comet", NameSlot.LAST, "solo-250")
     )
 
+    // Freeze the historical v11 vocabulary boundary. Future content must not expand it.
+    private val legacyWordIds = words.take(171).map { it.id }.toSet()
+
+    internal fun legacyRoomName(name: String): String {
+        val selected = parseCanonical(name) ?: return "Friendly Fox"
+        return requireNotNull(display(PlayerNameSelection(
+            selected.firstId.takeIf { it in legacyWordIds } ?: "first.friendly",
+            selected.middleId?.takeIf { it in legacyWordIds },
+            selected.lastId.takeIf { it in legacyWordIds } ?: "last.fox"
+        )))
+    }
+
     private val byId = words.associateBy { it.id }
     private val byLabel = words.associateBy { it.slot to it.label }
     // Reserved explicit combination exclusions, to be populated after catalog review.
