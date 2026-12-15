@@ -49,8 +49,8 @@ class CompletionHighlightsTest {
         val after = saved(before.copy(records = listOf(record)))
         val rewards = CompletionRewards.forSavedTransition(before, after, record.id)
         assertEquals(listOf("First Grid"), rewards.achievements)
-        assertEquals(setOf("First", "Acorn", "Solver"), rewards.nameWords.map { it.label }.toSet())
-        assertEquals(3, rewards.nameWords.size)
+        assertEquals(setOf("First", "Acorn", "Solver", "Adventurous", "Cloverfield", "Duck"), rewards.nameWords.map { it.label }.toSet())
+        assertEquals(6, rewards.nameWords.size)
         assertTrue(rewards.nameWords.all { it.achievementId == "first-grid" })
         assertTrue("Rabbit" in rewards.cosmetics)
     }
