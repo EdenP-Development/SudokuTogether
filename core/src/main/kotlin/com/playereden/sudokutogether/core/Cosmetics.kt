@@ -246,7 +246,7 @@ object Cosmetics {
     val knownIds: Set<String> get() = entries.keys + GiftCosmetics.ids
 
     fun preserveEarned(profile: LocalPlayerData): LocalPlayerData {
-        val counts = totals(profile.records, profile.dailyResults, profile.dailyCollection.size)
+        val counts = totals(profile.records, profile.dailyResults, profile.dailyCollection.size, profile.archivedSoloTotals)
         val fromCurrentRecords = entries.mapValues { (_, entry) -> progress(entry, counts) }.filterValues { it.unlocked && it.target > 0 }.keys
         val owned = (profile.ownedCosmeticIds + fromCurrentRecords).distinct().sorted()
         return if (profile.ownedCosmeticIds == owned) profile else profile.copy(ownedCosmeticIds = owned)
@@ -269,13 +269,13 @@ object Cosmetics {
     }
 
     /** One deduplicated pass across locally stored records for every catalog item. */
-    private fun totals(records: List<GameRecord>, journal: List<DailyResult> = emptyList(), annualSlots: Int = 0): Totals {
-        var finish = 0
-        var solo = 0
+    private fun totals(records: List<GameRecord>, journal: List<DailyResult> = emptyList(), annualSlots: Int = 0, archivedSolo: LifetimeTotals = LifetimeTotals()): Totals {
+        var finish = archivedSolo.solo.solved.toInt()
+        var solo = archivedSolo.solo.solved.toInt()
         var coop = 0
         var race = 0
-        var mediumSolo = 0
-        var hardSolo = 0
+        var mediumSolo = archivedSolo.medium.solved.toInt()
+        var hardSolo = archivedSolo.hard.solved.toInt()
         var cleanSolo = 0
         val dailyDates = HashSet<String>()
         journal.forEach { dailyDates.add(it.date) }
@@ -339,8 +339,10 @@ object Cosmetics {
         else entries[id]?.let { progress(it, totals(records), id in owned) }
 
     /** Collection-wide progress with one record scan, even as new items arrive. */
-    fun progressAll(records: List<GameRecord>, owned: Collection<String> = emptyList()): Map<String, CosmeticProgress> {
-        val counts = totals(records)
+    fun progressAll(records: List<GameRecord>, owned: Collection<String> = emptyList(),
+                    journal: List<DailyResult> = emptyList(), annualSlots: Int = 0,
+                    archivedSolo: LifetimeTotals = LifetimeTotals()): Map<String, CosmeticProgress> {
+        val counts = totals(records, journal, annualSlots, archivedSolo)
         return entries.mapValues { (id, entry) -> progress(entry, counts, id in owned) } +
             GiftCosmetics.ids.associateWith { CosmeticProgress(0, 1, GiftCosmetics.owns(it, owned)) }
     }

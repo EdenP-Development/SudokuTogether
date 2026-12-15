@@ -133,8 +133,10 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     val records = state.profile.records
     // Compute durable milestone totals once per profile, not once per
     // portrait/board/ink/font. Keep rendering smooth as collections expand.
-    val progress = remember(records, state.profile.ownedCosmeticIds) {
-        Cosmetics.progressAll(records, state.profile.ownedCosmeticIds)
+    val progress = remember(records, state.profile.ownedCosmeticIds, state.profile.dailyResults,
+        state.profile.dailyCollection, state.profile.archivedSoloTotals) {
+        Cosmetics.progressAll(records, state.profile.ownedCosmeticIds, state.profile.dailyResults,
+            state.profile.dailyCollection.size, state.profile.archivedSoloTotals)
     }
     val ownedGifts = giftItems.filter { it.id in state.profile.ownedCosmeticIds }
     LaunchedEffect(ownedGifts.isEmpty()) { if (ownedGifts.isEmpty() && family == IconFamily.GIFTS) family = IconFamily.ALL }

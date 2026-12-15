@@ -1,3 +1,6 @@
+## V1-FUT-08 — Durable cosmetic eligibility
+Archive counts now inform cosmetic persistence and collection display; Daily/annual display uses durable ledger. Prior Android gate passed, new regression pending. Review remaining summary/goal consistency and maintenance disposition; no release authorized.
+
 ## V1-FUT-07 — Archived Solo achievement counts
 Connect existing archive counts to Solo/Medium/Hard achievements and name eligibility; no schema change. Clean/speed and multiplayer not inferred. Regression added. Security integrated49634745143 passed; new exact-head checks pending. No release authorized.
 

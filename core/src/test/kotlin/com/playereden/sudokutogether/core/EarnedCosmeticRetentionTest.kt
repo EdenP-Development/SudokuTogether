@@ -54,4 +54,16 @@ class EarnedCosmeticRetentionTest {
         assertTrue(Cosmetics.allowed("forest", emptyList()))
         assertTrue(Cosmetics.allowed("woodland_owl", emptyList()))
     }
+
+    @Test fun archivedSoloMilestonesRemainEligibleAndVisible() {
+        val archive = LifetimeStatistics.summarize((1..4).map(::solo))
+        val profile = LocalPlayerData(records = listOf(solo(5)), archivedSoloTotals = archive)
+        val progress = Cosmetics.progressAll(profile.records, archivedSolo = archive)
+        assertTrue(progress.getValue("rose").unlocked)
+        val saved = Cosmetics.preserveEarned(profile)
+        assertTrue("rose" in saved.ownedCosmeticIds)
+        assertTrue(Cosmetics.allowed("rose", saved.records, saved.ownedCosmeticIds))
+        assertFalse("ocean_narwhal" in saved.ownedCosmeticIds)
+        assertEquals(saved, Cosmetics.preserveEarned(saved))
+    }
 }
