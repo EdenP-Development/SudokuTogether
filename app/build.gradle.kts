@@ -446,7 +446,48 @@ val prepareHeaderBranding = tasks.register("prepareHeaderBranding") {
         check(ImageIO.write(resized, "png", destination.resolve("gridmates_header_approved.png")))
     }
 }
+// Import only the approved, byte-verified V1 portrait PNGs, using the existing generated-resource pattern.
+val v1PortraitArchives = listOf(
+    Triple("country-days-v2.zip", "d778234d266d4034bdbab4016639864faff342ee071b38eaa2f909b616ef7a53",
+        "farm_duck farm_goat farm_horse farm_corn farm_tractor farm_barn_lantern"),
+    Triple("beyond-the-stars-v2.zip", "da01e12723670fc3038f238992eb0a3b1fde33cce5c023abb24c037e32ee4798",
+        "space_astronaut space_rocket space_moon space_alien space_ringed_planet space_satellite space_rover space_telescope space_comet space_galaxy")
+)
+val v1PortraitResources = layout.buildDirectory.dir("generated/v1Portraits/res")
+val prepareV1Portraits = tasks.register("prepareV1Portraits") {
+    inputs.files(v1PortraitArchives.map { rootProject.file("design/v1-content/" + it.first) })
+    outputs.dir(v1PortraitResources)
+    doLast {
+        val images = linkedMapOf<String, ByteArray>()
+        for ((filename, expectedHash, ids) in v1PortraitArchives) {
+            val bytes = rootProject.file("design/v1-content/" + filename).readBytes()
+            val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+            require(hash == expectedHash) { "V1 portrait archive checksum mismatch: " + filename }
+            val expected = ids.split(" ").map { it + ".png" }.toSet()
+            val found = mutableSetOf<String>()
+            ZipInputStream(bytes.inputStream()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (entry.name in expected) {
+                        require(!entry.isDirectory && found.add(entry.name))
+                        val data = zip.readBytes()
+                        require(data.size in 1..1000000)
+                        require(images.put(entry.name, data) == null)
+                    }
+                    zip.closeEntry()
+                }
+            }
+            require(found == expected) { "Incomplete V1 portrait archive: " + filename }
+        }
+        require(images.size == 16)
+        val destination = v1PortraitResources.get().asFile.resolve("drawable-nodpi")
+        destination.deleteRecursively()
+        destination.mkdirs()
+        images.forEach { (name, data) -> destination.resolve(name).writeBytes(data) }
+    }
+}
 android {
+    sourceSets.getByName("main").res.srcDir(v1PortraitResources)
     sourceSets.getByName("main").res.srcDir(foxResources)
     sourceSets.getByName("main").res.srcDir(owlResources)
     sourceSets.getByName("main").res.srcDir(octopusResources)
@@ -591,7 +632,7 @@ android {
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 tasks.matching { it.name == "preBuild" || (it.name.startsWith("merge") && it.name.endsWith("Resources")) }.configureEach {
-    dependsOn(prepareFoxEmotes, prepareOwlEmotes, prepareOctopusEmotes, prepareHoneybeeEmotes, prepareCowEmotes, prepareHeaderBranding)
+    dependsOn(prepareFoxEmotes, prepareOwlEmotes, prepareOctopusEmotes, prepareHoneybeeEmotes, prepareCowEmotes, prepareHeaderBranding, prepareV1Portraits)
 }
 // Do not create altered QA/debug variants when staging the new production ID.
 androidComponents {
