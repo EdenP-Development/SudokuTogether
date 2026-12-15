@@ -36,6 +36,8 @@ import com.playereden.sudokutogether.core.MultiplayerProfileSummary
                 roundProgress?.let { Text(it, color = Ink, textAlign = TextAlign.Center) }
                 if (summary != null && summary.isValid()) {
                     Text("Accomplishments", color = Forest, fontWeight = FontWeight.SemiBold)
+                    Text("Game counts reflect retained history. Earned rewards are preserved separately.",
+                        color = Muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                     for ((label, count) in listOf(
                         "Solo completed" to summary.soloSolved, "Daily completed" to summary.dailySolved,
                         "Co-op completed" to summary.coopSolved, "Versus wins" to summary.versusWins,

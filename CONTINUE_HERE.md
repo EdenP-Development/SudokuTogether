@@ -1,3 +1,6 @@
+## V1-FUT-10 — Consolidated regression acceptance
+532f9c0 Android and native177/177 passed. Intermediate gift UI timeout recurred; root cause unproven, targeted repeat/physical acceptance required. Clarify remote retained game counts in UI. No wire change. Next release readiness risk register and targeted acceptance; no signing or publication.
+
 ## V1-FUT-09 — Reward summary compatibility
 Shared reward eligibility and Daily next-goal use durable sources; wire completion counts remain retained and bounded for v11 compatibility. Regression added. Current tests pending; next clarify retained-count labels and consolidate maintenance/acceptance. No release authorized.
 
