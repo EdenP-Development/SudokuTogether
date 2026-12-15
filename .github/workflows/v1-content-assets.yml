@@ -45,6 +45,7 @@ jobs:
                   recipes = [n for n in names if Path(n).name == 'prepare.py']
                   assert len(manifests) == len(recipes) == 1
                   manifest = json.loads(z.read(manifests[0]))
+                  print('MANIFEST', filename, json.dumps(manifest, sort_keys=True))
                   manifest_text = json.dumps(manifest).lower()
                   images = [n for n in names if n.endswith('.png')]
                   assert len(images) == len(ids.split())
