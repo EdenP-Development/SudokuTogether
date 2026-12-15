@@ -1,3 +1,6 @@
+## V1-AUDIT-06 — Startup and audio current-branch verification
+Enabled dedicated startup playback workflow on feat/beta5-longevity with 23 existing test methods and animations enabled. Source review recorded; execution and audible/physical acceptance pending. Expanded navigation run49628452116 pending. Next soundtrack packaging/inventory and performance review, then security/privacy. No publication authorized.
+
 ## V1-AUDIT-05 — Expanded navigation/accessibility verification
 6747914 quality gate and native165 tests passed; corrected legacy migration passed. Expanded integrated native selector to include LocalNavigationTest and ProfileNavigationUiTest (11 existing tests). See audit register. Await expanded verification; next startup/audio/performance review, then security/privacy and future-readiness closeout. Physical QA and release authorization remain open.
 

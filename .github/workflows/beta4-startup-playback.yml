@@ -1,7 +1,7 @@
 name: Beta 4 startup playback continuity
 on:
   push:
-    branches: [fix/beta4-startup-music]
+    branches: [fix/beta4-startup-music, feat/beta5-longevity]
     paths:
       - '.github/workflows/beta4-startup-playback.yml'
       - 'app/build.gradle.kts'
@@ -14,6 +14,7 @@ on:
       - 'app/src/androidTest/java/com/playereden/sudokutogether/StartupMusicContinuityTest.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/StartupReadinessUiTest.kt'
       - 'app/src/androidTest/java/com/playereden/sudokutogether/StartupStorageTest.kt'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/StartupBrandingUiTest.kt'
   workflow_dispatch:
 concurrency:
   group: startup-playback-${{ github.ref }}
@@ -22,7 +23,7 @@ permissions:
   contents: read
 jobs:
   continuity:
-    if: github.ref == 'refs/heads/fix/beta4-startup-music'
+    if: github.ref == 'refs/heads/fix/beta4-startup-music' || github.ref == 'refs/heads/feat/beta5-longevity'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -59,7 +60,7 @@ jobs:
           disable-animations: false
           script: |
             chmod +x gradlew
-            ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest -PgridmatesBeta3VisualPreview=true -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.StartupMusicContinuityTest,com.playereden.sudokutogether.StartupReadinessUiTest,com.playereden.sudokutogether.StartupStorageTest --no-daemon --max-workers=2 --console=plain
+            ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:connectedDebugAndroidTest -PgridmatesBeta3VisualPreview=true -Pandroid.testInstrumentationRunnerArguments.class=com.playereden.sudokutogether.StartupMusicContinuityTest,com.playereden.sudokutogether.StartupReadinessUiTest,com.playereden.sudokutogether.StartupStorageTest,com.playereden.sudokutogether.StartupBrandingUiTest --no-daemon --max-workers=2 --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
         with:
