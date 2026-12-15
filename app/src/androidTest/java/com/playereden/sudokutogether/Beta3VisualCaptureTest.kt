@@ -93,6 +93,33 @@ class Beta3VisualCaptureTest {
         capture("08-settings")
     }
 
+    @Test fun expandedFarmAndSpaceAlbums() {
+        compose.setContent { SudokuTogetherTheme {
+            SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {})
+        } }
+        compose.onNodeWithTag("nav_collection").performClick()
+        compose.onNodeWithTag("collection_album_FARM").performScrollTo().performClick()
+        compose.onNodeWithTag("portrait_farm_duck").performScrollTo().assertIsDisplayed()
+        capture("17-farm-expanded")
+        compose.onNodeWithTag("portrait_farm_tractor").performScrollTo().performClick()
+        compose.onNodeWithText("Close").assertIsDisplayed()
+        capture("18-farm-tractor-preview")
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithTag("collection_album_back").performScrollTo().performClick()
+        compose.onNodeWithTag("collection_album_SPACE").performScrollTo().performClick()
+        compose.onNodeWithTag("portrait_space_astronaut").performScrollTo().assertIsDisplayed()
+        capture("19-space-album")
+        compose.onNodeWithTag("portrait_space_astronaut").performClick()
+        compose.onNodeWithText("Use icon").assertIsDisplayed()
+        capture("20-space-astronaut-preview")
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithTag("portrait_space_galaxy").performScrollTo().performClick()
+        compose.onNodeWithText("Close").assertIsDisplayed()
+        compose.onNodeWithText("Use icon").assertDoesNotExist()
+        capture("21-space-galaxy-locked")
+        compose.onNodeWithText("Close").performClick()
+    }
+
     @Test fun boardAndFocusedCoach() {
         val clues = List(81) { 0 }.toMutableList().apply { this[15] = 9; this[28] = 4 }
         val values = clues.toMutableList().apply { this[16] = 9; this[31] = 4; this[37] = 4 }
