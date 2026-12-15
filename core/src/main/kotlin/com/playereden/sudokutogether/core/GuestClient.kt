@@ -28,8 +28,12 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
                 catch (e: java.io.EOFException) {
                     throw IOException("Connection closed. Check that both phones use the same app version, then try again.", e)
                 }
-            if (welcome.type == "error") throw IOException(approvedRoomError(welcome.text))
-            if (welcome.type != "welcome" || welcome.version != WIRE_PROTOCOL_VERSION || welcome.snapshot == null || welcome.status == null || welcome.token == null) throw IOException("The host is running an incompatible app version.")
+            if (welcome.type == "error") {
+                if (welcome.text == "Install the same app version on both phones.") throw IOException(VERSION_UPDATE_NOTICE)
+                throw IOException(approvedRoomError(welcome.text))
+            }
+            if (welcome.version != WIRE_PROTOCOL_VERSION) throw IOException(VERSION_UPDATE_NOTICE)
+            if (welcome.type != "welcome" || welcome.snapshot == null || welcome.status == null || welcome.token == null) throw IOException("Invalid room response.")
             validateNetworkIdentity(welcome.snapshot)
             validateSnapshot(welcome.snapshot)
             if (expectedSessionId != null && welcome.snapshot.sessionId != expectedSessionId)
@@ -59,7 +63,7 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
                 try {
                     while (!socket.isClosed) {
                         val message = Protocol.read(socket.getInputStream()); current.lastRead = System.nanoTime()
-                        if (message.version != WIRE_PROTOCOL_VERSION) throw IOException("Install the same app version on both phones.")
+                        if (message.version != WIRE_PROTOCOL_VERSION) throw IOException(VERSION_UPDATE_NOTICE)
                         when (message.type) {
                             "state" -> {
                                 val snapshot = message.snapshot ?: throw IOException("Missing puzzle")
@@ -99,7 +103,7 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
                             else -> throw IOException("Unsupported game message")
                         }
                     }
-                } catch (_: Exception) { drop(current, "Connection paused. Reconnect to the host to continue.") }
+                } catch (e: Exception) { drop(current, if (e.message == VERSION_UPDATE_NOTICE) VERSION_UPDATE_NOTICE else "Connection paused. Reconnect to the host to continue.") }
             }
         } catch (e: Exception) { socket.close(); throw if (e is IOException) e else IOException("Could not join this room.", e) }
     }
@@ -141,6 +145,8 @@ private fun validateNetworkIdentity(snapshot: Snapshot) {
         snapshot.guestName?.let { NameCollection.parseCanonical(it) == null } == true)
         throw IOException("Invalid player name in room state.")
 }
+
+const val VERSION_UPDATE_NOTICE = "These GridMates versions cannot play together. Check for updates on both devices using the store or website where you installed the game, then try again."
 
 internal fun approvedRoomError(text: String): String = if (text in setOf(
     "This room has closed.", "Install the same app version on both phones.",

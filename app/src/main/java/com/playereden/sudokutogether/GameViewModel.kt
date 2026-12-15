@@ -798,7 +798,7 @@ class GameViewModel internal constructor(
                             selected = if (changed) -1 else previous.selected,
                             notes = if (changed) false else previous.notes,
                             pendingId = if (changed || event.outcome?.operationId == previous.pendingId) null else previous.pendingId,
-                            message = if (event.outcome != null) event.outcome?.let { if (it.accepted) null else explain(it.code) } else if (changed) null else previous.message,
+                            message = if (event.error == VERSION_UPDATE_NOTICE) VERSION_UPDATE_NOTICE else if (event.outcome != null) event.outcome?.let { if (it.accepted) null else explain(it.code) } else if (changed) null else previous.message,
                             resumeRace = if (versus) true else previous.resumeRace,
                             chat = if (event.chat != null) (previous.chat + listOfNotNull(event.chat)).takeLast(ChatRules.HISTORY_LIMIT) else previous.chat,
                             unreadChat = if (previous.communicationMuted || previous.chatVisible) 0 else previous.unreadChat + if (event.chat?.player == GUEST) 1 else 0)

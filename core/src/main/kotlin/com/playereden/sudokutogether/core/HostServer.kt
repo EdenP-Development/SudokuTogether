@@ -23,6 +23,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     // Guarded by lock; negotiated separately for every admitted connection.
     private var peerGiftCapable = false
     private var peerContentCapable = false
+    private var lastVersionNoticeNs: Long? = null
     private var profileSummary: MultiplayerProfileSummary? = null
     /** Configure before starting a room; no sharing unless explicitly supplied. */
     fun configureProfileSummary(summary: MultiplayerProfileSummary?) = synchronized(lock) {
@@ -118,7 +119,16 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
             synchronized(lock) {
                 fun reject(text: String): Nothing { Protocol.write(incoming.getOutputStream(), Message("error", text = text)); throw IOException(text) }
                 if (closed) reject("This room has closed.")
-                if (hello.type != "hello" || hello.version != WIRE_PROTOCOL_VERSION) reject("Install the same app version on both phones.")
+                if (hello.type != "hello") reject("Could not join this room.")
+                if (hello.version != WIRE_PROTOCOL_VERSION) {
+                    val nowNs = System.nanoTime()
+                    if (peer == null && lastVersionNoticeNs?.let { nowNs - it < TimeUnit.SECONDS.toNanos(30) } != true) {
+                        lastVersionNoticeNs = nowNs
+                        runCatching { listener(HostEvent(session.snapshot(), status(), partnerCell, error = VERSION_UPDATE_NOTICE, peerConnected = false)) }
+                    }
+                    // Retain the historical approved error for older guests.
+                    reject("Install the same app version on both phones.")
+                }
                 if (peer != null) reject("This room already has two players.")
                 val address = incoming.inetAddress.hostAddress ?: "local"
                 val now = System.currentTimeMillis()

@@ -28,8 +28,8 @@ internal fun nearbyJoinFailureMessage(message: String?): String = when (message)
     "This game already has a partner. Use the same phone to rejoin, or ask the host to replace the partner." -> message
     "That saved invitation is no longer valid. Join again with the room code." -> message
     "Install the same app version on both phones.",
-    "The host is running an incompatible app version.",
-    "Connection closed. Check that both phones use the same app version, then try again." -> "Check that both phones have the same app version, then try again."
+    "The host is running an incompatible app version.", VERSION_UPDATE_NOTICE -> VERSION_UPDATE_NOTICE
+    "Connection closed. Check that both phones use the same app version, then try again." -> "Connection closed. Check Wi-Fi and for app updates on both phones, then try again."
     "Connect both phones to the same home Wi-Fi, then join again.",
     "Wi-Fi changed. Reconnect both phones and join again.",
     "Enter a valid host address and port." -> message
