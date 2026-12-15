@@ -158,13 +158,36 @@ jobs:
               from PIL import Image
               import io
               added = 'farm_duck farm_goat farm_horse farm_corn farm_tractor farm_barn_lantern space_astronaut space_rocket space_moon space_alien space_ringed_planet space_satellite space_rover space_telescope space_comet space_galaxy'.split()
+              portrait_receipt = []
               for name in added:
                   matches = resources.get('drawable/' + name, [])
                   assert len(matches) == 1, (name, matches)
                   source = pathlib.Path('app/build/generated/v1Portraits/res/drawable-nodpi') / (name + '.png')
                   with Image.open(source) as expected, Image.open(io.BytesIO(z.read(matches[0]))) as actual:
-                      assert actual.size == expected.size and actual.convert('RGBA').tobytes() == expected.convert('RGBA').tobytes(), name
-              print('Sixteen expanded Farm and Space portraits verified.')
+                      assert actual.size == expected.size == (512, 512), name
+                      before = expected.convert('RGBA')
+                      after = actual.convert('RGBA')
+                      alpha_diff = visible_diff = hidden_diff = 0
+                      for p, q in zip(before.getdata(), after.getdata()):
+                          if p[3] != q[3]:
+                              alpha_diff += 1
+                          elif p[:3] != q[:3]:
+                              if p[3] == 0:
+                                  hidden_diff += 1
+                              else:
+                                  visible_diff += 1
+                      receipt = dict(name=name, alpha_differences=alpha_diff,
+                          visible_rgb_differences=visible_diff, transparent_rgb_differences=hidden_diff,
+                          source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+                          packaged_sha256=hashlib.sha256(z.read(matches[0])).hexdigest())
+                      portrait_receipt.append(receipt)
+                      print('PORTRAIT_PARITY', json.dumps(receipt, sort_keys=True))
+                      if alpha_diff or visible_diff:
+                          before.save(pathlib.Path('release-audit') / (name + '-source.png'))
+                          after.save(pathlib.Path('release-audit') / (name + '-packaged.png'))
+              pathlib.Path('release-audit/expanded-portrait-parity.json').write_text(json.dumps(portrait_receipt, indent=2))
+              assert len(portrait_receipt) == 16 and all(not p['alpha_differences'] and not p['visible_rgb_differences'] for p in portrait_receipt), 'Expanded portrait visible pixel or alpha mismatch; inspect retained diagnostics'
+              print('Sixteen expanded Farm and Space portraits verified; fully transparent RGB is immaterial.')
           print('Six tracks, sixty companion emote hashes, four branding resources and six original artwork fingerprints verified.')
           PY
       - name: Verify compiled production visual flags and launcher
