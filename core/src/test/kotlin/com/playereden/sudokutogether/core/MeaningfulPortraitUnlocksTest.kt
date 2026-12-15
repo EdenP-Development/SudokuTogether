@@ -131,10 +131,10 @@ class MeaningfulPortraitUnlocksTest {
         assertEquals(earned.ownedCosmeticIds, pruned.ownedCosmeticIds)
         assertTrue(Cosmetics.allowed("ocean_seahorse", pruned.records, pruned.ownedCosmeticIds))
         val ids = Cosmetics.portraits + Cosmetics.boards + Cosmetics.inks + Cosmetics.fonts + Cosmetics.emblems
-        assertEquals(85, ids.size)
-        assertEquals(85, ids.map { it.id }.toSet().size)
+        assertEquals(101, ids.size)
+        assertEquals(101, ids.map { it.id }.toSet().size)
         assertEquals(setOf("woodland_owl", "woodland_fox", "ocean_octopus",
-            "garden_honeybee", "farm_cow"),
+            "garden_honeybee", "farm_cow", "space_astronaut"),
             Cosmetics.portraits.filter { Cosmetics.allowed(it.id, emptyList()) }.map { it.id }.toSet())
         for (snapshot in listOf(emptyList(), daily, daily + daily)) {
             val bulk = Cosmetics.progressAll(snapshot)
