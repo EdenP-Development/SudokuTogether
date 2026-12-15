@@ -767,4 +767,54 @@ class ProgressBackupTest {
         assertEquals(second, player.current())
         assertEquals(second, LocalPlayerStore(profileFile).current())
     }
+
+    @Test fun combinedLifetimeCapacitySurvivesPruningRestartAndPortableRestore() {
+        val oldSolo = GameRecord("archive-solo", SOLO, "SOLVED", recentId, 1000L, 30, 1L, "EASY")
+        val retained = (1 until MAX_RECORDS).map { index ->
+            GameRecord("mixed-$index", COOP, "SOLVED", recentId, 1000L, 30, index.toLong() + 1)
+        }
+        val daily = List(DailyLedger.MAX_RESULTS) { index ->
+            DailyResult(java.time.LocalDate.of(2027, 1, 1).plusDays(index.toLong()).toString(),
+                recentId, "EASY", 1234L, false, 0, 0)
+        }
+        val source = LocalPlayerStore(profileFile)
+        val start = android.os.SystemClock.elapsedRealtime()
+        source.update { it.copy(records = listOf(oldSolo) + retained, dailyResults = daily) }
+        val initialMs = android.os.SystemClock.elapsedRealtime() - start
+        val pruneStart = android.os.SystemClock.elapsedRealtime()
+        val next = source.update { data ->
+            data.copy(records = (data.records + oldSolo.copy(id = "new-solo", finishedAtMs = MAX_RECORDS.toLong() + 1)).takeLast(MAX_RECORDS))
+        }
+        val pruneMs = android.os.SystemClock.elapsedRealtime() - pruneStart
+        assertEquals(1L, next.archivedSoloTotals.solo.solved)
+        assertEquals(2L, LifetimeStatistics.summarize(next.records, next.archivedSoloTotals).solo.solved)
+        assertEquals(MAX_RECORDS, next.records.size)
+        assertEquals(daily, next.dailyResults)
+        val reopenStart = android.os.SystemClock.elapsedRealtime()
+        val reopened = LocalPlayerStore(profileFile).current()
+        val reopenMs = android.os.SystemClock.elapsedRealtime() - reopenStart
+        assertEquals(next, reopened)
+        val exportStart = android.os.SystemClock.elapsedRealtime()
+        val bytes = ProgressBackup.encode(reopened, BackupSettings(), "1.0.0-beta.5")
+        val exportMs = android.os.SystemClock.elapsedRealtime() - exportStart
+        assertTrue(profileFile.length() <= LOCAL_PROFILE_MAX_BYTES)
+        assertTrue(bytes.size <= ProgressBackup.MAX_BYTES)
+        val decodeStart = android.os.SystemClock.elapsedRealtime()
+        val preview = ProgressBackup.decode(bytes.inputStream())
+        val decodeMs = android.os.SystemClock.elapsedRealtime() - decodeStart
+        val destinationFile = File(root, "combined-restored.json")
+        val destination = LocalPlayerStore(destinationFile)
+        val identity = destination.current().playerId
+        val restoreStart = android.os.SystemClock.elapsedRealtime()
+        val restored = ProgressBackupStore(destinationFile, preferences).restore(destination, preview)
+        val restoreMs = android.os.SystemClock.elapsedRealtime() - restoreStart
+        assertEquals(identity, restored.playerId)
+        assertEquals(next.records, restored.records)
+        assertEquals(next.dailyResults, restored.dailyResults)
+        assertEquals(next.archivedSoloTotals, restored.archivedSoloTotals)
+        assertEquals(next.ownedCosmeticIds, restored.ownedCosmeticIds)
+        assertEquals(next.earnedAchievementIds, restored.earnedAchievementIds)
+        assertEquals(restored, LocalPlayerStore(destinationFile).current())
+        println("COMBINED_STORAGE_ELAPSED,${profileFile.length()},${bytes.size},$initialMs,$pruneMs,$reopenMs,$exportMs,$decodeMs,$restoreMs")
+    }
 }

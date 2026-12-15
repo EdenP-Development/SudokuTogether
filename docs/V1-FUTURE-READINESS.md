@@ -25,3 +25,7 @@ Hub c6beb1caf1ea30f1fccce39a742bce253363214e is one commit ahead of reconciled 1
 
 ## Next
 Check exact runtime results, then isolate gift regression without changing production behavior unless reproduced. Consolidate physical acceptance matrix and candidate evidence. No final V1 signing or publication until mandatory checks and explicit approval.
+
+## V1-FUT-12 — Targeted gift and combined capacity acceptance
+Prior Android49643005474 passed; native49643005440 running at inspection. Added combined 10,000 retained + 40,000 Daily ledger + actual Solo eviction backup/reopen/restore regression and independent five-repeat full Settings class QA, preserving each result. No production changes; results pending, physical acceptance still open.
+

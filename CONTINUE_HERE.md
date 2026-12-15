@@ -1,3 +1,6 @@
+## V1-FUT-12 — Targeted gift and combined capacity acceptance
+Prior Android49643005474 passed; native49643005440 running at inspection. Added combined 10,000 retained + 40,000 Daily ledger + actual Solo eviction backup/reopen/restore regression and independent five-repeat full Settings class QA, preserving each result. No production changes; results pending, physical acceptance still open.
+
 ## V1-FUT-11 — Sustainable operation and risk disposition
 Documented bounded offline maintenance proposal and release risk register in docs/V1-FUTURE-READINESS.md. Hub c6beb1c reconciled; optional shared art does not change Sudoku. Exact-head gates at 2da2d5b running at inspection. Target gift recurrence and combined capacity/physical acceptance next. No runtime, signing or publication changes.
 
