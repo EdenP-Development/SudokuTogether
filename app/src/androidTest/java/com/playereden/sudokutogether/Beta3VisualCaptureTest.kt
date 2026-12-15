@@ -68,7 +68,7 @@ class Beta3VisualCaptureTest {
         val room = NearbyRoom("GridMates puzzle A7F291", "192.168.1.20", 41421,
             requiresCode = false, protocolVersion = WIRE_PROTOCOL_VERSION + 1)
         compose.setContent { SudokuTogetherTheme {
-            JoinScreen(GameUiState(rooms = listOf(room)), polishActions(join = { _, _ -> attempts++ }))
+            SudokuApp(GameUiState(page = Page.JOIN, rooms = listOf(room)), polishActions(join = { _, _ -> attempts++ }), {})
         } }
         compose.onNodeWithText("Update needed — tap for help").assertIsDisplayed()
         capture("23-nearby-incompatible")

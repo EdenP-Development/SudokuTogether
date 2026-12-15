@@ -66,7 +66,7 @@ class CollectionPolishUiTest {
         compose.setContent {
             SudokuTogetherTheme { SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {}) }
         }
-        compose.onNodeWithText("Try Owl, Fox, Octopus, Honeybee or Cow — all ready to use")
+        compose.onNodeWithText("Try Owl, Fox, Octopus, Honeybee, Cow or Little Astronaut — all ready to use")
             .performScrollTo().assertIsDisplayed()
     }
 

@@ -143,7 +143,7 @@ internal enum class ProfileSection(val title: String) {
                     Text("Change icon", style = MaterialTheme.typography.labelLarge,
                         color = actionColor)
                     Text(if (state.appearance.portrait.isEmpty() && state.appearance.emblem == "tile")
-                        "Try Owl, Fox, Octopus, Honeybee or Cow — all ready to use"
+                        "Try Owl, Fox, Octopus, Honeybee, Cow or Little Astronaut — all ready to use"
                     else "Explore portraits, boards & numbers",
                         style = MaterialTheme.typography.bodySmall,
                         color = OnForest.copy(alpha = .74f))
