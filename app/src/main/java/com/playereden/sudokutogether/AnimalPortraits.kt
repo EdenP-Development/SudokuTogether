@@ -62,6 +62,22 @@ internal fun animalDrawable(id: String): Int? = when (id) {
     "farm_pig" -> R.drawable.farm_pig
     "farm_pumpkin" -> R.drawable.farm_pumpkin
     "farm_hay_bale" -> R.drawable.farm_hay_bale
+    "farm_duck" -> R.drawable.farm_duck
+    "farm_goat" -> R.drawable.farm_goat
+    "farm_horse" -> R.drawable.farm_horse
+    "farm_corn" -> R.drawable.farm_corn
+    "farm_tractor" -> R.drawable.farm_tractor
+    "farm_barn_lantern" -> R.drawable.farm_barn_lantern
+    "space_astronaut" -> R.drawable.space_astronaut
+    "space_rocket" -> R.drawable.space_rocket
+    "space_moon" -> R.drawable.space_moon
+    "space_alien" -> R.drawable.space_alien
+    "space_ringed_planet" -> R.drawable.space_ringed_planet
+    "space_satellite" -> R.drawable.space_satellite
+    "space_rover" -> R.drawable.space_rover
+    "space_telescope" -> R.drawable.space_telescope
+    "space_comet" -> R.drawable.space_comet
+    "space_galaxy" -> R.drawable.space_galaxy
     else -> null
 }
 
@@ -86,6 +102,7 @@ internal fun refinedPortraitScale(id: String, enabled: Boolean): Float =
 internal fun identityStyleName(appearance: Appearance): String {
     GiftCosmetics.portraits.firstOrNull { it.id == appearance.portrait }?.let { return "${it.name} · Gifts" }
     GiftCosmetics.emblems.firstOrNull { appearance.portrait.isEmpty() && it.id == appearance.emblem }?.let { return "${it.name} · Gifts" }
+    Cosmetics.spacePortraits.firstOrNull { it.id == appearance.portrait }?.let { return "${it.name} · Space" }
     Cosmetics.farmPortraits.firstOrNull { it.id == appearance.portrait }?.let { return "${it.name} · Farm" }
     Cosmetics.gardenPortraits.firstOrNull { it.id == appearance.portrait }?.let { return "${it.name} · Garden" }
     Cosmetics.oceanPortraits.firstOrNull { it.id == appearance.portrait }?.let { return "${it.name} · Ocean" }
