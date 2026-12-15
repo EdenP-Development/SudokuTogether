@@ -1,0 +1,27 @@
+# V1-FUT-11 — Sustainable operation and release risk register
+Date: 2026-12-15. Source baseline 2da2d5b1e9c8a2c98baea1cac7339bd514a8efb4. Planning evidence only; no release authorization.
+
+## Operating model
+- Offline Solo and deterministic Daily generation, recurring annual rewards, local progression and portable backups; no scheduled puzzle/content uploads or mandatory backend/account. Daily behavior still depends on device calendar; no promise of unlimited storage, perpetual compatibility or lifetime support.
+- Paid upfront $0.99 full-app direction; no ads, subscription or IAP. Store-specific distribution and purchase handling remain external. Keep existing itch feedback and owner-confirmed private support form at https://eden-practical.pages.dev/support; delivery/link verification pending.
+- Proposed maintenance: lightweight monthly review of sanitized issue queue and platform/dependency notices; urgent security/data-loss reports interrupt routine work. No contractual response time or automatic updates. Reuse shared portfolio review rather than adding infrastructure. Feature requests optional, not a release obligation.
+- Preserve stable package/signing per channel; retain exact APK/AAB receipts and durable archives; never require uninstall or clear data for upgrade. No new database or protocol change solely for speculative longevity.
+
+## Acceptance register
+| Risk | Disposition / required evidence |
+| --- | --- |
+| Exact-head automated checks | Open: Android 49643005474 and integrated 49643005440 observed running. Prior 532f9c0 native 177/177 is historical. |
+| Gift redemption intermittent timeout | Open: targeted repeat on current source plus physical Little Coo redemption/repeat persistence; do not increase timeout or waive failure without evidence. |
+| Combined capacity and recovery | Open: representative near-limit mixed history + durable archive/Daily ledger, export/import, failed write rollback, cold launch and latency on physical device. No data-loss tolerance. |
+| Historical clean/speed/multiplayer partial milestones | Proposed bounded limitation: retained history only; earned ownership preserved. No invented aggregate credit. Confirm player-facing descriptions and owner disposition before acceptance. |
+| Remote profile statistics | Retained counts intentionally bounded for v11; current label/eligibility regression pending. Verify mixed-version physical LAN, reconnect/rematch and local record persistence. |
+| LAN privacy/security | Trusted Wi-Fi only; plaintext peer traffic limitation disclosed. Exact candidate manifest/dependencies/traffic and security review open. |
+| Artwork/audio/rights | Source and unsigned package screening historical; actual candidate inventory, independent capture inspection and rights receipt open. |
+| Install-over and signer | Mandatory original signer custody/recovery, exact prior distributed Build36 identity and physical upgrade/save verification; final signed bytes and receipt absent. |
+| Store readiness | Play AAB/identity/key import, applicable current policy and testing, privacy/support/listing and explicit owner approval open. No store submission. |
+
+## Hub reconciliation
+Hub c6beb1caf1ea30f1fccce39a742bce253363214e is one commit ahead of reconciled 1dd31ce; changed ARTWORK_PIPELINE.md only (optional compatible GridMates reusable art). No Sudoku art change required. Reviewed release checklist, save preservation, customer support and release policy. Keep existing accepted assets and mandatory physical/identity/security gates. No hub mutation needed for this planning checkpoint.
+
+## Next
+Check exact runtime results, then isolate gift regression without changing production behavior unless reproduced. Consolidate physical acceptance matrix and candidate evidence. No final V1 signing or publication until mandatory checks and explicit approval.

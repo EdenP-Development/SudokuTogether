@@ -1,3 +1,6 @@
+## V1-FUT-11 — Sustainable operation and risk disposition
+Documented bounded offline maintenance proposal and release risk register in docs/V1-FUTURE-READINESS.md. Hub c6beb1c reconciled; optional shared art does not change Sudoku. Exact-head gates at 2da2d5b running at inspection. Target gift recurrence and combined capacity/physical acceptance next. No runtime, signing or publication changes.
+
 ## V1-FUT-10 — Consolidated regression acceptance
 532f9c0 Android and native177/177 passed. Intermediate gift UI timeout recurred; root cause unproven, targeted repeat/physical acceptance required. Clarify remote retained game counts in UI. No wire change. Next release readiness risk register and targeted acceptance; no signing or publication.
 
