@@ -373,4 +373,19 @@ class LocalPlayerStoreTest {
         assertArrayEquals(primary, file.readBytes())
         assertArrayEquals(backup, File(file.path + ".recovery").readBytes())
     }
+
+    @Test fun soloArchiveCommitsWithRecordPruningAndSurvivesReopen() {
+        val records = (1..MAX_RECORDS).map { i ->
+            GameRecord("record-$i", SOLO, "SOLVED", "puzzle-$i", i.toLong(), 1, 1000, "EASY")
+        }
+        val original = LocalPlayerData(playerId = "existing-player", records = records)
+        val file = target().also { it.writeText(json.encodeToString(original)) }
+        val store = LocalPlayerStore(file)
+        val added = GameRecord("new-record", SOLO, "SOLVED", "new-puzzle", 20000, 1, 1001, "EASY")
+        val next = store.update { it.copy(records = (it.records + added).takeLast(MAX_RECORDS)) }
+        assertEquals(1L, next.archivedSoloTotals.solo.solved)
+        assertEquals(MAX_RECORDS.toLong() + 1, LifetimeStatistics.summarize(next.records, next.archivedSoloTotals).solo.solved)
+        assertEquals(next.archivedSoloTotals, LocalPlayerStore(file).current().archivedSoloTotals)
+        assertEquals(next, store.update { it })
+    }
 }

@@ -60,7 +60,8 @@ const val MAX_RECORDS = 10_000
     /** Persisted achievement medals survive record pruning and old-save upgrades. */
     val earnedAchievementIds: List<String> = emptyList(),
     val dailyResults: List<DailyResult> = emptyList(),
-    val dailyCollection: List<DailyCollectionEntry> = emptyList()
+    val dailyCollection: List<DailyCollectionEntry> = emptyList(),
+    val archivedSoloTotals: LifetimeTotals = LifetimeTotals()
 )
 
 data class PersonalStats(

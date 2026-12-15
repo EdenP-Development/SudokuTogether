@@ -43,14 +43,15 @@ internal data class BackupProgress(
     val ownedCosmeticIds: List<String> = emptyList(),
     val earnedAchievementIds: List<String> = emptyList(),
     val dailyResults: List<DailyResult> = emptyList(),
-    val dailyCollection: List<DailyCollectionEntry> = emptyList()
+    val dailyCollection: List<DailyCollectionEntry> = emptyList(),
+    val archivedSoloTotals: LifetimeTotals = LifetimeTotals()
 ) {
     constructor(profile: LocalPlayerData) : this(profile.activeSolo, profile.dailyProgress, profile.records,
-        profile.ownedCosmeticIds, profile.earnedAchievementIds, DailyLedger.preserve(profile).dailyResults, profile.dailyCollection)
+        profile.ownedCosmeticIds, profile.earnedAchievementIds, DailyLedger.preserve(profile).dailyResults, profile.dailyCollection, profile.archivedSoloTotals)
     fun forInstallation(playerId: String) = LocalPlayerData(
         playerId = playerId, activeSolo = activeSolo, dailyProgress = dailyProgress, records = records,
         ownedCosmeticIds = ownedCosmeticIds, earnedAchievementIds = earnedAchievementIds, dailyResults = dailyResults,
-        dailyCollection = dailyCollection
+        dailyCollection = dailyCollection, archivedSoloTotals = archivedSoloTotals
     )
 }
 
@@ -77,7 +78,8 @@ private data class BackupEnvelope(
 @OptIn(ExperimentalSerializationApi::class)
 internal object ProgressBackup {
     private const val FORMAT = "gridmates-sudoku-progress"
-    private const val SCHEMA = 1
+    private const val LEGACY_SCHEMA = 1
+    private const val ARCHIVE_SCHEMA = 2
     // Includes the full game retention limits, even when Daily boards have long undo histories.
     const val MAX_BYTES = 32 * 1024 * 1024
     private const val MAX_ELAPSED_MS = Long.MAX_VALUE / MAX_RECORDS
@@ -95,7 +97,7 @@ internal object ProgressBackup {
         exportedAtMs: Long = System.currentTimeMillis()
     ): ByteArray = invalidOnFailure {
         require(profile.schema == 1)
-        val payload = BackupEnvelope(FORMAT, SCHEMA, exportedAtMs, appVersion, BackupProgress(profile), settings)
+        val payload = BackupEnvelope(FORMAT, if (profile.archivedSoloTotals == LifetimeTotals()) LEGACY_SCHEMA else ARCHIVE_SCHEMA, exportedAtMs, appVersion, BackupProgress(profile), settings)
         validate(payload)
         val bytes = ByteArrayOutputStream()
         Json.encodeToStream(payload, bytes)
@@ -115,7 +117,7 @@ internal object ProgressBackup {
             fun reader() = InputStreamReader(bytes.inputStream(), Charsets.UTF_8.newDecoder())
             val (format, schema) = StrictBackupJson.header(reader())
             require(format == FORMAT && schema > 0)
-            if (schema != SCHEMA) throw ProgressBackupException(ProgressBackupException.Reason.UNSUPPORTED_VERSION)
+            if (schema != LEGACY_SCHEMA && schema != ARCHIVE_SCHEMA) throw ProgressBackupException(ProgressBackupException.Reason.UNSUPPORTED_VERSION)
             StrictBackupJson.validate(reader(), BackupEnvelope.serializer().descriptor)
             val backup = Json.decodeFromStream<BackupEnvelope>(bytes.inputStream())
             validate(backup)
@@ -124,6 +126,7 @@ internal object ProgressBackup {
     }
 
     private fun validate(backup: BackupEnvelope) {
+        require(backup.schema != LEGACY_SCHEMA || backup.progress.archivedSoloTotals == LifetimeTotals())
         require(backup.exportedAtMs >= 0 && appVersionPattern.matches(backup.appVersion))
         validateLocalPlayerData(backup.progress.forInstallation("portable"))
         val settings = backup.settings

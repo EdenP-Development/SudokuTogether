@@ -387,7 +387,7 @@ class ProgressBackupTest {
             assertEquals("Malformed backup $index", ProgressBackupException.Reason.INVALID,
                 assertThrows(ProgressBackupException::class.java) { ProgressBackup.decode(raw.byteInputStream()) }.reason)
         }
-        val future = valid.withField(JsonPrimitive(2), "schema").toString()
+        val future = valid.withField(JsonPrimitive(3), "schema").toString()
         assertEquals(ProgressBackupException.Reason.UNSUPPORTED_VERSION,
             assertThrows(ProgressBackupException::class.java) { ProgressBackup.decode(future.byteInputStream()) }.reason)
         val brokenUtf8 = valid.toString().toByteArray() + byteArrayOf(0xc3.toByte(), 0x28)
@@ -727,5 +727,23 @@ class ProgressBackupTest {
         assertTrue(readAppearance().portrait !in GiftCosmetics.ids)
         assertTrue(readAppearance().emblem !in GiftCosmetics.ids)
         assertEquals(replaced, LocalPlayerStore(profileFile).current())
+    }
+
+    @Test fun soloArchivePortableVersionRoundTripAndLegacyGuard() {
+        val archive = LifetimeTotals(solo = SoloTotals(unassisted = 1, totalMs = 250, bestUnassistedMs = 250))
+        val source = LocalPlayerData(archivedSoloTotals = archive)
+        val encoded = ProgressBackup.encode(source, BackupSettings(), "1.0.0-beta.5", 1000)
+        val envelope = Json.parseToJsonElement(encoded.decodeToString()).jsonObject
+        assertEquals(2, envelope.getValue("schema").jsonPrimitive.int)
+        val preview = ProgressBackup.decode(encoded.inputStream())
+        assertEquals(archive, preview.progress.forInstallation("recipient").archivedSoloTotals)
+        val mislabeled = envelope.withField(JsonPrimitive(1), "schema")
+        assertEquals(ProgressBackupException.Reason.INVALID,
+            assertThrows(ProgressBackupException::class.java) {
+                ProgressBackup.decode(mislabeled.toString().byteInputStream())
+            }.reason)
+        val legacy = ProgressBackup.encode(LocalPlayerData(), BackupSettings(), "1.0.0-beta.5", 1000)
+        assertEquals(1, Json.parseToJsonElement(legacy.decodeToString()).jsonObject.getValue("schema").jsonPrimitive.int)
+        assertEquals(LifetimeTotals(), ProgressBackup.decode(legacy.inputStream()).progress.forInstallation("recipient").archivedSoloTotals)
     }
 }

@@ -86,6 +86,10 @@ class LocalPlayerStore internal constructor(file: File, private val profileMaxBy
     @Synchronized fun update(transform: (LocalPlayerData) -> LocalPlayerData): LocalPlayerData {
         if (!canSave) throw IOException("Existing local progress needs recovery. It has not been replaced.")
         val proposed = DailyLedger.preserve(transform(data))
+        // Archive the evicted prefix in the same transaction as the new record window.
+        // Legacy duplicate records remain readable; normalize only for accounting.
+        val archive = if (data.records == proposed.records) data.archivedSoloTotals else
+            LifetimeStatistics.archiveSoloEvicted(data.records.distinctBy { it.id }, proposed.records.distinctBy { it.id }, data.archivedSoloTotals)
         // Normal updates are monotonic for earned rewards: even a future caller
         // rebuilding a profile cannot accidentally drop previous ownership.
         // Explicit, confirmed portable restore uses replaceForRestore instead.
@@ -93,7 +97,8 @@ class LocalPlayerStore internal constructor(file: File, private val profileMaxBy
             ownedCosmeticIds = (data.ownedCosmeticIds + proposed.ownedCosmeticIds).distinct(),
             earnedAchievementIds = (data.earnedAchievementIds + proposed.earnedAchievementIds).distinct(),
             dailyResults = DailyLedger.merge(data.dailyResults, proposed.dailyResults),
-            dailyCollection = DailyCollection.merge(data.dailyCollection, proposed.dailyCollection)
+            dailyCollection = DailyCollection.merge(data.dailyCollection, proposed.dailyCollection),
+            archivedSoloTotals = archive
         )))
         require(next.playerId == data.playerId)
         validateLocalPlayerData(next)
@@ -172,6 +177,8 @@ internal fun writeVerifiedAtomic(file: AtomicFile, bytes: ByteArray) {
 }
 
 internal fun validateLocalPlayerData(saved: LocalPlayerData) {
+    LifetimeStatistics.validateSoloArchive(saved.archivedSoloTotals)
+    if (saved.archivedSoloTotals != LifetimeTotals()) LifetimeStatistics.summarize(saved.records.filter { it.mode == SOLO }, saved.archivedSoloTotals)
     DailyLedger.validate(saved.dailyResults)
     DailyCollection.validate(saved.dailyCollection)
     require(saved.schema == 1 && saved.playerId.length in 1..128 && saved.records.size <= MAX_RECORDS)
