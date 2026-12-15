@@ -1,14 +1,14 @@
 name: Beta 4 startup audio handset QA
 on:
   push:
-    branches: [fix/beta4-startup-music]
+    branches: [fix/beta4-startup-music, feat/beta5-longevity]
     paths: ['.github/workflows/beta4-startup-handset.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   preview:
-    if: github.ref == 'refs/heads/fix/beta4-startup-music'
+    if: github.ref == 'refs/heads/fix/beta4-startup-music' || github.ref == 'refs/heads/feat/beta5-longevity'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -47,6 +47,15 @@ jobs:
                   entry = z.getinfo('assets/soundtrack/' + track.name)
                   assert entry.compress_type == zipfile.ZIP_STORED
                   assert hashlib.sha256(z.read(entry)).digest() == hashlib.sha256(track.read_bytes()).digest()
+          PY
+          python3 - <<'PY'
+          import pathlib, zipfile
+          apk = pathlib.Path('review/GridMates-Sudoku-StartupHandoff-QA.apk')
+          with zipfile.ZipFile(apk) as z:
+              tracks = [e for e in z.infolist() if e.filename.startswith('assets/soundtrack/') and e.filename.endswith('.m4a')]
+              text = f'APK bytes: {apk.stat().st_size}\nSoundtrack bytes: {sum(e.file_size for e in tracks)}\nTrack count: {len(tracks)}\n'
+              pathlib.Path('review/package-size.txt').write_text(text)
+              print(text)
           PY
           git rev-parse HEAD > review/source-commit.txt
           (cd review && sha256sum GridMates-Sudoku-StartupHandoff-QA.apk > SHA256SUMS.txt)

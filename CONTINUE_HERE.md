@@ -1,3 +1,6 @@
+## V1-AUDIT-06B — Soundtrack integrity and packaging verification
+Enabled existing soundtrack source/decode and isolated handset APK verification on V1 branch; six tracks pinned, add checksum and package size receipts. Startup49629923641 and navigation49628452116 pending at check. Next verify results and performance/security audit. No public release.
+
 ## V1-AUDIT-06 — Startup and audio current-branch verification
 Enabled dedicated startup playback workflow on feat/beta5-longevity with 23 existing test methods and animations enabled. Source review recorded; execution and audible/physical acceptance pending. Expanded navigation run49628452116 pending. Next soundtrack packaging/inventory and performance review, then security/privacy. No publication authorized.
 

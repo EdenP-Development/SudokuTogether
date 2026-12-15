@@ -1,14 +1,14 @@
 name: Beta 4 soundtrack source audit
 on:
   push:
-    branches: [fix/beta4-startup-music]
-    paths: ['.github/workflows/beta4-soundtrack-audit.yml']
+    branches: [fix/beta4-startup-music, feat/beta5-longevity]
+    paths: ['.github/workflows/beta4-soundtrack-audit.yml', 'design/audio/transfer/**', 'scripts/prepare_beta3_soundtrack.py']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   audit:
-    if: github.ref == 'refs/heads/fix/beta4-startup-music'
+    if: github.ref == 'refs/heads/fix/beta4-startup-music' || github.ref == 'refs/heads/feat/beta5-longevity'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,6 +26,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p audio-audit
+          sha256sum build/beta3-audio-assets/soundtrack/*.m4a > audio-audit/SHA256SUMS.txt
+          git rev-parse HEAD > audio-audit/source-commit.txt
+          test "$(find build/beta3-audio-assets/soundtrack -maxdepth 1 -name '*.m4a' | wc -l)" -eq 6
           for track in build/beta3-audio-assets/soundtrack/*.m4a; do
             name="$(basename "$track" .m4a)"
             ffprobe -v error -show_format -show_streams -of json "$track" > "audio-audit/$name-metadata.json"
