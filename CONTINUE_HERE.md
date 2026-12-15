@@ -1,3 +1,6 @@
+## V1-AUDIT-01 — Historical puzzle evidence reconciled (2026-12-14)
+See docs/V1-WHOLE-GAME-AUDIT.md. Historical longevity, Hard recovery, independent 1000-request sample, and 3653-date hybrid schedule evidence recorded; no generator rewrite indicated. Current source delta and physical latency still open. Native 49457031925 failed only Little Coo timeout; diagnostic run 49457440600 pending. No release authorized.
+
 ## V1-AUDIT — Whole-game acceptance register opened (2026-12-14)
 See docs/V1-WHOLE-GAME-AUDIT.md. Current source 282078d379f37676cc5bda22e64a9136f8aceb77; Android gate 49457440567 passed; native runs 49457440600 and 49457031925 in progress. Last completed native 49455055007 155/157, annual assertion corrected and gift timeout diagnostics added. Audit inventory is not execution evidence. Continue native failure triage and exact capture review, then inspect puzzle supply, saves, offline lifecycle and release gates against current hub. No public release authorized.
 
