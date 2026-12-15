@@ -28,6 +28,10 @@ private const val HARD_GENERATION_MESSAGE = "Couldn't generate a new Hard puzzle
 internal fun GameUiState.isNewMultiplayerRound(next: Snapshot): Boolean =
     snapshot?.let { it.sessionId != next.sessionId || it.epoch != next.epoch } ?: true
 
+internal const val MATCH_RECORD_SAVE_NOTICE = "Match finished, but this phone could not save your record."
+internal fun multiplayerRecordNotice(recordNotice: String?, eventNotice: String?): String? =
+    recordNotice ?: eventNotice
+
 enum class Page { HOME, JOIN, PLAY, PROFILE }
 data class GameUiState(
     val page: Page = Page.HOME, val name: String = "Player", val role: String = HOST,
@@ -728,13 +732,13 @@ class GameViewModel internal constructor(
 
     fun hostRace(resume: Boolean) = hostInternal(resume, versus = true)
 
-    private fun recordMultiplayer(snapshot: Snapshot, role: String) {
-        if (!snapshot.completed || backupLocked) return
-        if (snapshot.mode == VERSUS && snapshot.winner == null) return
+    private fun recordMultiplayer(snapshot: Snapshot, role: String): String? {
+        if (!snapshot.completed || backupLocked) return null
+        if (snapshot.mode == VERSUS && snapshot.winner == null) return null
         val id = snapshot.sessionId + ":" + snapshot.epoch + ":" + role
         // Presence changes and chat also emit room events. A finished match
         // should not rewrite the same durable record for every such event.
-        if (localPlayer.current().records.any { it.id == id }) return
+        if (localPlayer.current().records.any { it.id == id }) return null
         try {
             var before: LocalPlayerData? = null
             val saved = localPlayer.update { data ->
@@ -754,8 +758,9 @@ class GameViewModel internal constructor(
             _state.update { if (before?.records?.any { record -> record.id == id } == false)
                 it.copy(profile = saved, completionRewardRecordId = id, completionRewards = rewards)
                 else it.copy(profile = saved) }
+            return null
         } catch (_: Exception) {
-            _state.update { it.copy(message = "Match finished, but this phone could not save your record.") }
+            return MATCH_RECORD_SAVE_NOTICE
         }
     }
 
@@ -785,7 +790,7 @@ class GameViewModel internal constructor(
                 if (generation.get() != current) return@launch
                 session.prepareCanonicalNames(name)
                 val hosted = HostServer(session) { event -> if (generation.get() == current) {
-                    recordMultiplayer(event.snapshot, HOST)
+                    val recordNotice = recordMultiplayer(event.snapshot, HOST)
                     _state.update { previous ->
                         val changed = previous.isNewMultiplayerRound(event.snapshot)
                         previous.copy(snapshot = event.snapshot, status = event.status, connected = event.status.guestActive,
@@ -798,7 +803,7 @@ class GameViewModel internal constructor(
                             selected = if (changed) -1 else previous.selected,
                             notes = if (changed) false else previous.notes,
                             pendingId = if (changed || event.outcome?.operationId == previous.pendingId) null else previous.pendingId,
-                            message = if (event.error == VERSION_UPDATE_NOTICE) VERSION_UPDATE_NOTICE else if (event.outcome != null) event.outcome?.let { if (it.accepted) null else explain(it.code) } else if (changed) null else previous.message,
+                            message = multiplayerRecordNotice(recordNotice, if (event.error == VERSION_UPDATE_NOTICE) VERSION_UPDATE_NOTICE else if (event.outcome != null) event.outcome?.let { if (it.accepted) null else explain(it.code) } else if (changed || previous.message == MATCH_RECORD_SAVE_NOTICE) null else previous.message),
                             resumeRace = if (versus) true else previous.resumeRace,
                             chat = if (event.chat != null) (previous.chat + listOfNotNull(event.chat)).takeLast(ChatRules.HISTORY_LIMIT) else previous.chat,
                             unreadChat = if (previous.communicationMuted || previous.chatVisible) 0 else previous.unreadChat + if (event.chat?.player == GUEST) 1 else 0)
@@ -848,7 +853,7 @@ class GameViewModel internal constructor(
                         _state.update { it.copy(busy = false, connected = false, message = "This is a different puzzle room. Rejoin your original room or start a new join.") }
                         return@GuestClient
                     }
-                    if (snapshot != null) recordMultiplayer(snapshot, GUEST)
+                    val recordNotice = snapshot?.let { recordMultiplayer(it, GUEST) }
                     var saveMessage: String? = null
                     if (snapshot != null && savedToken != null) {
                         val mirror = SavedSession(snapshot = snapshot, guest = GuestIdentity(snapshot.guestName ?: name, savedToken!!))
@@ -869,7 +874,7 @@ class GameViewModel internal constructor(
                             notes = if (changed) false else previous.notes,
                             partnerCell = if (changed || event.disconnected) -1 else event.selected ?: previous.partnerCell,
                             pendingId = if (changed || event.disconnected || event.outcome?.operationId == previous.pendingId) null else previous.pendingId,
-                            message = when { saveMessage != null -> saveMessage; event.message != null -> event.message; event.outcome != null -> event.outcome?.let { if (it.accepted) null else explain(it.code) }; changed -> null; else -> previous.message },
+                            message = multiplayerRecordNotice(recordNotice, when { saveMessage != null -> saveMessage; event.message != null -> event.message; event.outcome != null -> event.outcome?.let { if (it.accepted) null else explain(it.code) }; changed || (snapshot != null && previous.message == MATCH_RECORD_SAVE_NOTICE) -> null; else -> previous.message }),
                             chat = event.history ?: if (event.chat != null) (previous.chat + listOfNotNull(event.chat)).takeLast(ChatRules.HISTORY_LIMIT) else previous.chat,
                             unreadChat = if (previous.communicationMuted || event.history != null || previous.chatVisible) 0 else previous.unreadChat + if (event.chat?.player == HOST) 1 else 0)
                             .withPartnerPing(event.partnerPing, snapshot ?: previous.snapshot, event.status ?: previous.status, changed || event.disconnected || event.history != null)

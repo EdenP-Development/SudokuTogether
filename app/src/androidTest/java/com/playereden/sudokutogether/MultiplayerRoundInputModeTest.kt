@@ -91,4 +91,11 @@ class MultiplayerRoundInputModeTest {
         compose.onNodeWithText("Notes").assertIsDisplayed()
         compose.onNodeWithText("Notes on").assertDoesNotExist()
     }
+
+    @Test fun matchRecordFailureTakesPriorityOverNetworkEventCopy() {
+        org.junit.Assert.assertEquals(MATCH_RECORD_SAVE_NOTICE, multiplayerRecordNotice(MATCH_RECORD_SAVE_NOTICE, null))
+        org.junit.Assert.assertEquals(MATCH_RECORD_SAVE_NOTICE, multiplayerRecordNotice(MATCH_RECORD_SAVE_NOTICE, "Connection changed"))
+        org.junit.Assert.assertEquals("Connection changed", multiplayerRecordNotice(null, "Connection changed"))
+        org.junit.Assert.assertNull(multiplayerRecordNotice(null, null))
+    }
 }
