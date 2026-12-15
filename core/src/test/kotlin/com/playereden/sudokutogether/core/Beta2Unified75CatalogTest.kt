@@ -11,16 +11,16 @@ class Beta2Unified75CatalogTest {
     private val newOcean = linkedMapOf("ocean_seahorse" to 30, "ocean_dolphin" to 46,
         "ocean_seashell" to 67, "ocean_clownfish" to 95)
 
-    @Test fun allFourIconFamiliesAndFullCatalogHaveUniqueStableIds() {
+    @Test fun allFiveIconFamiliesAndFullCatalogHaveUniqueStableIds() {
         assertEquals(17, Cosmetics.woodlandPortraits.size)
         assertEquals(11, Cosmetics.oceanPortraits.size)
         assertEquals(9, Cosmetics.gardenPortraits.size)
-        assertEquals(6, Cosmetics.farmPortraits.size)
-        assertEquals(43, Cosmetics.portraits.size)
+        assertEquals(12, Cosmetics.farmPortraits.size)
+        assertEquals(59, Cosmetics.portraits.size)
         val all = Cosmetics.portraits + Cosmetics.emblems + Cosmetics.boards +
             Cosmetics.inks + Cosmetics.fonts
-        assertEquals(85, all.size)
-        assertEquals(85, all.map { it.id }.toSet().size)
+        assertEquals(101, all.size)
+        assertEquals(101, all.map { it.id }.toSet().size)
         assertEquals(11, Cosmetics.boards.size)
         assertEquals(10, Cosmetics.inks.size)
         assertEquals(9, Cosmetics.fonts.size)
