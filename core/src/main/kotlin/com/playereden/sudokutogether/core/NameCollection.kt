@@ -183,7 +183,26 @@ object NameCollection {
         NameWord("last.panther", "Panther", NameSlot.LAST, "versus-win-75"),
         NameWord("first.nimble", "Nimble", NameSlot.FIRST, "quick-thinker"),
         NameWord("middle.spark", "Spark", NameSlot.MIDDLE, "quick-thinker"),
-        NameWord("last.hummingbird", "Hummingbird", NameSlot.LAST, "quick-thinker")
+        NameWord("last.hummingbird", "Hummingbird", NameSlot.LAST, "quick-thinker"),
+        // V1 Farm and Space vocabulary, earned through existing achievements.
+        NameWord("first.adventurous", "Adventurous", NameSlot.FIRST, "first-grid"),
+        NameWord("middle.cloverfield", "Cloverfield", NameSlot.MIDDLE, "first-grid"),
+        NameWord("last.duck", "Duck", NameSlot.LAST, "first-grid"),
+        NameWord("first.resourceful", "Resourceful", NameSlot.FIRST, "dedicated"),
+        NameWord("middle.harvest", "Harvest", NameSlot.MIDDLE, "dedicated"),
+        NameWord("last.goat", "Goat", NameSlot.LAST, "dedicated"),
+        NameWord("first.stargazing", "Stargazing", NameSlot.FIRST, "daily-15"),
+        NameWord("middle.orbit", "Orbit", NameSlot.MIDDLE, "daily-15"),
+        NameWord("last.astronaut", "Astronaut", NameSlot.LAST, "daily-15"),
+        NameWord("first.inquisitive", "Inquisitive", NameSlot.FIRST, "medium-25"),
+        NameWord("middle.cosmos", "Cosmos", NameSlot.MIDDLE, "medium-25"),
+        NameWord("last.rover", "Rover", NameSlot.LAST, "medium-25"),
+        NameWord("first.daring", "Daring", NameSlot.FIRST, "hard-15"),
+        NameWord("middle.saturn", "Saturn", NameSlot.MIDDLE, "hard-15"),
+        NameWord("last.alien", "Alien", NameSlot.LAST, "hard-15"),
+        NameWord("first.boundless", "Boundless", NameSlot.FIRST, "solo-250"),
+        NameWord("middle.galaxy", "Galaxy", NameSlot.MIDDLE, "solo-250"),
+        NameWord("last.comet", "Comet", NameSlot.LAST, "solo-250")
     )
 
     private val byId = words.associateBy { it.id }
