@@ -1,3 +1,6 @@
+## V1-FUT-01F — Solo archive migration contract recorded
+Corrected mixed-mode fixture at 60e3eba; rerun49474714607 pending. See docs/V1-WHOLE-GAME-AUDIT.md for atomic archive, versioned backup, rollback and migration acceptance requirements. No production schema changes until verified. Native polish160/160 passed, updated screenshots pending independent review. Next check corrected gate, then integrate atomic local persistence and backup projection together.
+
 ## Owner decision — Personal Google Play account and community testing
 Personal publishing selected for initial V1; defer LLC pending commercial viability. Recruit genuine closed testers near candidate readiness; target 20–25 volunteers, reusable opt-in community. Google Play remains primary target. See docs/V1-WHOLE-GAME-AUDIT.md. No outreach, enrollment or publication authorized.
 
