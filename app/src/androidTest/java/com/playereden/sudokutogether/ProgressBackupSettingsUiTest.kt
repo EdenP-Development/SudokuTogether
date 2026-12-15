@@ -118,16 +118,12 @@ class ProgressBackupSettingsUiTest {
             val redeem = compose.onNodeWithTag("gift_redeem_button")
             input.performScrollTo().performTextInput("PIGEONLOVE")
             redeem.performScrollTo().assertIsEnabled().performClick()
-            compose.waitUntil(30000) {
-                model.giftMessage.value?.message == "Gift unlocked! Find it in your Collection." && !model.state.value.busy
-            }
+            awaitGiftMessage(model, "Gift unlocked! Find it in your Collection.")
             compose.onNodeWithText("Gift unlocked! Find it in your Collection.").performScrollTo().assertIsDisplayed()
             val unlocked = model.state.value.profile
             assertEquals(true, unlocked.ownedCosmeticIds.containsAll(com.playereden.sudokutogether.core.GiftCosmetics.ids))
             redeem.performScrollTo().assertIsEnabled().performClick()
-            compose.waitUntil(30000) {
-                model.giftMessage.value?.message == "You already own this gift." && !model.state.value.busy
-            }
+            awaitGiftMessage(model, "You already own this gift.")
             assertEquals(unlocked, model.state.value.profile)
             compose.onNodeWithTag("nav_collection").performClick()
             compose.onNodeWithTag("collection_album_GIFTS").performScrollTo().performClick()
@@ -152,11 +148,36 @@ class ProgressBackupSettingsUiTest {
         compose.onNodeWithTag("nav_settings").assertIsEnabled().performClick()
     }
 
+    // Keep the existing timeout; identify the exact stage and bounded state on failure.
+    private fun awaitStage(stage: String, model: GameViewModel, condition: () -> Boolean) {
+        try {
+            compose.waitUntil(30000) { condition() }
+        } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
+            val state = model.state.value
+            val backup = model.progressBackup.value
+            val gift = model.giftMessage.value
+            throw AssertionError("QA stage timed out: $stage; busy=${state.busy}; " +
+                "backupMessagePresent=${backup.message != null}; previewPresent=${backup.preview != null}; " +
+                "giftFeedbackPresent=${gift != null}; giftSuccess=${gift?.success}; " +
+                "ownedGiftCount=${state.profile.ownedCosmeticIds.count { it in com.playereden.sudokutogether.core.GiftCosmetics.ids }}", failure)
+        }
+    }
+
+    private fun awaitGiftMessage(model: GameViewModel, message: String) {
+        awaitStage("gift feedback: $message", model) {
+            model.giftMessage.value?.message == message && !model.state.value.busy
+        }
+    }
+
     private fun awaitMessage(model: GameViewModel, message: String) {
-        compose.waitUntil(30000) { model.progressBackup.value.message == message && !model.state.value.busy }
+        awaitStage("backup feedback: $message", model) {
+            model.progressBackup.value.message == message && !model.state.value.busy
+        }
     }
 
     private fun awaitPreview(model: GameViewModel) {
-        compose.waitUntil(30000) { model.progressBackup.value.preview != null && !model.state.value.busy }
+        awaitStage("backup preview", model) {
+            model.progressBackup.value.preview != null && !model.state.value.busy
+        }
     }
 }
