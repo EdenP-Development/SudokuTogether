@@ -1,3 +1,6 @@
+## V1-AUDIT-08B — Protocol hardening and privacy draft
+Strict malformed UTF-8 rejection and regression committed; no wire version change. Internal privacy draft updated for archive/Daily/backup and paid distribution. Navigation49633505013 pending at check. Next verify gates, inspect release screening and reconcile hub/ESIP before final audits. Plaintext trusted LAN limitation, physical QA and store disclosure acceptance remain open. No release authorized.
+
 ## V1-AUDIT-07 — Startup and packaging passed; native trigger corrected
 Startup23 tests passed, six packaged tracks verified, isolated debug APK63.64 MB. Corrected navigation gate passed but native trigger omitted two new test paths; fixed and rerun required. See audit register. Physical performance/listening, final production size, security/privacy and release acceptance remain open.
 

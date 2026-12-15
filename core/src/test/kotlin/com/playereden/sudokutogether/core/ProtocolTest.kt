@@ -106,4 +106,20 @@ class ProtocolTest {
         val malformed = ByteArrayOutputStream().also { DataOutputStream(it).apply { writeInt(1); writeByte(123) } }
         assertThrows(IOException::class.java) { Protocol.read(ByteArrayInputStream(malformed.toByteArray())) }
     }
+
+    @Test fun rejectsMalformedUtf8RatherThanReplacingBytesInsideValidJson() {
+        val payload = """{"type":"hello","name":"X"}""".encodeToByteArray()
+        val index = payload.indexOf('X'.code.toByte())
+        assertTrue(index >= 0)
+        payload[index] = 0xff.toByte()
+        val frame = ByteArrayOutputStream().also {
+            DataOutputStream(it).apply { writeInt(payload.size); write(payload) }
+        }
+        assertThrows(IOException::class.java) {
+            Protocol.read(ByteArrayInputStream(frame.toByteArray()))
+        }
+        val valid = ByteArrayOutputStream()
+        Protocol.write(valid, Message("hello", name = "Puzzle 😊"))
+        assertEquals("Puzzle 😊", Protocol.read(ByteArrayInputStream(valid.toByteArray())).name)
+    }
 }

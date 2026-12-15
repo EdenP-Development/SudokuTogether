@@ -102,7 +102,7 @@ object Protocol {
             val data = DataInputStream(input); val size = data.readInt()
             if (size !in 1..131072) throw IOException("Invalid message size")
             val bytes = ByteArray(size); data.readFully(bytes)
-            return json.decodeFromString<Message>(bytes.toString(Charsets.UTF_8)).also {
+            return json.decodeFromString<Message>(bytes.decodeToString(throwOnInvalidSequence = true)).also {
                 fun validLine(line: ChatLine): Boolean =
                     line.id.length in 1..128 && line.player in listOf(HOST, GUEST) &&
                         line.atMs > 0 && line.text.isNotBlank() &&
