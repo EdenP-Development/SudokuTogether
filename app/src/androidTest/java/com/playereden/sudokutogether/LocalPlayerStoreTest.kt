@@ -228,6 +228,7 @@ class LocalPlayerStoreTest {
         val legacy = LocalPlayerData(playerId = "wife-test-profile", records = matches)
         val jsonObject = json.parseToJsonElement(json.encodeToString(legacy)).jsonObject.toMutableMap()
         jsonObject.remove("ownedCosmeticIds")
+        jsonObject.remove("archivedSoloTotals")
         val originalBytes = JsonObject(jsonObject).toString()
         val file = target().also { it.writeText(originalBytes) }
         val store = LocalPlayerStore(file)
@@ -235,9 +236,19 @@ class LocalPlayerStoreTest {
         assertEquals(matches, store.current().records)
         assertTrue("rose" in store.current().ownedCosmeticIds)
         assertEquals("Migration does not eagerly overwrite the original save", originalBytes, file.readText())
-        store.update { it.copy(records = emptyList(), ownedCosmeticIds = emptyList()) } // Simulate archival retention and an old caller that forgot the new field.
+        // Arbitrary deletion is not retention. Reject it without touching the legacy bytes.
+        assertThrows(IllegalArgumentException::class.java) {
+            store.update { it.copy(records = emptyList(), ownedCosmeticIds = emptyList()) }
+        }
+        assertEquals(originalBytes, file.readText())
+        assertEquals(matches, store.current().records)
+        assertEquals(LifetimeTotals(), store.current().archivedSoloTotals)
+        // An ordinary update still migrates ownership and the optional archive field.
+        store.update { it.copy(ownedCosmeticIds = emptyList()) }
         val reopened = LocalPlayerStore(file).current()
         assertEquals("wife-test-profile", reopened.playerId)
+        assertEquals(matches, reopened.records)
+        assertEquals(LifetimeTotals(), reopened.archivedSoloTotals)
         assertTrue(Cosmetics.allowed("rose", reopened.records, reopened.ownedCosmeticIds))
         assertTrue("woodland_robin" in reopened.ownedCosmeticIds)
     }
@@ -261,6 +272,10 @@ class LocalPlayerStoreTest {
             earnedAchievementIds = emptyList(), ownedCosmeticIds = emptyList()) }
         assertEquals(MAX_RECORDS, trimmed.records.size)
         assertTrue(trimmed.records.none { it.mode == SOLO })
+        assertEquals(5L, trimmed.archivedSoloTotals.solo.solved)
+        assertEquals(5000L, trimmed.archivedSoloTotals.solo.totalMs)
+        assertEquals(5L, trimmed.archivedSoloTotals.easy.solved)
+        assertEquals(0L, trimmed.archivedSoloTotals.coop)
         val reopened = LocalPlayerStore(file).current()
         assertEquals(trimmed, reopened)
         assertEquals(initial.playerId, reopened.playerId)
