@@ -15,16 +15,16 @@ class Beta2FarmThemeIconsTest {
         "farm_hay_bale" to 85,
     )
 
-    @Test fun farmHasSixIconsWithCropsAndObjectsWhileOldIdsAreUnchanged() {
-        assertEquals(6, Cosmetics.farmPortraits.size)
-        assertEquals(43, Cosmetics.portraits.size)
+    @Test fun farmHasTwelveIconsWithCropsAndObjectsWhileOldIdsAreUnchanged() {
+        assertEquals(12, Cosmetics.farmPortraits.size)
+        assertEquals(59, Cosmetics.portraits.size)
         val ids = Cosmetics.portraits.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(ids.containsAll(newFarm.keys))
         assertEquals("Starter", Cosmetics.farmPortraits.first { it.id == "farm_cow" }.requirement)
         assertEquals("Complete 7 puzzles",
             Cosmetics.farmPortraits.first { it.id == "farm_chicken" }.requirement)
-        assertEquals(85, ids.size + Cosmetics.emblems.size +
+        assertEquals(101, ids.size + Cosmetics.emblems.size +
             Cosmetics.boards.size + Cosmetics.inks.size + Cosmetics.fonts.size)
         assertTrue(Cosmetics.allowed("farm_cow", emptyList()))
     }
