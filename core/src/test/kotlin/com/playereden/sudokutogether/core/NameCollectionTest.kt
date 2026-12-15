@@ -6,13 +6,13 @@ import kotlin.random.Random
 
 class NameCollectionTest {
     @Test fun catalogCoversEveryExistingAchievementWithoutChangingIt() {
-        assertEquals(171, NameCollection.words.size)
-        assertEquals(171, NameCollection.words.map { it.id }.toSet().size)
+        assertEquals(189, NameCollection.words.size)
+        assertEquals(189, NameCollection.words.map { it.id }.toSet().size)
         assertEquals(Achievements.knownIds, NameCollection.words.mapNotNull { it.achievementId }.toSet())
         for (slot in NameSlot.entries) {
-            assertEquals(57, NameCollection.words.count { it.slot == slot })
+            assertEquals(63, NameCollection.words.count { it.slot == slot })
             assertEquals(10, NameCollection.available(slot, emptySet()).size)
-            for (id in Achievements.knownIds) assertEquals(1, NameCollection.words.count { it.slot == slot && it.achievementId == id })
+            for (id in Achievements.knownIds) assertEquals(if (id in setOf("first-grid", "dedicated", "daily-15", "medium-25", "hard-15", "solo-250")) 2 else 1, NameCollection.words.count { it.slot == slot && it.achievementId == id })
         }
     }
 
@@ -38,7 +38,7 @@ class NameCollectionTest {
         assertTrue(NameCollection.canEquip(selection, earned))
         val preserved = Achievements.preserveEarned(profile).copy(records = emptyList())
         assertTrue(NameCollection.canEquip(selection, NameCollection.earnedIds(preserved)))
-        assertEquals(11, NameCollection.available(NameSlot.FIRST, earned).size)
+        assertEquals(12, NameCollection.available(NameSlot.FIRST, earned).size)
     }
 
     @Test fun randomizerUsesOnlyAvailableWordsAndSupportsBothLengths() {
@@ -80,7 +80,7 @@ class NameCollectionTest {
             longest = maxOf(longest, label.length)
             count++
         }
-        assertEquals(188442, count)
+        assertEquals(254016, count)
         assertEquals(37, longest)
         assertNull(NameCollection.parseCanonical("x".repeat(NameCollection.MAX_DISPLAY_LENGTH + 1)))
     }
@@ -88,6 +88,6 @@ class NameCollectionTest {
     @Test fun ordinarySoloAndDailyProgressCanUnlockMostWordsWithoutMultiplayer() {
         val offline = Achievements.progress(emptyList()).filter { it.category !in listOf("Together", "Versus") }.map { it.id }.toSet()
         assertEquals(34, offline.size)
-        for (slot in NameSlot.entries) assertEquals(44, NameCollection.available(slot, offline).size)
+        for (slot in NameSlot.entries) assertEquals(50, NameCollection.available(slot, offline).size)
     }
 }
