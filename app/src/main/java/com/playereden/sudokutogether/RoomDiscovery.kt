@@ -15,7 +15,9 @@ import java.net.Socket
 import java.io.IOException
 import java.util.ArrayDeque
 
-data class NearbyRoom(val name: String, val host: String, val port: Int, val sessionId: String = "", val requiresCode: Boolean = true)
+data class NearbyRoom(val name: String, val host: String, val port: Int, val sessionId: String = "", val requiresCode: Boolean = true, val protocolVersion: Int = WIRE_PROTOCOL_VERSION) {
+    val compatible: Boolean get() = protocolVersion == WIRE_PROTOCOL_VERSION
+}
 
 /** Advertise a room label, never the player-selected profile name. */
 internal fun nearbyRoomLabel(sessionId: String): String =
@@ -23,12 +25,14 @@ internal fun nearbyRoomLabel(sessionId: String): String =
 
 @Suppress("UNUSED_PARAMETER") // Never display the remote service name.
 internal fun decodeNearbyRoom(name: String, host: String?, port: Int, attributes: Map<String, ByteArray>): NearbyRoom? {
-    if (host.isNullOrBlank() || port !in 1..65535 ||
-        attributes["v"]?.toString(Charsets.UTF_8) != WIRE_PROTOCOL_VERSION.toString()) return null
+    if (host.isNullOrBlank() || port !in 1..65535) return null
+    val rawVersion = attributes["v"]?.toString(Charsets.UTF_8) ?: return null
+    if (!rawVersion.matches(Regex("[1-9][0-9]{0,8}"))) return null
+    val version = rawVersion.toIntOrNull() ?: return null
     val sessionId = attributes["session"]?.toString(Charsets.UTF_8) ?: return null
     if (!sessionId.matches(Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"))) return null
     return NearbyRoom(nearbyRoomLabel(sessionId), host, port, sessionId,
-        attributes["locked"]?.toString(Charsets.UTF_8) != "0")
+        attributes["locked"]?.toString(Charsets.UTF_8) != "0", version)
 }
 
 class RoomDiscovery(context: Context, private val onError: (String) -> Unit) {

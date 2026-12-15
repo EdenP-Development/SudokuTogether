@@ -13,8 +13,16 @@ class NearbyAdvertisementTest {
             assertTrue(decodeNearbyRoom("Taylor's game","192.168.1.20",41421,attributes(flag))!!.requiresCode)
         assertFalse(decodeNearbyRoom("Taylor's game","192.168.1.20",41421,attributes("0"))!!.requiresCode)
     }
-    @Test fun incompatibleVersionsAndMissingEndpointsAreNotOffered() {
-        assertNull(decodeNearbyRoom("Old game","192.168.1.20",41421,attributes("0",6)))
+    @Test fun incompatibleVersionsAreVisibleButMarkedIncompatibleAndMissingEndpointsRejected() {
+        for (version in listOf(6, WIRE_PROTOCOL_VERSION + 1)) {
+            val room = decodeNearbyRoom("Other game","192.168.1.20",41421,attributes("0",version))!!
+            assertFalse(room.compatible)
+            assertEquals(version, room.protocolVersion)
+        }
+        assertTrue(decodeNearbyRoom("Current game","192.168.1.20",41421,attributes("0"))!!.compatible)
+        for (bad in listOf("", "0", "-1", "011", "11x", "999999999999"))
+            assertNull(decodeNearbyRoom("Bad game","192.168.1.20",41421,attributes() + ("v" to bad.toByteArray())))
+        assertNull(decodeNearbyRoom("Missing version","192.168.1.20",41421,attributes() - "v"))
         assertNull(decodeNearbyRoom("No address",null,41421,attributes("0")))
         assertNull(decodeNearbyRoom("No port","192.168.1.20",0,attributes("0")))
     }

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.*
     var protectedAddress by rememberSaveable { mutableStateOf<String?>(null) }
     var protectedName by rememberSaveable { mutableStateOf("") }
     var helpOpen by rememberSaveable { mutableStateOf(false) }
+    var versionNotice by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val manualCodeFocus = remember { FocusRequester() }
     val protectedCodeFocus = remember { FocusRequester() }
@@ -46,7 +47,8 @@ import androidx.compose.ui.unit.*
                 if (state.rooms.isEmpty()) Text("Ask your partner to start a game.", color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
                 state.rooms.forEach { room ->
                     Surface(onClick = {
-                        if (room.requiresCode && !state.resumingGuest) {
+                        if (!room.compatible) versionNotice = true
+                        else if (room.requiresCode && !state.resumingGuest) {
                             protectedAddress = if (room.host.contains(':')) "[${room.host}]:${room.port}" else "${room.host}:${room.port}"
                             protectedName = room.name;code = ""
                         } else connect(Endpoint(room.host, room.port), "")
@@ -57,7 +59,7 @@ import androidx.compose.ui.unit.*
                             GameIcon(GameSymbol.PEOPLE)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(room.name, color = Forest, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                                Text(if (state.resumingGuest) "Tap to rejoin" else if (room.requiresCode) "Code required" else "Tap to join",
+                                Text(if (!room.compatible) "Update needed — tap for help" else if (state.resumingGuest) "Tap to rejoin" else if (room.requiresCode) "Code required" else "Tap to join",
                                     color = Muted, fontSize = 13.sp)
                             }
                             GameIcon(if (room.requiresCode && !state.resumingGuest) GameSymbol.LOCK else GameSymbol.RIGHT, modifier = Modifier.size(20.dp))
@@ -110,6 +112,11 @@ import androidx.compose.ui.unit.*
                 modifier = Modifier.heightIn(min = 48.dp).testTag("nearby_join")) { Text(if (state.busy) "Connecting…" else "Join game") } },
             dismissButton = { TextButton({ protectedAddress = null }, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") } })
     }
+    if (versionNotice) AlertDialog(onDismissRequest = { versionNotice = false },
+        title = { Text("An update may be needed") },
+        text = { Text("These GridMates versions cannot play together. Check for updates on both devices using the store or website where you installed the game, then refresh nearby games. Solo and Daily remain available offline.") },
+        confirmButton = { TextButton({ versionNotice = false; actions.showJoin(state.resumingGuest) }) { Text("Refresh games") } },
+        dismissButton = { TextButton({ versionNotice = false }) { Text("Back") } })
     if (helpOpen) AlertDialog(onDismissRequest = { helpOpen = false }, title = { Text("Connection help") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
