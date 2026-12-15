@@ -5,8 +5,8 @@ import org.junit.Test
 
 class Beta3RewardContinuityTest {
     @Test fun catalogCountsAndRewardReferencesStayIntact() {
-        assertEquals(85, (Cosmetics.knownIds - DailyRewards.catalog.map { it.id }.toSet() - GiftCosmetics.ids).size)
-        assertEquals(95, Cosmetics.knownIds.size)
+        assertEquals(101, (Cosmetics.knownIds - DailyRewards.catalog.map { it.id }.toSet() - GiftCosmetics.ids).size)
+        assertEquals(111, Cosmetics.knownIds.size)
         assertEquals(47, Achievements.knownIds.size)
         val medals = Achievements.progress(emptyList())
         assertEquals(47, medals.size)
