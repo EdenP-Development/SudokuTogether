@@ -22,6 +22,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     private var peer: Link? = null
     // Guarded by lock; negotiated separately for every admitted connection.
     private var peerGiftCapable = false
+    private var peerContentCapable = false
     private var profileSummary: MultiplayerProfileSummary? = null
     /** Configure before starting a room; no sharing unless explicitly supplied. */
     fun configureProfileSummary(summary: MultiplayerProfileSummary?) = synchronized(lock) {
@@ -72,7 +73,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     private fun publish(outcome: Outcome? = null) {
         syncPresence()
         peer?.let { link ->
-            val projected = RoomCapabilities.snapshot(session.snapshotForGuest(), peerGiftCapable)
+            val projected = RoomCapabilities.snapshot(session.snapshotForGuest(), peerGiftCapable, peerContentCapable)
             link.send(Message("state", snapshot = projected, status = status(),
                 outcome = outcome?.copy(snapshot = projected)))
         }
@@ -110,6 +111,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
         var admitted: Link? = null
         var profileCapable = false
         var receivedProfile = false
+        var receivedName = false
         try {
             incoming.soTimeout = 5000; incoming.tcpNoDelay = true
             val hello = Protocol.read(incoming.getInputStream())
@@ -124,19 +126,21 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
                 val attempts = failures.getOrPut(address) { mutableListOf() }.also { it.removeAll { time -> now - time > 60_000 } }
                 if (attempts.size >= 5) reject("Too many incorrect codes. Try again in a minute.")
                 if (session.requiresCode && hello.token == null && hello.code != code) { attempts.add(now); reject("That room code is incorrect.") }
-                val gifts = RoomCapabilities.supportsGuestGifts(hello)
+                val content = RoomCapabilities.supportsGuestContent(hello)
+                val gifts = content || RoomCapabilities.supportsGuestGifts(hello)
                 val identity = try { session.admitCanonicalGuest(hello.name, hello.token, RoomCapabilities.appearance(hello.appearance, gifts)) } catch (e: Exception) { reject(approvedRoomError(e.message.orEmpty())) }
                 incoming.soTimeout = 10_000
                 val snapshot = session.snapshotForGuest()
                 val link = Link(incoming, ::drop); admitted = link; peer = link; partnerCell = -1
                 peerGiftCapable = gifts
+                peerContentCapable = content
                 // A returning rival is ready for a rematch after sending foreground presence.
                 guestActive = snapshot.mode != VERSUS || !snapshot.completed
                 syncPresence()
                 profileCapable = RoomCapabilities.supportsProfile(hello.text)
-                Protocol.write(incoming.getOutputStream(), Message("welcome", snapshot = RoomCapabilities.snapshot(snapshot, gifts), status = status(), token = identity.token, lines = chatHistory.toList(),
+                Protocol.write(incoming.getOutputStream(), Message("welcome", snapshot = RoomCapabilities.snapshot(snapshot, gifts, content), status = status(), token = identity.token, lines = chatHistory.toList(),
                     text = RoomCapabilities.replyTo(hello)))
-                if (profileCapable) link.send(ProfileExchange.message(profileSummary))
+                if (profileCapable) link.send(ProfileExchange.message(RoomCapabilities.summary(profileSummary, content)))
                 emit()
             }
             val link = admitted!!
@@ -157,8 +161,14 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
                         "presence" -> { guestActive = message.active; if (!guestActive) partnerCell = -1; publish() }
                         "chat" -> addChat(GUEST, message.text)
                         "partner_ping" -> forwardPartnerPing(GUEST, message.partnerPing ?: throw IOException("Missing partner marker"))
+                        "content_name" -> {
+                            if (!peerContentCapable || receivedName) throw IOException("Unexpected content name")
+                            session.updateGuestName(message.name)
+                            receivedName = true
+                            publish()
+                        }
                         "style" -> {
-                            session.setAppearance(GUEST, RoomCapabilities.appearance(message.appearance, peerGiftCapable))
+                            session.setAppearance(GUEST, RoomCapabilities.appearance(message.appearance, peerGiftCapable, peerContentCapable))
                             publish()
                         }
                         "profile_summary" -> {
@@ -178,7 +188,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     }
     private fun drop(link: Link) = synchronized(lock) {
         link.close()
-        if (peer === link) { peer = null; peerGiftCapable = false; guestActive = false; partnerCell = -1; publish() }
+        if (peer === link) { peer = null; peerGiftCapable = false; peerContentCapable = false; guestActive = false; partnerCell = -1; publish() }
     }
     fun submitLocal(operation: Operation): Outcome = synchronized(lock) {
         syncPresence(); session.submit(HOST, operation).also { publish(it) }
@@ -195,7 +205,7 @@ class HostServer(val session: GameSession, private val listener: (HostEvent) -> 
     fun replaceGuest() = synchronized(lock) {
         session.replaceGuest()
         chatHistory.clear(); lastChatMs.clear(); lastPartnerPing.clear()
-        val previous = peer; peer = null; peerGiftCapable = false; guestActive = false; partnerCell = -1
+        val previous = peer; peer = null; peerGiftCapable = false; peerContentCapable = false; guestActive = false; partnerCell = -1
         previous?.close(); publish()
     }
     // Preserve the seed overload for older tests and deterministic fixtures.

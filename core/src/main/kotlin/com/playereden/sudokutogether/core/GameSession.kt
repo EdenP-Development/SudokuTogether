@@ -137,6 +137,12 @@ class GameSession(initial: SavedSession, private val persist: (SavedSession) -> 
             raceStartedAtMs = if (state.snapshot.mode == VERSUS) System.currentTimeMillis() else null)))
         return identity
     }
+    @Synchronized fun updateGuestName(name: String) {
+        require(NameCollection.parseCanonical(name) != null)
+        val guest = requireNotNull(state.guest)
+        val next = state.copy(guest = guest.copy(name = name), snapshot = state.snapshot.copy(guestName = name))
+        if (next != state) commit(next)
+    }
     @Synchronized fun setAppearance(player: String, appearance: Appearance) {
         require(Cosmetics.valid(appearance))
         require(player == HOST || (player == GUEST && state.guest != null))

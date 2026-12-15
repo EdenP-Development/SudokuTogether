@@ -59,29 +59,38 @@ internal object RoomCapabilities {
     const val HELLO_GIFT_MARKER = -2
     const val GIFT_APPEARANCE = "gift-appearance-v1"
     const val CURRENT = ProfileExchange.CAPABILITY + "," + GIFT_APPEARANCE
+    const val HELLO_CONTENT_MARKER = -3
+    const val EXPANDED = CURRENT + ",content-v1"
+    fun supportsContent(text: String) = text == EXPANDED
+    fun supportsGuestContent(hello: Message) = hello.type == "hello" && hello.text == ProfileExchange.CAPABILITY && hello.cell == HELLO_CONTENT_MARKER
+    fun summary(summary: MultiplayerProfileSummary?, content: Boolean) = if (content) summary else summary?.copy(cosmetics = summary.cosmetics.coerceAtMost(91))
 
     fun supportsProfile(text: String): Boolean =
-        text == ProfileExchange.CAPABILITY || text == CURRENT
+        text == ProfileExchange.CAPABILITY || text == CURRENT || text == EXPANDED
 
-    fun supportsGifts(text: String): Boolean = text == CURRENT
+    fun supportsGifts(text: String): Boolean = text == CURRENT || text == EXPANDED
 
     fun supportsGuestGifts(hello: Message): Boolean = hello.type == "hello" &&
         hello.text == ProfileExchange.CAPABILITY && hello.cell == HELLO_GIFT_MARKER
 
     fun replyTo(hello: Message): String = when {
+        supportsGuestContent(hello) -> EXPANDED
         supportsGuestGifts(hello) -> CURRENT
         supportsProfile(hello.text) -> ProfileExchange.CAPABILITY
         else -> ""
     }
 
     // Daily emblems retain their established room fallback, even on new clients.
-    fun appearance(look: Appearance, giftCapable: Boolean): Appearance =
-        if (!giftCapable) Cosmetics.roomAppearance(look)
-        else look.copy(emblem = if (Cosmetics.dailyEmblems.any { it.id == look.emblem }) "tile" else look.emblem)
+    fun appearance(look: Appearance, giftCapable: Boolean, content: Boolean = false): Appearance =
+        if (content) look.copy(emblem = if (Cosmetics.dailyEmblems.any { it.id == look.emblem }) "tile" else look.emblem)
+        else if (!giftCapable) Cosmetics.roomAppearance(look)
+        else Cosmetics.legacyPortrait(look.copy(emblem = if (Cosmetics.dailyEmblems.any { it.id == look.emblem }) "tile" else look.emblem))
 
-    fun snapshot(snapshot: Snapshot, giftCapable: Boolean): Snapshot = snapshot.copy(
-        hostAppearance = appearance(snapshot.hostAppearance, giftCapable),
-        guestAppearance = appearance(snapshot.guestAppearance, giftCapable)
+    fun snapshot(snapshot: Snapshot, giftCapable: Boolean, content: Boolean = false): Snapshot = snapshot.copy(
+        hostName = if (content) snapshot.hostName else NameCollection.legacyRoomName(snapshot.hostName),
+        guestName = snapshot.guestName?.let { if (content) it else NameCollection.legacyRoomName(it) },
+        hostAppearance = appearance(snapshot.hostAppearance, giftCapable, content),
+        guestAppearance = appearance(snapshot.guestAppearance, giftCapable, content)
     )
 }
 

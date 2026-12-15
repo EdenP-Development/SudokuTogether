@@ -10,6 +10,7 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
     @Volatile private var link: Link? = null
     // Capability is scoped to the current connection, not the saved room.
     private var giftCapable = false
+    private var contentCapable = false
     @Volatile private var latestSnapshot: Snapshot? = null
     @Volatile private var latestStatus: RoomStatus? = null
     private fun emit(event: ClientEvent) { runCatching { listener(event) } }
@@ -22,7 +23,7 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
         val socket = socketFactory()
         try {
             socket.connect(InetSocketAddress(host, port), 5000); socket.soTimeout = 8000; socket.tcpNoDelay = true
-            Protocol.write(socket.getOutputStream(), Message("hello", code = code, name = name, token = resumeToken, appearance = RoomCapabilities.appearance(appearance, false), text = ProfileExchange.CAPABILITY, cell = RoomCapabilities.HELLO_GIFT_MARKER))
+            Protocol.write(socket.getOutputStream(), Message("hello", code = code, name = NameCollection.legacyRoomName(name), token = resumeToken, appearance = RoomCapabilities.appearance(appearance, false), text = ProfileExchange.CAPABILITY, cell = RoomCapabilities.HELLO_CONTENT_MARKER))
             val welcome = try { Protocol.read(socket.getInputStream()) }
                 catch (e: java.io.EOFException) {
                     throw IOException("Connection closed. Check that both phones use the same app version, then try again.", e)
@@ -38,12 +39,15 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
             val current = Link(socket) { drop(it, "Connection paused. Reconnect to the host to continue.") }
             val profileCapable = RoomCapabilities.supportsProfile(welcome.text)
             val supportsGifts = RoomCapabilities.supportsGifts(welcome.text)
+            val supportsContent = RoomCapabilities.supportsContent(welcome.text)
             synchronized(this) {
                 giftCapable = supportsGifts
+                contentCapable = supportsContent
                 latestSnapshot = welcome.snapshot; latestStatus = welcome.status
                 // Queue the initial upgrade before exposing the connection to style changes.
-                if (profileCapable) current.send(ProfileExchange.message(profileSummary))
-                val negotiated = RoomCapabilities.appearance(appearance, supportsGifts)
+                if (profileCapable) current.send(ProfileExchange.message(RoomCapabilities.summary(profileSummary, supportsContent)))
+                if (supportsContent && name != NameCollection.legacyRoomName(name)) current.send(Message("content_name", name = name))
+                val negotiated = RoomCapabilities.appearance(appearance, supportsGifts, supportsContent)
                 if (negotiated != RoomCapabilities.appearance(appearance, false))
                     current.send(Message("style", appearance = negotiated))
                 link = current
@@ -102,7 +106,7 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
     private fun drop(current: Link, reason: String) {
         synchronized(this) {
             if (link !== current) return
-            link = null; giftCapable = false; latestSnapshot = null; latestStatus = null; current.close(); emit(ClientEvent(disconnected = true, message = reason))
+            link = null; giftCapable = false; contentCapable = false; latestSnapshot = null; latestStatus = null; current.close(); emit(ClientEvent(disconnected = true, message = reason))
         }
     }
     fun submit(operation: Operation) {
@@ -124,11 +128,11 @@ class GuestClient(private val socketFactory: () -> Socket = { Socket() }, privat
     fun changeAppearance(appearance: Appearance) = synchronized(this) {
         require(Cosmetics.valid(appearance))
         (link ?: throw IOException("Reconnect to update your style.")).send(
-            Message("style", appearance = RoomCapabilities.appearance(appearance, giftCapable)))
+            Message("style", appearance = RoomCapabilities.appearance(appearance, giftCapable, contentCapable)))
     }
     fun setForeground(active: Boolean) { link?.send(Message("presence", active = active)) }
     override fun close() {
-        synchronized(this) { val current = link; link = null; giftCapable = false; latestSnapshot = null; latestStatus = null; current?.close(); reader.shutdownNow() }
+        synchronized(this) { val current = link; link = null; giftCapable = false; contentCapable = false; latestSnapshot = null; latestStatus = null; current?.close(); reader.shutdownNow() }
     }
 }
 
