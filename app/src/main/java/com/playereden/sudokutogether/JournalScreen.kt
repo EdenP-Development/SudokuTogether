@@ -172,10 +172,14 @@ internal enum class ProfileSection(val title: String) {
     }
 
     val records = state.profile.records
-    val stats = PersonalPlay.stats(state.profile)
+    val stats = remember(records) { PersonalPlay.stats(state.profile) }
+    val lifetime = remember(records, state.profile.archivedSoloTotals) {
+        LifetimeStatistics.summarize(records, state.profile.archivedSoloTotals)
+    }
+    val dailyResults = remember(state.profile) { DailyLedger.preserve(state.profile).dailyResults }
     GamePanel(Modifier.fillMaxWidth(), padding = 14.dp) {
         SectionTitle("Your play")
-        if (records.isEmpty()) {
+        if (records.isEmpty() && lifetime.solo.solved == 0L && dailyResults.isEmpty()) {
             // A useful first-visit state, not a dead stats box. Continue any
             // existing game through Home; never fabricate wins or rewards.
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -204,9 +208,9 @@ internal enum class ProfileSection(val title: String) {
                 GameIcon(GameSymbol.RIGHT, Forest, Modifier.size(18.dp))
             }
         } else {
-            val highlights = listOf("Solo solved" to stats.soloWins,
-                "Daily finished" to DailyChallenge.completedDays(records),
-                "Co-op solved" to stats.coopCompletions, "Versus wins" to stats.versusWins)
+            val highlights = listOf("Solo solved" to lifetime.solo.solved,
+                "Daily finished" to dailyResults.size.toLong(),
+                "Co-op solved" to stats.coopCompletions.toLong(), "Versus wins" to stats.versusWins.toLong())
             if (LocalDensity.current.fontScale > 1.3f) {
                 highlights.forEach { (label, count) ->
                     Text("$label · $count", style = MaterialTheme.typography.bodyMedium, color = Ink)
@@ -295,30 +299,33 @@ internal enum class ProfileSection(val title: String) {
 
 @Composable private fun StatisticsContent(state: GameUiState) {
     val records = state.profile.records
-    val stats = PersonalPlay.stats(state.profile)
-    val soloSummary = PersonalPlay.soloSummary(records)
+    val stats = remember(records) { PersonalPlay.stats(state.profile) }
+    val lifetime = remember(records, state.profile.archivedSoloTotals) {
+        LifetimeStatistics.summarize(records, state.profile.archivedSoloTotals)
+    }
+    val soloSummary = lifetime.solo
     GamePanel(Modifier.fillMaxWidth(), padding = 16.dp) {
         SectionTitle("Solo Sudoku")
-        Text("Puzzles solved: ${stats.soloWins}", color = Ink)
+        Text("Puzzles solved: ${soloSummary.solved}", color = Ink)
         Text("Unassisted ${soloSummary.unassisted} · Assisted ${soloSummary.assisted}", color = Muted, fontSize = 12.sp)
         Text("Best unassisted: " + (soloSummary.bestUnassistedMs?.let(::formatElapsed) ?: "Not yet"), color = Forest, fontSize = 13.sp)
         if (soloSummary.assisted > 0) Text("Best assisted: " +
             (soloSummary.bestAssistedMs?.let(::formatElapsed) ?: "Not yet"), color = Muted, fontSize = 12.sp)
         HorizontalDivider(color = Rule)
         for (tier in listOf("EASY", "MEDIUM", "HARD")) {
-            val tierSummary = PersonalPlay.soloSummary(records, tier)
+            val tierSummary = when (tier) { "EASY" -> lifetime.easy; "MEDIUM" -> lifetime.medium; else -> lifetime.hard }
             Text(difficultyName(tier) + " · Unassisted ${tierSummary.unassisted}" +
                 " · Best " + (tierSummary.bestUnassistedMs?.let(::formatElapsed) ?: "Not yet"), color = Muted, fontSize = 12.sp)
             if (tierSummary.assisted > 0) Text("Assisted ${tierSummary.assisted} · Best " +
                 (tierSummary.bestAssistedMs?.let(::formatElapsed) ?: "Not yet"), color = Muted, fontSize = 12.sp)
         }
-        Text("Total solving time: ${formatElapsed(stats.soloTotalMs)}", color = Ink)
+        Text("Total solving time: ${formatElapsed(soloSummary.totalMs)}", color = Ink)
     }
     GamePanel(Modifier.fillMaxWidth(), padding = 16.dp) {
         SectionTitle("Daily challenges")
-        val daily = records.distinctBy { it.id }.filter { it.mode == DAILY && it.result == "SOLVED" }
+        val daily = remember(state.profile) { DailyLedger.preserve(state.profile).dailyResults }
         val (assisted, unassisted) = daily.partition { it.assisted }
-        Text("Daily challenges: ${DailyChallenge.completedDays(records)} completed", color = Ink)
+        Text("Daily challenges: ${daily.size} completed", color = Ink)
         Text("Unassisted ${unassisted.size} · Assisted ${assisted.size}", color = Muted, fontSize = 12.sp)
         Text("Daily best unassisted: " + (unassisted.minOfOrNull { it.elapsedMs }?.let(::formatElapsed) ?: "Not yet"),
             color = Forest, fontSize = 13.sp)
@@ -329,11 +336,12 @@ internal enum class ProfileSection(val title: String) {
     GamePanel(Modifier.fillMaxWidth(), padding = 16.dp) {
         SectionTitle("Co-op")
         Text("Co-op puzzles completed: ${stats.coopCompletions}", color = Ink)
+        Text("Based on retained match history.", fontSize = 12.sp, color = Muted)
     }
     GamePanel(Modifier.fillMaxWidth(), padding = 16.dp) {
         SectionTitle("Versus")
         Text("Wins ${stats.versusWins} · Losses ${stats.versusLosses} · Draws ${stats.versusDraws}", color = Ink)
-        Text("Head-to-head results are saved only on this phone.", fontSize = 12.sp, color = Muted)
+        Text("Results are saved on this phone and reflect retained match history.", fontSize = 12.sp, color = Muted)
     }
 }
 
