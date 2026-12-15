@@ -1,3 +1,6 @@
+## V1-FUT-09 — Reward summary compatibility
+Shared reward eligibility and Daily next-goal use durable sources; wire completion counts remain retained and bounded for v11 compatibility. Regression added. Current tests pending; next clarify retained-count labels and consolidate maintenance/acceptance. No release authorized.
+
 ## V1-FUT-08 — Durable cosmetic eligibility
 Archive counts now inform cosmetic persistence and collection display; Daily/annual display uses durable ledger. Prior Android gate passed, new regression pending. Review remaining summary/goal consistency and maintenance disposition; no release authorized.
 

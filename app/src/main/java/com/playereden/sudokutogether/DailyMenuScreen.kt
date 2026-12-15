@@ -53,8 +53,8 @@ internal fun dailyDisplayedDifficulty(state: GameUiState): String =
     val recentDays = days.map { Triple(it.weekday, it.date, if (it.complete) 2 else if (it.inProgress) 1 else 0) }
     val records = state.profile.records
     val total = remember(state.profile) { DailyLedger.preserve(state.profile).dailyResults.size }
-    val goal = remember(records, state.profile.ownedCosmeticIds, state.profile.dailyResults) {
-        Cosmetics.nextDailyGoal(records, state.profile.ownedCosmeticIds, state.profile.dailyResults)
+    val goal = remember(records, state.profile.ownedCosmeticIds, state.profile.dailyResults, state.profile.archivedSoloTotals) {
+        Cosmetics.nextDailyGoal(records, state.profile.ownedCosmeticIds, state.profile.dailyResults, state.profile.archivedSoloTotals)
     }
     Column(Modifier.fillMaxSize().testTag("daily_menu").verticalScroll(rememberScrollState())
         .padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -4,6 +4,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
+import java.time.LocalDate
 
 class MultiplayerProfileSummaryTest {
     private fun record(id: String, mode: String, result: String, date: String? = null) =
@@ -55,5 +56,23 @@ class MultiplayerProfileSummaryTest {
         val ordinaryMaximum = (Cosmetics.knownIds - GiftCosmetics.ids).size
         assertTrue(ordinary.copy(cosmetics = ordinaryMaximum).isValid())
         assertFalse(ordinary.copy(cosmetics = ordinaryMaximum + 1).isValid())
+    }
+
+    @Test fun durableRewardsAreSharedWithoutExpandingRetainedWireCounts() {
+        val archive = LifetimeStatistics.summarize((1..5).map {
+            record("old-$it", SOLO, "SOLVED")
+        })
+        val journal = (0L until 3L).map {
+            DailyResult(LocalDate.of(2027, 1, 1).plusDays(it).toString(),
+                "daily-$it", "EASY", 1000, false, 0, 0)
+        }
+        val profile = LocalPlayerData(archivedSoloTotals = archive, dailyResults = journal)
+        val summary = requireNotNull(MultiplayerProfileSummary.from(profile, true,
+            listOf("steady-hand", "daily-3")))
+        assertEquals(0, summary.soloSolved)
+        assertEquals(0, summary.dailySolved)
+        assertEquals(listOf("steady-hand", "daily-3"), summary.featuredAchievementIds)
+        assertTrue(summary.isValid())
+        assertTrue(summary.cosmetics > requireNotNull(MultiplayerProfileSummary.from(LocalPlayerData(), true)).cosmetics)
     }
 }

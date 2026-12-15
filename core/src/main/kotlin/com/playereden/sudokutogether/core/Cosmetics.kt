@@ -320,8 +320,8 @@ object Cosmetics {
     }
 
     /** Read-only presentation of the nearest existing Daily alternative goal. */
-    fun nextDailyGoal(records: List<GameRecord>, owned: Collection<String> = emptyList(), journal: List<DailyResult> = emptyList()): Pair<Cosmetic, CosmeticProgress>? {
-        val counts = totals(records, journal)
+    fun nextDailyGoal(records: List<GameRecord>, owned: Collection<String> = emptyList(), journal: List<DailyResult> = emptyList(), archivedSolo: LifetimeTotals = LifetimeTotals()): Pair<Cosmetic, CosmeticProgress>? {
+        val counts = totals(records, journal, archivedSolo = archivedSolo)
         return extraGoals.entries.asSequence()
             .filter { it.value.kind == Challenge.DAILY_DAYS }
             .sortedWith(compareBy({ it.value.target }, { it.key }))

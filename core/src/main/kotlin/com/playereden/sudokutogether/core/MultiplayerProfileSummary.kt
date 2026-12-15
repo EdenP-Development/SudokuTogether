@@ -39,7 +39,7 @@ data class MultiplayerProfileSummary(
                  featured: List<String> = emptyList()): MultiplayerProfileSummary? {
             if (!sharingEnabled) return null
             val records = profile.records.takeLast(MAX_RECORDS).distinctBy { it.id }
-            val earned = Achievements.progress(records, profile.earnedAchievementIds)
+            val earned = Achievements.progress(records, profile.earnedAchievementIds, profile.dailyResults, profile.archivedSoloTotals)
                 .filter { it.unlocked }.map { it.id }.toSet()
             val stats = PersonalPlay.stats(profile.copy(records = records))
             val daily = records.asSequence().filter { it.mode == DAILY && it.result == "SOLVED" }
@@ -50,7 +50,8 @@ data class MultiplayerProfileSummary(
                 soloSolved = stats.soloWins, dailySolved = daily, coopSolved = stats.coopCompletions,
                 versusWins = stats.versusWins, versusLosses = stats.versusLosses,
                 versusDraws = stats.versusDraws, achievements = earned.size,
-                cosmetics = Cosmetics.progressAll(records, profile.ownedCosmeticIds).count { it.key !in GiftCosmetics.ids && it.value.unlocked },
+                cosmetics = Cosmetics.progressAll(records, profile.ownedCosmeticIds, profile.dailyResults,
+                    profile.dailyCollection.size, profile.archivedSoloTotals).count { it.key !in GiftCosmetics.ids && it.value.unlocked },
                 featuredAchievementIds = featured.asSequence().filter { it in earned }.distinct()
                     .take(MAX_FEATURED).toList()
             ).also { check(it.isValid()) }
