@@ -1,3 +1,6 @@
+## V1-AUDIT-04C — Race history timing correction
+New multiplayer records use unavailable duration sentinel rather than host-start/local-receipt subtraction. No wire change; existing history unchanged. Latest prior quality gate49622555949 passed, corrected native49622556079 pending. See audit register; next exact-head regression and remaining audits.
+
 ## V1-AUDIT-04B — Multiplayer lifecycle reviewed (2026-12-15)
 Latest Android gate49620193193 passed; native pending. See docs/V1-WHOLE-GAME-AUDIT.md for V1-MP-01 potential record-save notice overwrite and V1-MP-02 nonauthoritative race duration. Next targeted regression/fix for notice and review timing semantics. No release authorized.
 

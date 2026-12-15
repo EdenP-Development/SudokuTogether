@@ -746,8 +746,10 @@ class GameViewModel internal constructor(
                 if (data.records.any { it.id == id }) data
                 else {
                     val now = System.currentTimeMillis()
-                    val elapsed = if (snapshot.mode == VERSUS)
-                        (now - (snapshot.raceStartedAtMs ?: now)).coerceAtLeast(0L) else 0L
+                    // The legacy wire snapshot has a host wall-clock start but no
+                    // authoritative finish duration. A delayed reconnect or clock
+                    // difference must not be presented as a measured race time.
+                    val elapsed = 0L
                     val record = GameRecord(id, snapshot.mode,
                         if (snapshot.mode == COOP) "SOLVED" else if (snapshot.winner == role) "WIN" else "LOSS",
                         snapshot.puzzle.id, elapsed, 0, now, snapshot.puzzle.difficulty)
