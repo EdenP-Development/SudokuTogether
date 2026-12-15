@@ -131,8 +131,28 @@ object Cosmetics {
         CatalogEntry("farm_sheep", "Sheep", 20, Milestone.FINISH),
         CatalogEntry("farm_pig", "Pig", 36, Milestone.FINISH),
         CatalogEntry("farm_pumpkin", "Pumpkin", 58, Milestone.FINISH),
-        CatalogEntry("farm_hay_bale", "Hay Bale", 85, Milestone.FINISH)
+        CatalogEntry("farm_hay_bale", "Hay Bale", 85, Milestone.FINISH),
+        CatalogEntry("farm_duck", "Duck", 3, Milestone.FINISH),
+        CatalogEntry("farm_goat", "Goat", 14, Milestone.FINISH),
+        CatalogEntry("farm_horse", "Horse", 32, Milestone.FINISH),
+        CatalogEntry("farm_corn", "Corn", 44, Milestone.FINISH),
+        CatalogEntry("farm_tractor", "Tractor", 72, Milestone.FINISH),
+        CatalogEntry("farm_barn_lantern", "Barn Lantern", 110, Milestone.FINISH)
+    ).sortedBy { it.target }
+    private val spaceEntries = listOf(
+        CatalogEntry("space_astronaut", "Little Astronaut", 0, Milestone.FINISH),
+        CatalogEntry("space_rocket", "Rocket", 1, Milestone.FINISH),
+        CatalogEntry("space_moon", "Moon", 5, Milestone.FINISH),
+        CatalogEntry("space_alien", "Alien Friend", 12, Milestone.FINISH),
+        CatalogEntry("space_ringed_planet", "Ringed Planet", 22, Milestone.FINISH),
+        CatalogEntry("space_satellite", "Satellite", 35, Milestone.FINISH),
+        CatalogEntry("space_rover", "Moon Rover", 55, Milestone.FINISH),
+        CatalogEntry("space_telescope", "Telescope", 80, Milestone.FINISH),
+        CatalogEntry("space_comet", "Comet", 120, Milestone.FINISH),
+        CatalogEntry("space_galaxy", "Little Galaxy", 200, Milestone.FINISH)
     )
+    // V1 portraits are local until a peer capability handshake is available.
+    private val v1PortraitIds = setOf("farm_duck", "farm_goat", "farm_horse", "farm_corn", "farm_tractor", "farm_barn_lantern", "space_astronaut", "space_rocket", "space_moon", "space_alien", "space_ringed_planet", "space_satellite", "space_rover", "space_telescope", "space_comet", "space_galaxy")
     private val inkEntries = listOf(
         CatalogEntry("forest", "Forest"),
         CatalogEntry("cobalt", "Cobalt", 1),
@@ -194,14 +214,15 @@ object Cosmetics {
     private val dailyEmblemEntries = DailyRewards.catalog.map {
         CatalogEntry(it.id, it.name, it.requiredSlots, Milestone.ANNUAL)
     }
-    private val portraitEntries = woodlandEntries + oceanEntries + gardenEntries + farmEntries
+    private val portraitEntries = woodlandEntries + oceanEntries + gardenEntries + farmEntries + spaceEntries
     private val entries = (portraitEntries + inkEntries + boardEntries + fontEntries + emblemEntries + dailyEmblemEntries).associateBy { it.id }
 
     val woodlandPortraits = woodlandEntries.map(CatalogEntry::cosmetic)
     val oceanPortraits = oceanEntries.map(CatalogEntry::cosmetic)
     val gardenPortraits = gardenEntries.map(CatalogEntry::cosmetic)
     val farmPortraits = farmEntries.map(CatalogEntry::cosmetic)
-    val portraits = woodlandPortraits + oceanPortraits + gardenPortraits + farmPortraits
+    val spacePortraits = spaceEntries.map(CatalogEntry::cosmetic)
+    val portraits = woodlandPortraits + oceanPortraits + gardenPortraits + farmPortraits + spacePortraits
     val inks = inkEntries.map(CatalogEntry::cosmetic)
     val boards = boardEntries.map(CatalogEntry::cosmetic)
     val fonts = fontEntries.map(CatalogEntry::cosmetic)
@@ -314,7 +335,7 @@ object Cosmetics {
 
     fun roomAppearance(a: Appearance): Appearance =
         a.copy(emblem = if (dailyEmblems.any { it.id == a.emblem } || GiftCosmetics.emblems.any { it.id == a.emblem }) "tile" else a.emblem,
-            portrait = if (GiftCosmetics.portraits.any { it.id == a.portrait }) "woodland_fox" else a.portrait)
+            portrait = if (a.portrait in v1PortraitIds || GiftCosmetics.portraits.any { it.id == a.portrait }) "woodland_fox" else a.portrait)
 
     fun valid(a: Appearance): Boolean = inks.any { it.id == a.ink } &&
         boards.any { it.id == a.board } && fonts.any { it.id == a.font } &&
