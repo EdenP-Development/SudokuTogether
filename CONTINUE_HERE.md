@@ -1,3 +1,6 @@
+## V1-FUT-13 — Physical acceptance preparation
+Added consolidated 15-row physical matrix in docs/V1-PHYSICAL-ACCEPTANCE.md; all NOT RUN. Exact Build36 identity reconciled against hub c6beb1c; independent archive/key recovery open. Android49644520616 passed, integrated49644520617 and targeted49644520834 running at inspection. No runtime/signing/publication changes.
+
 ## V1-FUT-12 — Targeted gift and combined capacity acceptance
 Prior Android49643005474 passed; native49643005440 running at inspection. Added combined 10,000 retained + 40,000 Daily ledger + actual Solo eviction backup/reopen/restore regression and independent five-repeat full Settings class QA, preserving each result. No production changes; results pending, physical acceptance still open.
 
