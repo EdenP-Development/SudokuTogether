@@ -63,4 +63,25 @@ class LifetimeStatisticsTest {
         val a = record(1)
         assertTrue(runCatching { LifetimeStatistics.archiveEvicted(listOf(a), listOf(a, a), LifetimeTotals()) }.isFailure)
     }
+
+    @Test fun soloArchiveExcludesEvictedMultiplayerAndDailyRecords() {
+        val previous = listOf(record(1, COOP), record(2, DAILY), record(3)) +
+            (4..MAX_RECORDS).map { record(it) }
+        val next = previous.drop(3) + (MAX_RECORDS + 1..MAX_RECORDS + 3).map { record(it) }
+        val archived = LifetimeStatistics.archiveSoloEvicted(previous, next, LifetimeTotals())
+        assertEquals(1L, archived.solo.solved)
+        assertEquals(0L, archived.coop)
+        assertEquals(0L, archived.wins)
+        assertEquals(MAX_RECORDS.toLong() - 1, LifetimeStatistics.summarize(next, archived).solo.solved)
+    }
+
+    @Test fun rejectsMalformedSoloArchive() {
+        for (bad in listOf(
+            LifetimeTotals(wins = 1),
+            LifetimeTotals(solo = SoloTotals(unassisted = -1)),
+            LifetimeTotals(solo = SoloTotals(unassisted = 1)),
+            LifetimeTotals(easy = SoloTotals(unassisted = 1, bestUnassistedMs = 0)),
+            LifetimeTotals(solo = SoloTotals(unassisted = 1, totalMs = 10, bestUnassistedMs = 11))
+        )) assertTrue(runCatching { LifetimeStatistics.validateSoloArchive(bad) }.isFailure)
+    }
 }

@@ -37,6 +37,37 @@ import kotlinx.serialization.Serializable
 }
 
 object LifetimeStatistics {
+    /** Production candidate: archive Solo results only. Multiplayer retains its existing
+     * record-window semantics until historical replay identity has a separate solution. */
+    fun archiveSoloEvicted(previous: List<GameRecord>, next: List<GameRecord>,
+                           archived: LifetimeTotals): LifetimeTotals {
+        validateSoloArchive(archived)
+        val updated = archiveEvicted(previous, next, archived)
+        return updated.copy(coop = 0, wins = 0, losses = 0, draws = 0).also(::validateSoloArchive)
+    }
+
+    fun validateSoloArchive(totals: LifetimeTotals) {
+        require(totals.coop == 0L && totals.wins == 0L && totals.losses == 0L && totals.draws == 0L)
+        for (bucket in listOf(totals.solo, totals.easy, totals.medium, totals.hard)) {
+            require(bucket.unassisted >= 0 && bucket.assisted >= 0 && bucket.totalMs >= 0)
+            require((bucket.bestUnassistedMs != null) == (bucket.unassisted > 0))
+            require((bucket.bestAssistedMs != null) == (bucket.assisted > 0))
+            require(listOfNotNull(bucket.bestUnassistedMs, bucket.bestAssistedMs).all { it in 0..bucket.totalMs })
+            require(bucket.solved <= 1_000_000_000L)
+            require(bucket.solved != 0L || bucket.totalMs == 0L)
+        }
+        val tiers = listOf(totals.easy, totals.medium, totals.hard)
+        require(tiers.sumOf { it.unassisted } <= totals.solo.unassisted)
+        require(tiers.sumOf { it.assisted } <= totals.solo.assisted)
+        var remainingMs = totals.solo.totalMs
+        for (tier in tiers) {
+            require(tier.totalMs <= remainingMs)
+            remainingMs -= tier.totalMs
+            tier.bestUnassistedMs?.let { require(totals.solo.bestUnassistedMs!! <= it) }
+            tier.bestAssistedMs?.let { require(totals.solo.bestAssistedMs!! <= it) }
+        }
+    }
+
     /** Caller supplies a unique, disjoint record window. Daily has its own ledger. */
     fun summarize(records: List<GameRecord>, archived: LifetimeTotals = LifetimeTotals()): LifetimeTotals =
         records.distinctBy { it.id }.fold(archived) { totals, record ->
