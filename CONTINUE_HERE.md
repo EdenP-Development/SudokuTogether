@@ -1,3 +1,6 @@
+## V1-AUDIT-07 — Startup and packaging passed; native trigger corrected
+Startup23 tests passed, six packaged tracks verified, isolated debug APK63.64 MB. Corrected navigation gate passed but native trigger omitted two new test paths; fixed and rerun required. See audit register. Physical performance/listening, final production size, security/privacy and release acceptance remain open.
+
 ## V1-AUDIT-05B / 06C — Navigation fixture correction
 Expanded native176 tests: two stale nine-achievement text expectations, corrected to current47; retest required. Soundtrack source audit49630981265 passed6/6. Startup and isolated handset workflows pending. See audit register. No release authorized.
 
