@@ -50,4 +50,17 @@ class LifetimeStatisticsTest {
             LifetimeStatistics.archiveEvicted(listOf(record(1), record(2)), listOf(record(2)), LifetimeTotals())
         }.isFailure)
     }
+
+    @Test fun rejectsNonPrefixDeletionAndRecordMutation() {
+        val before = (1..MAX_RECORDS).map { record(it) }
+        val middleDeleted = before.filterNot { it.id == "record-50" } + record(MAX_RECORDS + 1)
+        assertTrue(runCatching { LifetimeStatistics.archiveEvicted(before, middleDeleted, LifetimeTotals()) }.isFailure)
+        val changed = before.toMutableList().apply { this[0] = this[0].copy(elapsedMs = 12) }
+        assertTrue(runCatching { LifetimeStatistics.archiveEvicted(before, changed, LifetimeTotals()) }.isFailure)
+    }
+
+    @Test fun rejectsDuplicateIdsInTransition() {
+        val a = record(1)
+        assertTrue(runCatching { LifetimeStatistics.archiveEvicted(listOf(a), listOf(a, a), LifetimeTotals()) }.isFailure)
+    }
 }

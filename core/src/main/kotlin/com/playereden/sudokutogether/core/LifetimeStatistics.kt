@@ -63,11 +63,12 @@ object LifetimeStatistics {
         require(previous.distinctBy { it.id }.size == previous.size && next.distinctBy { it.id }.size == next.size)
         if (previous == next) return archived
         val nextIds = next.map { it.id }.toSet()
+        val previousIds = previous.map { it.id }.toSet()
         val evicted = previous.takeWhile { it.id !in nextIds }
         val retained = previous.drop(evicted.size)
         require(next.take(retained.size) == retained)
-        require(next.drop(retained.size).none { added -> previous.any { it.id == added.id } })
-        require(evicted.isEmpty() || next.size == MAX_RECORDS)
+        require(next.drop(retained.size).none { it.id in previousIds })
+        require(evicted.size == maxOf(0, previous.size + next.size - retained.size - MAX_RECORDS))
         return summarize(evicted, archived)
     }
 }
