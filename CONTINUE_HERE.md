@@ -1,3 +1,6 @@
+## Owner directive — Google Play readiness required for V1.0 (2026-12-14)
+Formal release gate added to docs/V1-WHOLE-GAME-AUDIT.md. Prepare AAB, API36, 16KB, signing continuity, privacy/listing/paid edition and account-specific closed testing. No submission authorized; preserve existing itch/Amazon releases. Continue current audit with this gate in scope.
+
 ## V1-FUT-01C — Statistics foundation and replay risk checkpoint (2026-12-14)
 Isolated model c2fc4c2, no production schema integration. Android 49468231096 and polish native 49466616464 pending. Recorded completion ID replay limitation, strict backup schema compatibility and bounded receipt tradeoffs in docs/V1-WHOLE-GAME-AUDIT.md. Next verify tests and decide safe scope before integrating. Public Beta4.1 unchanged.
 
