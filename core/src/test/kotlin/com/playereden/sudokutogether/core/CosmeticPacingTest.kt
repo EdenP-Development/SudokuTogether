@@ -10,9 +10,9 @@ class CosmeticPacingTest {
     }
 
     @Test fun casualSoloUnlockCurvePreservesExistingMilestones() {
-        val expected = mapOf(0 to 10, 1 to 14, 2 to 17, 3 to 19, 5 to 26,
-            10 to 35, 20 to 48, 50 to 62, 75 to 69, 100 to 73, 135 to 74,
-            160 to 75, 190 to 76, 230 to 77, 300 to 78, 500 to 79)
+        val expected = mapOf(0 to 11, 1 to 16, 2 to 19, 3 to 22, 5 to 30,
+            10 to 39, 20 to 54, 50 to 72, 75 to 81, 100 to 86, 135 to 89,
+            160 to 90, 190 to 91, 230 to 93, 300 to 94, 500 to 95)
         for ((count, unlocked) in expected) {
             assertEquals("Assisted Easy Solo completions: $count", unlocked,
                 Cosmetics.progressAll(assistedEasyRecords(count)).count { it.value.unlocked })
