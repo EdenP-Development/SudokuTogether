@@ -72,6 +72,18 @@ object Cosmetics {
         "farm_pig" to AlternateGoal(Challenge.CLEAN_SOLO, 4),
         "farm_pumpkin" to AlternateGoal(Challenge.DAILY_DAYS, 4),
         "farm_hay_bale" to AlternateGoal(Challenge.HARD_SOLO, 4),
+        // V1 expansion: optional challenge routes, never required for collection completion.
+        "farm_goat" to AlternateGoal(Challenge.MEDIUM_SOLO, 4),
+        "farm_corn" to AlternateGoal(Challenge.DAILY_DAYS, 6),
+        "farm_tractor" to AlternateGoal(Challenge.CLEAN_SOLO, 15),
+        "farm_barn_lantern" to AlternateGoal(Challenge.DAILY_DAYS, 18),
+        "space_alien" to AlternateGoal(Challenge.CLEAN_SOLO, 3),
+        "space_ringed_planet" to AlternateGoal(Challenge.DAILY_DAYS, 5),
+        "space_satellite" to AlternateGoal(Challenge.MEDIUM_SOLO, 8),
+        "space_rover" to AlternateGoal(Challenge.HARD_SOLO, 6),
+        "space_telescope" to AlternateGoal(Challenge.DAILY_DAYS, 12),
+        "space_comet" to AlternateGoal(Challenge.CLEAN_SOLO, 25),
+        "space_galaxy" to AlternateGoal(Challenge.HARD_SOLO, 25),
         // Beta 2 veteran insignias: advanced paths in addition to total solves.
         "constellation" to AlternateGoal(Challenge.HARD_SOLO, 15),
         "sunrise" to AlternateGoal(Challenge.DAILY_DAYS, 15),
