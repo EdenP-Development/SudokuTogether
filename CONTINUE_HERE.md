@@ -1,3 +1,6 @@
+## Owner decision — Personal Google Play account and community testing
+Personal publishing selected for initial V1; defer LLC pending commercial viability. Recruit genuine closed testers near candidate readiness; target 20–25 volunteers, reusable opt-in community. Google Play remains primary target. See docs/V1-WHOLE-GAME-AUDIT.md. No outreach, enrollment or publication authorized.
+
 ## Owner directive — Google Play readiness required for V1.0 (2026-12-14)
 Formal release gate added to docs/V1-WHOLE-GAME-AUDIT.md. Prepare AAB, API36, 16KB, signing continuity, privacy/listing/paid edition and account-specific closed testing. No submission authorized; preserve existing itch/Amazon releases. Continue current audit with this gate in scope.
 
