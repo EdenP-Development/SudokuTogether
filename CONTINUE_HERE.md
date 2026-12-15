@@ -1,3 +1,6 @@
+## V1-FUT-06 — Durable Daily achievements
+Daily milestone evaluation uses distinct durable journal dates plus retained records; journal, persistence and name eligibility aligned. 180-date regression added; thresholds unchanged. Other long-term achievement categories and exact-head tests pending. No release authorized.
+
 ## V1-FUT-05 — Legacy aggregate safety
 Unsigned production screening passed, 61.06 MB audit APK. Validate Solo aggregate arithmetic even without archive; overflowing malformed legacy saves preserve originals via recovery. Native regression added. Outstanding exact-head tests and device performance/combined capacity review. No release authorized.
 

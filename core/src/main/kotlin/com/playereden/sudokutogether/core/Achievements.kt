@@ -21,15 +21,16 @@ data class AchievementProgress(
 }
 
 object Achievements {
-    fun progress(records: List<GameRecord>, earnedIds: Collection<String> = emptyList()): List<AchievementProgress> {
+    fun progress(records: List<GameRecord>, earnedIds: Collection<String> = emptyList(),
+                 dailyResults: List<DailyResult> = emptyList()): List<AchievementProgress> {
         // A reconnect or a repeated result callback must not mint extra progress.
         val completed = records.distinctBy { it.id }
         val solo = completed.filter { it.mode == SOLO && it.result == "SOLVED" }
         val coop = completed.count { it.mode == COOP && it.result == "SOLVED" }
         val wins = completed.count { it.mode == VERSUS && it.result == "WIN" }
         val races = completed.count { it.mode == VERSUS && it.result in listOf("WIN", "LOSS", "DRAW") }
-        val daily = completed.filter { it.mode == DAILY && it.result == "SOLVED" }
-            .mapNotNull { it.dailyDate }
+        val daily = (completed.filter { it.mode == DAILY && it.result == "SOLVED" }
+            .mapNotNull { it.dailyDate } + dailyResults.map { it.date })
             .filter { day -> runCatching { LocalDate.parse(day).toString() == day }.getOrDefault(false) }
             .toSet().size
         val medium = solo.count { it.difficulty?.uppercase() == "MEDIUM" }
@@ -106,7 +107,7 @@ object Achievements {
     val knownIds: Set<String> get() = progress(emptyList()).map { it.id }.toSet()
 
     fun preserveEarned(profile: LocalPlayerData): LocalPlayerData {
-        val earned = (profile.earnedAchievementIds + progress(profile.records)
+        val earned = (profile.earnedAchievementIds + progress(profile.records, dailyResults = profile.dailyResults)
             .filter { it.unlocked }.map { it.id }).distinct().sorted()
         return if (earned == profile.earnedAchievementIds) profile
             else profile.copy(earnedAchievementIds = earned)

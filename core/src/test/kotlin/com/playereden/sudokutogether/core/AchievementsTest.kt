@@ -74,4 +74,21 @@ class AchievementsTest {
         assertTrue(Cosmetics.valid(appearance))
         assertFalse(Cosmetics.valid(appearance.copy(emblem = "untrusted")))
     }
+
+    @Test fun dailyMilestonesUseDurableDatesAfterDetailedHistoryIsEvicted() {
+        val journal = (0L until 180L).map { day ->
+            DailyResult(java.time.LocalDate.of(2027, 1, 1).plusDays(day).toString(),
+                "puzzle-$day", "EASY", 1000L, false, 0, 0)
+        }
+        val overlap = rec("daily-overlap", DAILY, "SOLVED").copy(dailyDate = journal.first().date)
+        val profile = LocalPlayerData(records = listOf(overlap), dailyResults = journal)
+        val progress = Achievements.progress(profile.records, dailyResults = journal).associateBy { it.id }
+        assertEquals(180, progress.getValue("daily-180").current)
+        assertTrue(progress.getValue("daily-180").unlocked)
+        val earned = Achievements.preserveEarned(profile)
+        assertTrue("daily-180" in earned.earnedAchievementIds)
+        assertEquals(earned.earnedAchievementIds,
+            Achievements.preserveEarned(earned.copy(records = emptyList())).earnedAchievementIds)
+        assertEquals(0, progress.getValue("first-grid").current)
+    }
 }

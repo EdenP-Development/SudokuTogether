@@ -232,7 +232,7 @@ internal enum class ProfileSection(val title: String) {
         }
     }
 
-    val milestones = Achievements.progress(records, state.profile.earnedAchievementIds)
+    val milestones = Achievements.progress(records, state.profile.earnedAchievementIds, state.profile.dailyResults)
     val earned = milestones.count { it.unlocked }
     // Spotlight an actual saved-record milestone instead of inventing points,
     // daily streaks or a second progression system.
@@ -371,7 +371,7 @@ internal enum class ProfileSection(val title: String) {
 @Composable private fun AchievementsContent(state: GameUiState, actions: GameActions) {
     val profile = state.profile
     val milestones = remember(profile.records, profile.earnedAchievementIds) {
-        Achievements.progress(profile.records, profile.earnedAchievementIds)
+        Achievements.progress(profile.records, profile.earnedAchievementIds, profile.dailyResults)
     }
     val locked = milestones.filterNot { it.unlocked }.sortedWith(
         compareBy<AchievementProgress>(
