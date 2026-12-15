@@ -1,0 +1,71 @@
+name: V1 content archive verification
+on:
+  push:
+    branches: [feat/beta5-longevity]
+    paths: ['.github/workflows/v1-content-assets.yml', 'design/v1-content/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Validate independent receipts and decoded artwork
+        run: |
+          python - <<'PY'
+          import hashlib, io, json, re, stat, zipfile
+          from pathlib import Path
+          from PIL import Image
+          packs = [
+              ('country-days-v2.zip', 873087, 'd778234d266d4034bdbab4016639864faff342ee071b38eaa2f909b616ef7a53', 'farm_duck farm_goat farm_horse farm_corn farm_tractor farm_barn_lantern'),
+              ('beyond-the-stars-v2.zip', 1537733, 'da01e12723670fc3038f238992eb0a3b1fde33cce5c023abb24c037e32ee4798', 'space_astronaut space_rocket space_moon space_alien space_ringed_planet space_satellite space_rover space_telescope space_comet space_galaxy'),
+          ]
+          report = []
+          for filename, size, expected, ids in packs:
+              raw = (Path('design/v1-content') / filename).read_bytes()
+              assert len(raw) == size and hashlib.sha256(raw).hexdigest() == expected, filename
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  entries = z.infolist()
+                  names = [e.filename for e in entries]
+                  assert len(names) == len(set(n.casefold() for n in names))
+                  assert len(entries) == len(ids.split()) + 2
+                  assert sum(e.file_size for e in entries) <= 8_000_000
+                  for e in entries:
+                      assert all(re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9_.-]*', p) for p in e.filename.split('/'))
+                      assert not e.is_dir() and stat.S_IFMT(e.external_attr >> 16) in (0, stat.S_IFREG)
+                      assert not e.flag_bits & 1 and e.compress_type in (0, 8)
+                  assert z.testzip() is None
+                  manifests = [n for n in names if Path(n).name == 'manifest.json']
+                  recipes = [n for n in names if Path(n).name == 'prepare.py']
+                  assert len(manifests) == len(recipes) == 1
+                  manifest = json.loads(z.read(manifests[0]))
+                  manifest_text = json.dumps(manifest).lower()
+                  images = [n for n in names if n.endswith('.png')]
+                  assert len(images) == len(ids.split())
+                  assert {Path(n).stem for n in images} == set(ids.split())
+                  for n in sorted(images):
+                      data = z.read(n)
+                      digest = hashlib.sha256(data).hexdigest()
+                      assert digest in manifest_text, n
+                      with Image.open(io.BytesIO(data)) as im:
+                          assert im.format == 'PNG' and im.mode == 'RGBA' and im.size == (512,512)
+                          im.load()
+                          alpha = im.getchannel('A')
+                          b = alpha.getbbox()
+                          assert b and min(b[0], b[1], 512-b[2], 512-b[3]) >= 40, (n,b)
+                          assert alpha.getextrema() == (0,255), n
+                      report.append({'archive':filename,'path':n,'sha256':digest,'bounds':b})
+                  print(filename, expected, 'verified', len(images), 'PNG files')
+          Path('v1-content-receipt.json').write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v1-content-receipt
+          path: v1-content-receipt.json
+          retention-days: 14
