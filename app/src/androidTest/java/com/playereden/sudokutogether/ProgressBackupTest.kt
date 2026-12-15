@@ -746,4 +746,25 @@ class ProgressBackupTest {
         assertEquals(1, Json.parseToJsonElement(legacy.decodeToString()).jsonObject.getValue("schema").jsonPrimitive.int)
         assertEquals(LifetimeTotals(), ProgressBackup.decode(legacy.inputStream()).progress.forInstallation("recipient").archivedSoloTotals)
     }
+
+    @Test fun archiveRestoreReplacesTotalsAndFailedRestoreRollsThemBack() {
+        fun archive(count: Long) = LifetimeTotals(solo = SoloTotals(
+            unassisted = count, totalMs = count * 250, bestUnassistedMs = 250))
+        fun preview(count: Long) = ProgressBackup.decode(ProgressBackup.encode(
+            LocalPlayerData(archivedSoloTotals = archive(count)), BackupSettings(),
+            "1.0.0-beta.5", 1000).inputStream())
+        val player = LocalPlayerStore(profileFile)
+        val store = ProgressBackupStore(profileFile, preferences)
+        val first = store.restore(player, preview(3))
+        assertEquals(archive(3), first.archivedSoloTotals)
+        val second = store.restore(player, preview(1))
+        assertEquals(archive(1), second.archivedSoloTotals)
+        assertEquals(second, store.restore(player, preview(1)))
+        val failing = onFirstPreferenceCommit { false }
+        assertThrows(ProgressBackupException::class.java) {
+            ProgressBackupStore(profileFile, failing).restore(player, preview(5))
+        }
+        assertEquals(second, player.current())
+        assertEquals(second, LocalPlayerStore(profileFile).current())
+    }
 }

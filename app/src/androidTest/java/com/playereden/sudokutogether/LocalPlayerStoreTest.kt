@@ -388,4 +388,26 @@ class LocalPlayerStoreTest {
         assertEquals(next.archivedSoloTotals, LocalPlayerStore(file).current().archivedSoloTotals)
         assertEquals(next, store.update { it })
     }
+
+    @Test fun failedArchivePruningCommitDoesNotCountEvictedRecord() {
+        val records = (1..MAX_RECORDS).map { i ->
+            GameRecord("record-$i", SOLO, "SOLVED", "puzzle-$i", i.toLong(), 1, 1000, "EASY")
+        }
+        val original = LocalPlayerData(playerId = "existing-player", records = records)
+        val file = target().also { it.writeText(json.encodeToString(original)) }
+        val store = LocalPlayerStore(file)
+        val before = store.current()
+        val originalBytes = file.readBytes()
+        val added = GameRecord("new-record", SOLO, "SOLVED", "new-puzzle", 20000, 1, 1001, "EASY")
+        val blocker = File(file.path + ".recovery").also { check(it.mkdir()); File(it, "blocker").writeText("keep") }
+        assertThrows(IOException::class.java) {
+            store.update { it.copy(records = (it.records + added).takeLast(MAX_RECORDS)) }
+        }
+        assertEquals(before, store.current())
+        assertArrayEquals(originalBytes, file.readBytes())
+        assertTrue(blocker.deleteRecursively())
+        val retried = store.update { it.copy(records = (it.records + added).takeLast(MAX_RECORDS)) }
+        assertEquals(1L, retried.archivedSoloTotals.solo.solved)
+        assertEquals(retried, LocalPlayerStore(file).current())
+    }
 }
