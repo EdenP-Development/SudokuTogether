@@ -1,3 +1,6 @@
+## V1-AUDIT-04 — Multiplayer source review and Solo archive integration checkpoint (2026-12-15)
+See docs/V1-WHOLE-GAME-AUDIT.md. Solo archive persistence, portable schema1/2, journal UI and failure/rollback tests committed through 3a9622a. Current gate49620193193 and native49620193189 pending. Multiplayer GameSession/Versus/SharedCoop source and test inventory reviewed; next result persistence, reconnect and UI acceptance. Physical QA, Google Play readiness and release approval remain open. No signing/publication.
+
 ## V1-FUT-01F — Solo archive migration contract recorded
 Corrected mixed-mode fixture at 60e3eba; rerun49474714607 pending. See docs/V1-WHOLE-GAME-AUDIT.md for atomic archive, versioned backup, rollback and migration acceptance requirements. No production schema changes until verified. Native polish160/160 passed, updated screenshots pending independent review. Next check corrected gate, then integrate atomic local persistence and backup projection together.
 
