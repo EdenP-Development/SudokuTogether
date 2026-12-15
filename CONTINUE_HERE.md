@@ -1,3 +1,6 @@
+## V1-AUDIT-08C — Unsigned production-shape screening
+Separate read-only evidence workflow added with no signing path or APK upload. Uses Build36 production-shape flags solely to screen current sources; final V1 package/AAB still pending. Navigation and security workflows pending. Next inspect exact audit results and hub/ESIP. No release authorized.
+
 ## V1-AUDIT-08B — Protocol hardening and privacy draft
 Strict malformed UTF-8 rejection and regression committed; no wire version change. Internal privacy draft updated for archive/Daily/backup and paid distribution. Navigation49633505013 pending at check. Next verify gates, inspect release screening and reconcile hub/ESIP before final audits. Plaintext trusted LAN limitation, physical QA and store disclosure acceptance remain open. No release authorized.
 
