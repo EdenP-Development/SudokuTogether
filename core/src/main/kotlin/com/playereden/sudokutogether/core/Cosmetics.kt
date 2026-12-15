@@ -345,6 +345,9 @@ object Cosmetics {
             GiftCosmetics.ids.associateWith { CosmeticProgress(0, 1, GiftCosmetics.owns(it, owned)) }
     }
 
+    internal fun legacyPortrait(a: Appearance): Appearance =
+        if (a.portrait in v1PortraitIds) a.copy(portrait = "woodland_fox") else a
+
     fun roomAppearance(a: Appearance): Appearance =
         a.copy(emblem = if (dailyEmblems.any { it.id == a.emblem } || GiftCosmetics.emblems.any { it.id == a.emblem }) "tile" else a.emblem,
             portrait = if (a.portrait in v1PortraitIds || GiftCosmetics.portraits.any { it.id == a.portrait }) "woodland_fox" else a.portrait)
