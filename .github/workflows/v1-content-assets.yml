@@ -46,14 +46,20 @@ jobs:
                   assert len(manifests) == len(recipes) == 1
                   manifest = json.loads(z.read(manifests[0]))
                   print('MANIFEST', filename, json.dumps(manifest, sort_keys=True))
-                  manifest_text = json.dumps(manifest).lower()
+                  items = manifest['assets']
+                  assert len(items) == len(ids.split()) and {a['id'] for a in items} == set(ids.split())
+                  by_file = {a['file']: a for a in items}
+                  assert len(by_file) == len(items)
+                  assert all(a['file'] == a['id'] + '.png' for a in items)
                   images = [n for n in names if n.endswith('.png')]
                   assert len(images) == len(ids.split())
-                  assert {Path(n).stem for n in images} == set(ids.split())
+                  assert set(images) == set(by_file)
                   for n in sorted(images):
                       data = z.read(n)
                       digest = hashlib.sha256(data).hexdigest()
-                      assert digest in manifest_text, n
+                      item = by_file[n]
+                      assert digest == item['sha256'] and len(data) == item['bytes'], n
+                      assert (item['width'], item['height']) == (512,512)
                       with Image.open(io.BytesIO(data)) as im:
                           assert im.format == 'PNG' and im.mode == 'RGBA' and im.size == (512,512)
                           im.load()
@@ -61,6 +67,7 @@ jobs:
                           b = alpha.getbbox()
                           assert b and min(b[0], b[1], 512-b[2], 512-b[3]) >= 40, (n,b)
                           assert alpha.getextrema() == (0,255), n
+                          assert list(b) == item['alpha_bbox'], n
                       report.append({'archive':filename,'path':n,'sha256':digest,'bounds':b})
                   print(filename, expected, 'verified', len(images), 'PNG files')
           Path('v1-content-receipt.json').write_text(json.dumps(report,indent=2))
