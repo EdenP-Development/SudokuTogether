@@ -1,3 +1,6 @@
+## V1-FUT-01C — Statistics foundation and replay risk checkpoint (2026-12-14)
+Isolated model c2fc4c2, no production schema integration. Android 49468231096 and polish native 49466616464 pending. Recorded completion ID replay limitation, strict backup schema compatibility and bounded receipt tradeoffs in docs/V1-WHOLE-GAME-AUDIT.md. Next verify tests and decide safe scope before integrating. Public Beta4.1 unchanged.
+
 ## V1-AUDIT-02/03 — Solo and Daily retention reviewed (2026-12-14)
 Source review at 8831032 recorded in docs/V1-WHOLE-GAME-AUDIT.md. Three future-readiness findings: retained ordinary statistics, Daily completion/ledger boundary latency, unfinished Daily capacity recovery. No critical defect established. Android 49466616454 and native 49466616464 last observed running. Next trace UI labels and recovery messages, then multiplayer gameplay and persistence. No runtime or release changes.
 
