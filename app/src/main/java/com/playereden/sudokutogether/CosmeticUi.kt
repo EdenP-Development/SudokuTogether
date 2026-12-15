@@ -81,7 +81,7 @@ fun styleLabel(a: Appearance): String = listOf(
 ).joinToString(" · ")
 
 private enum class CollectionCategory(val label: String) { ICONS("Player icons"), BOARDS("Boards"), NUMBERS("Numbers") }
-private enum class IconFamily(val label: String) { ALL("All"), BASIC("Basic"), WOODLAND("Woodland"), OCEAN("Ocean"), GARDEN("Garden"), FARM("Farm"), DAILY("Daily"), GIFTS("Gifts") }
+private enum class IconFamily(val label: String) { ALL("All"), BASIC("Basic"), WOODLAND("Woodland"), OCEAN("Ocean"), GARDEN("Garden"), FARM("Farm"), SPACE("Space"), DAILY("Daily"), GIFTS("Gifts") }
 private enum class OwnershipFilter(val label: String) { ALL("All items"), AVAILABLE("Available"), LOCKED("Locked") }
 private enum class NumberCategory(val label: String) { COLORS("Number colors"), FONTS("Number fonts") }
 
@@ -113,7 +113,8 @@ private val iconItems = Cosmetics.emblems.map { CollectionItem(it, CosmeticGroup
     Cosmetics.woodlandPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.WOODLAND) } +
     Cosmetics.oceanPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.OCEAN) } +
     Cosmetics.gardenPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.GARDEN) } +
-    Cosmetics.farmPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.FARM) }
+    Cosmetics.farmPortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.FARM) } +
+    Cosmetics.spacePortraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.SPACE) }
 private val giftItems = GiftCosmetics.portraits.map { CollectionItem(it, CosmeticGroup.PORTRAIT, IconFamily.GIFTS) } +
     GiftCosmetics.emblems.map { CollectionItem(it, CosmeticGroup.EMBLEM, IconFamily.GIFTS) }
 private val boardItems = Cosmetics.boards.map { CollectionItem(it, CosmeticGroup.BOARD) }
@@ -302,6 +303,7 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
                     IconFamily.OCEAN -> "ocean_octopus"
                     IconFamily.GARDEN -> "garden_honeybee"
                     IconFamily.FARM -> "farm_cow"
+                    IconFamily.SPACE -> "space_astronaut"
                     IconFamily.DAILY -> "daily_first_entry"
                     else -> ""
                 } } ?: chapterItems.first()
@@ -310,6 +312,7 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
                     IconFamily.OCEAN -> TealLight
                     IconFamily.GARDEN -> GoldTint
                     IconFamily.FARM -> AmberLight
+                    IconFamily.SPACE -> TealLight
                     IconFamily.DAILY, IconFamily.GIFTS -> GoldTint
                     else -> Paper
                 }
