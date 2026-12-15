@@ -1,3 +1,6 @@
+## V1-AUDIT-02/03 — Solo and Daily retention reviewed (2026-12-14)
+Source review at 8831032 recorded in docs/V1-WHOLE-GAME-AUDIT.md. Three future-readiness findings: retained ordinary statistics, Daily completion/ledger boundary latency, unfinished Daily capacity recovery. No critical defect established. Android 49466616454 and native 49466616464 last observed running. Next trace UI labels and recovery messages, then multiplayer gameplay and persistence. No runtime or release changes.
+
 ## V1-VIS-01 — Native evidence retrieved and reviewed (2026-12-14)
 160 native tests and 27 captures passed at 282078d, run 49457440600; original artifact 16840578407 independently SHA256/CRC verified and all captures inspected. See docs/V1-WHOLE-GAME-AUDIT.md for contrast, starter guidance and Join inset findings. Durable off-provider archive still pending. Historical gift timeout did not recur; cause not established. Next correct demonstrated polish issues and verify actual Activity layout. No release authorized.
 
