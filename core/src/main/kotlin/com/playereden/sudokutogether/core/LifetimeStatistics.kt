@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /** Aggregate only records already evicted from retained history.
  * Kept separate from the current record window to avoid migration double counting.
- * Not yet connected to persistence. */
+ * Persisted Solo aggregates exclude Daily and multiplayer results. */
 @Serializable data class LifetimeTotals(
     val solo: SoloTotals = SoloTotals(),
     val easy: SoloTotals = SoloTotals(),
@@ -42,7 +42,17 @@ object LifetimeStatistics {
     fun archiveSoloEvicted(previous: List<GameRecord>, next: List<GameRecord>,
                            archived: LifetimeTotals): LifetimeTotals {
         validateSoloArchive(archived)
-        val updated = archiveEvicted(previous, next, archived)
+        require(previous.size <= MAX_RECORDS && next.size <= MAX_RECORDS)
+        if (previous == next) return archived
+        // Old saves may contain duplicate IDs. Validate the actual retained window
+        // before deduplicating for statistics; duplicates still occupy history slots.
+        val previousIds = previous.map { it.id }.toHashSet()
+        val added = next.takeLastWhile { it.id !in previousIds }
+        require(added.map { it.id }.toSet().size == added.size)
+        require(next == (previous + added).takeLast(MAX_RECORDS))
+        val retainedIds = next.map { it.id }.toHashSet()
+        val evicted = previous.take((previous.size + added.size - MAX_RECORDS).coerceAtLeast(0))
+        val updated = summarize(evicted.filter { it.id !in retainedIds && it.mode == SOLO }, archived)
         return updated.copy(coop = 0, wins = 0, losses = 0, draws = 0).also(::validateSoloArchive)
     }
 

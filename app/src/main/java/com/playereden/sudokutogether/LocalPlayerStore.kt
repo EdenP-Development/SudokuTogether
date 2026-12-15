@@ -89,7 +89,7 @@ class LocalPlayerStore internal constructor(file: File, private val profileMaxBy
         // Archive the evicted prefix in the same transaction as the new record window.
         // Legacy duplicate records remain readable; normalize only for accounting.
         val archive = if (data.records == proposed.records) data.archivedSoloTotals else
-            LifetimeStatistics.archiveSoloEvicted(data.records.distinctBy { it.id }, proposed.records.distinctBy { it.id }, data.archivedSoloTotals)
+            LifetimeStatistics.archiveSoloEvicted(data.records, proposed.records, data.archivedSoloTotals)
         // Normal updates are monotonic for earned rewards: even a future caller
         // rebuilding a profile cannot accidentally drop previous ownership.
         // Explicit, confirmed portable restore uses replaceForRestore instead.

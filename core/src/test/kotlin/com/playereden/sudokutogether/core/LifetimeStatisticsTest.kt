@@ -86,4 +86,25 @@ class LifetimeStatisticsTest {
             LifetimeTotals(solo = SoloTotals(unassisted = 1, totalMs = 10, bestUnassistedMs = 11))
         )) assertTrue(runCatching { LifetimeStatistics.validateSoloArchive(bad) }.isFailure)
     }
+
+    @Test fun legacyDuplicateSlotsDoNotBlockLegitimatePruning() {
+        val first = record(1)
+        val duplicate = record(2)
+        val previous = listOf(first, duplicate, duplicate) + (3 until MAX_RECORDS).map { record(it) }
+        assertEquals(MAX_RECORDS, previous.size)
+        val next = previous.drop(1) + record(MAX_RECORDS)
+        val archive = LifetimeStatistics.archiveSoloEvicted(previous, next, LifetimeTotals())
+        assertEquals(1L, archive.solo.solved)
+        assertEquals(MAX_RECORDS.toLong(), LifetimeStatistics.summarize(next, archive).solo.solved)
+        val nextAgain = next.drop(1) + record(MAX_RECORDS + 1)
+        assertEquals(archive, LifetimeStatistics.archiveSoloEvicted(next, nextAgain, archive))
+        val final = nextAgain.drop(1) + record(MAX_RECORDS + 2)
+        assertEquals(2L, LifetimeStatistics.archiveSoloEvicted(nextAgain, final, archive).solo.solved)
+        assertThrows(IllegalArgumentException::class.java) {
+            LifetimeStatistics.archiveSoloEvicted(previous, previous.drop(1), LifetimeTotals())
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            LifetimeStatistics.archiveSoloEvicted(previous, previous.drop(2) + listOf(record(MAX_RECORDS), record(MAX_RECORDS)), LifetimeTotals())
+        }
+    }
 }
