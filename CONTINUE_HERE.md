@@ -1,3 +1,6 @@
+## V1-FUT-05 — Legacy aggregate safety
+Unsigned production screening passed, 61.06 MB audit APK. Validate Solo aggregate arithmetic even without archive; overflowing malformed legacy saves preserve originals via recovery. Native regression added. Outstanding exact-head tests and device performance/combined capacity review. No release authorized.
+
 ## V1-FUT-04 — Legacy retention boundary hardening
 Raw history window validated before deduplicating evicted Solo results; regression added. Hub registry Build36 reconciled at 1dd31ce. Navigation176 passed; security and production audits pending. Next exact-head tests and future-readiness risk disposition. No release authorized.
 

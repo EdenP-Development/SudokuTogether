@@ -425,4 +425,18 @@ class LocalPlayerStoreTest {
         assertEquals(1L, retried.archivedSoloTotals.solo.solved)
         assertEquals(retried, LocalPlayerStore(file).current())
     }
+
+    @Test fun overflowingLegacySoloTotalsAreRejectedWithoutReplacingOriginal() {
+        val records = listOf(
+            GameRecord("one", SOLO, "SOLVED", "puzzle-one", Long.MAX_VALUE, 1, 1000, "EASY"),
+            GameRecord("two", SOLO, "SOLVED", "puzzle-two", 1L, 1, 1001, "EASY")
+        )
+        val original = LocalPlayerData(playerId = "existing-player", records = records)
+        val bytes = json.encodeToString(original).toByteArray(Charsets.UTF_8)
+        val file = target().also { it.writeBytes(bytes) }
+        val store = LocalPlayerStore(file)
+        assertFalse(store.canSave)
+        assertThrows(IOException::class.java) { store.update { it } }
+        assertArrayEquals(bytes, file.readBytes())
+    }
 }

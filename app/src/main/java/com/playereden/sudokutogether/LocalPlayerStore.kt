@@ -178,7 +178,8 @@ internal fun writeVerifiedAtomic(file: AtomicFile, bytes: ByteArray) {
 
 internal fun validateLocalPlayerData(saved: LocalPlayerData) {
     LifetimeStatistics.validateSoloArchive(saved.archivedSoloTotals)
-    if (saved.archivedSoloTotals != LifetimeTotals()) LifetimeStatistics.summarize(saved.records.filter { it.mode == SOLO }, saved.archivedSoloTotals)
+    // Even a legacy profile with an empty archive must be safe to render.
+    LifetimeStatistics.summarize(saved.records.filter { it.mode == SOLO }, saved.archivedSoloTotals)
     DailyLedger.validate(saved.dailyResults)
     DailyCollection.validate(saved.dailyCollection)
     require(saved.schema == 1 && saved.playerId.length in 1..128 && saved.records.size <= MAX_RECORDS)
