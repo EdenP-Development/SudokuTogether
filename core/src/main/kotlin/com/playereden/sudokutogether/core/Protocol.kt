@@ -59,10 +59,11 @@ internal object RoomCapabilities {
     const val HELLO_GIFT_MARKER = -2
     const val GIFT_APPEARANCE = "gift-appearance-v1"
     const val CURRENT = ProfileExchange.CAPABILITY + "," + GIFT_APPEARANCE
-    const val HELLO_CONTENT_MARKER = -3
+    // Keep the original gift marker for Beta 4.1; hello.active was unused by v11 hosts.
+    // New peers opt in using active=false only in the hello frame.
     const val EXPANDED = CURRENT + ",content-v1"
     fun supportsContent(text: String) = text == EXPANDED
-    fun supportsGuestContent(hello: Message) = hello.type == "hello" && hello.text == ProfileExchange.CAPABILITY && hello.cell == HELLO_CONTENT_MARKER
+    fun supportsGuestContent(hello: Message) = hello.type == "hello" && hello.text == ProfileExchange.CAPABILITY && hello.cell == HELLO_GIFT_MARKER && !hello.active
     fun summary(summary: MultiplayerProfileSummary?, content: Boolean) = if (content) summary else summary?.copy(cosmetics = summary.cosmetics.coerceAtMost(91))
 
     fun supportsProfile(text: String): Boolean =
