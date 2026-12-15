@@ -31,10 +31,10 @@ class VeteranCollectionProgressTest {
     @Test fun original79ItemsAreRetainedAndSixNewEmblemsAreUnique() {
         val ids = Cosmetics.portraits + Cosmetics.emblems + Cosmetics.boards +
             Cosmetics.inks + Cosmetics.fonts
-        assertEquals(43, Cosmetics.portraits.size)
+        assertEquals(59, Cosmetics.portraits.size)
         assertEquals(12, Cosmetics.emblems.size)
-        assertEquals(85, ids.size)
-        assertEquals(85, ids.map { it.id }.distinct().size)
+        assertEquals(101, ids.size)
+        assertEquals(101, ids.map { it.id }.distinct().size)
         assertTrue(Cosmetics.emblems.map { it.id }.containsAll(listOf(
             "tile", "leaf", "duo", "flash", "star", "laurel"
         )))
