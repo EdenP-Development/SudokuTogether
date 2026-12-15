@@ -1,3 +1,6 @@
+## V1-AUDIT-05 — Expanded navigation/accessibility verification
+6747914 quality gate and native165 tests passed; corrected legacy migration passed. Expanded integrated native selector to include LocalNavigationTest and ProfileNavigationUiTest (11 existing tests). See audit register. Await expanded verification; next startup/audio/performance review, then security/privacy and future-readiness closeout. Physical QA and release authorization remain open.
+
 ## V1-AUDIT-04C — Race history timing correction
 New multiplayer records use unavailable duration sentinel rather than host-start/local-receipt subtraction. No wire change; existing history unchanged. Latest prior quality gate49622555949 passed, corrected native49622556079 pending. See audit register; next exact-head regression and remaining audits.
 
