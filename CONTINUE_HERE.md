@@ -1,3 +1,6 @@
+## V1-AUDIT-04B — Multiplayer lifecycle reviewed (2026-12-15)
+Latest Android gate49620193193 passed; native pending. See docs/V1-WHOLE-GAME-AUDIT.md for V1-MP-01 potential record-save notice overwrite and V1-MP-02 nonauthoritative race duration. Next targeted regression/fix for notice and review timing semantics. No release authorized.
+
 ## V1-AUDIT-04 — Multiplayer source review and Solo archive integration checkpoint (2026-12-15)
 See docs/V1-WHOLE-GAME-AUDIT.md. Solo archive persistence, portable schema1/2, journal UI and failure/rollback tests committed through 3a9622a. Current gate49620193193 and native49620193189 pending. Multiplayer GameSession/Versus/SharedCoop source and test inventory reviewed; next result persistence, reconnect and UI acceptance. Physical QA, Google Play readiness and release approval remain open. No signing/publication.
 
