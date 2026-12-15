@@ -72,7 +72,9 @@ class LifetimeStatisticsTest {
         assertEquals(1L, archived.solo.solved)
         assertEquals(0L, archived.coop)
         assertEquals(0L, archived.wins)
-        assertEquals(MAX_RECORDS.toLong() - 1, LifetimeStatistics.summarize(next, archived).solo.solved)
+        // Two non-Solo originals, three new Solo completions; one evicted Solo remains counted.
+        assertEquals(MAX_RECORDS.toLong() + 1, LifetimeStatistics.summarize(next, archived).solo.solved)
+        assertEquals(MAX_RECORDS.toLong(), LifetimeStatistics.summarize(next).solo.solved)
     }
 
     @Test fun rejectsMalformedSoloArchive() {
