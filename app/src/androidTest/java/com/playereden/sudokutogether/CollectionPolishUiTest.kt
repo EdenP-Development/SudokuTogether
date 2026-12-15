@@ -53,7 +53,7 @@ class CollectionPolishUiTest {
         compose.setContent { SudokuTogetherTheme { SudokuApp(state.value, actions, {}) } }
         compose.onNodeWithTag("nav_collection").performClick()
         compose.onNodeWithTag("collection_album_DAILY").performScrollTo().performClick()
-        compose.onNodeWithText("1 of 12 available").assertExists()
+        compose.onNodeWithText("1 of 6 available").assertExists()
         compose.onNodeWithTag("cosmetic_emblem_daily_full_circle").performScrollTo().performClick()
         compose.onNodeWithText("Use icon").assertDoesNotExist()
         compose.onNodeWithText("Close").performClick()

@@ -53,6 +53,32 @@ class Beta3VisualCaptureTest {
         capture("01b-daily-menu")
     }
 
+    @Test fun annualEventActive() {
+        compose.setContent { SudokuTogetherTheme {
+            SudokuApp(GameUiState(todayDate = "2027-01-01"), polishActions(), {})
+        } }
+        compose.onNodeWithTag("daily_challenge").performScrollTo().performClick()
+        compose.onNodeWithTag("daily_event_active").performScrollTo().assertIsDisplayed()
+        capture("22-daily-event-active")
+        compose.onNodeWithTag("daily_today_action").performScrollTo().assertIsEnabled()
+    }
+
+    @Test fun incompatibleNearbyNotice() {
+        var attempts = 0
+        val room = NearbyRoom("GridMates puzzle A7F291", "192.168.1.20", 41421,
+            requiresCode = false, protocolVersion = WIRE_PROTOCOL_VERSION + 1)
+        compose.setContent { SudokuTogetherTheme {
+            JoinScreen(GameUiState(rooms = listOf(room)), polishActions(join = { _, _ -> attempts++ }))
+        } }
+        compose.onNodeWithText("Update needed — tap for help").assertIsDisplayed()
+        capture("23-nearby-incompatible")
+        compose.onNodeWithText(room.name).performClick()
+        compose.onNodeWithText("An update may be needed").assertIsDisplayed()
+        capture("24-nearby-update-help")
+        compose.onNodeWithText("Back").performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals(0, attempts) }
+    }
+
     @Test fun profileAndNames() {
         compose.setContent { SudokuTogetherTheme {
             SudokuApp(GameUiState(page = Page.PROFILE, name = "Happy Maple Fox"), polishActions(), {})
