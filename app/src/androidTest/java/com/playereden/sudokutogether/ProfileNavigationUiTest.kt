@@ -95,7 +95,7 @@ class ProfileNavigationUiTest {
                 }
             }
         }
-        compose.onNodeWithText("0 of 9 earned").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("0 of 47 earned").performScrollTo().assertIsDisplayed()
         val title = compose.onNodeWithText("First Grid").performScrollTo().assertIsDisplayed()
         val layouts = mutableListOf<TextLayoutResult>()
         title.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
@@ -108,7 +108,7 @@ class ProfileNavigationUiTest {
         compose.setContent { SudokuTogetherTheme { SudokuApp(state.value, polishActions(), {}) } }
         compose.onNodeWithTag("profile_next_achievement").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("NEXT MILESTONE").assertIsDisplayed()
-        compose.onNodeWithText("0 of 9 earned").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("0 of 47 earned").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("First Grid").assertIsDisplayed()
         compose.onNodeWithText("0 of 1").assertIsDisplayed()
 

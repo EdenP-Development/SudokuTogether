@@ -1,3 +1,6 @@
+## V1-AUDIT-05B / 06C — Navigation fixture correction
+Expanded native176 tests: two stale nine-achievement text expectations, corrected to current47; retest required. Soundtrack source audit49630981265 passed6/6. Startup and isolated handset workflows pending. See audit register. No release authorized.
+
 ## V1-AUDIT-06B — Soundtrack integrity and packaging verification
 Enabled existing soundtrack source/decode and isolated handset APK verification on V1 branch; six tracks pinned, add checksum and package size receipts. Startup49629923641 and navigation49628452116 pending at check. Next verify results and performance/security audit. No public release.
 
