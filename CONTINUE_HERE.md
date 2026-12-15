@@ -1,3 +1,6 @@
+## V1-FUT-07 — Archived Solo achievement counts
+Connect existing archive counts to Solo/Medium/Hard achievements and name eligibility; no schema change. Clean/speed and multiplayer not inferred. Regression added. Security integrated49634745143 passed; new exact-head checks pending. No release authorized.
+
 ## V1-FUT-06 — Durable Daily achievements
 Daily milestone evaluation uses distinct durable journal dates plus retained records; journal, persistence and name eligibility aligned. 180-date regression added; thresholds unchanged. Other long-term achievement categories and exact-head tests pending. No release authorized.
 

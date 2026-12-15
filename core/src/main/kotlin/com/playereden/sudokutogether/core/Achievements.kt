@@ -22,7 +22,8 @@ data class AchievementProgress(
 
 object Achievements {
     fun progress(records: List<GameRecord>, earnedIds: Collection<String> = emptyList(),
-                 dailyResults: List<DailyResult> = emptyList()): List<AchievementProgress> {
+                 dailyResults: List<DailyResult> = emptyList(),
+                 archivedSolo: LifetimeTotals = LifetimeTotals()): List<AchievementProgress> {
         // A reconnect or a repeated result callback must not mint extra progress.
         val completed = records.distinctBy { it.id }
         val solo = completed.filter { it.mode == SOLO && it.result == "SOLVED" }
@@ -33,8 +34,9 @@ object Achievements {
             .mapNotNull { it.dailyDate } + dailyResults.map { it.date })
             .filter { day -> runCatching { LocalDate.parse(day).toString() == day }.getOrDefault(false) }
             .toSet().size
-        val medium = solo.count { it.difficulty?.uppercase() == "MEDIUM" }
-        val hard = solo.count { it.difficulty?.uppercase() == "HARD" }
+        val soloCount = (archivedSolo.solo.solved + solo.size).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val medium = (archivedSolo.medium.solved + solo.count { it.difficulty?.uppercase() == "MEDIUM" }).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val hard = (archivedSolo.hard.solved + solo.count { it.difficulty?.uppercase() == "HARD" }).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val clean = solo.count { !it.assisted && it.hintsUsed == 0 && it.checksUsed == 0 }
         // A legacy zero-duration record must not mask a legitimate timed solve.
         val fastest = solo.asSequence().map { it.elapsedMs }.filter { it > 0L }.minOrNull()
@@ -46,16 +48,16 @@ object Achievements {
 
         return listOf(
             // Original nine: never rename IDs or raise their requirements.
-            entry("first-grid", "First Grid", "Complete your first solo Sudoku", solo.size, 1, "Solo"),
-            entry("steady-hand", "Steady Hand", "Complete five solo puzzles", solo.size, 5, "Solo"),
-            entry("dedicated", "Dedicated Solver", "Complete twenty solo puzzles", solo.size, 20, "Solo"),
-            entry("solo-50", "Half-Century", "Solve fifty solo puzzles", solo.size, 50, "Solo"),
-            entry("solo-100", "Century Club", "Solve 100 solo puzzles", solo.size, 100, "Solo"),
-            entry("solo-250", "Puzzle Veteran", "Solve 250 solo puzzles", solo.size, 250, "Solo"),
-            entry("solo-500", "Puzzle Legend", "Solve 500 solo puzzles", solo.size, 500, "Solo"),
-            entry("solo-750", "Seasoned Solver", "Solve 750 solo puzzles", solo.size, 750, "Solo"),
-            entry("solo-1000", "Grand Solver", "Solve 1,000 solo puzzles", solo.size, 1000, "Solo"),
-            entry("solo-1500", "Sudoku Devotee", "Solve 1,500 solo puzzles", solo.size, 1500, "Solo"),
+            entry("first-grid", "First Grid", "Complete your first solo Sudoku", soloCount, 1, "Solo"),
+            entry("steady-hand", "Steady Hand", "Complete five solo puzzles", soloCount, 5, "Solo"),
+            entry("dedicated", "Dedicated Solver", "Complete twenty solo puzzles", soloCount, 20, "Solo"),
+            entry("solo-50", "Half-Century", "Solve fifty solo puzzles", soloCount, 50, "Solo"),
+            entry("solo-100", "Century Club", "Solve 100 solo puzzles", soloCount, 100, "Solo"),
+            entry("solo-250", "Puzzle Veteran", "Solve 250 solo puzzles", soloCount, 250, "Solo"),
+            entry("solo-500", "Puzzle Legend", "Solve 500 solo puzzles", soloCount, 500, "Solo"),
+            entry("solo-750", "Seasoned Solver", "Solve 750 solo puzzles", soloCount, 750, "Solo"),
+            entry("solo-1000", "Grand Solver", "Solve 1,000 solo puzzles", soloCount, 1000, "Solo"),
+            entry("solo-1500", "Sudoku Devotee", "Solve 1,500 solo puzzles", soloCount, 1500, "Solo"),
 
             entry("daily-3", "Daily Visitor", "Complete three different Daily dates", daily, 3, "Daily"),
             entry("daily-7", "Seven Stamps", "Complete seven different Daily dates", daily, 7, "Daily"),
@@ -107,7 +109,7 @@ object Achievements {
     val knownIds: Set<String> get() = progress(emptyList()).map { it.id }.toSet()
 
     fun preserveEarned(profile: LocalPlayerData): LocalPlayerData {
-        val earned = (profile.earnedAchievementIds + progress(profile.records, dailyResults = profile.dailyResults)
+        val earned = (profile.earnedAchievementIds + progress(profile.records, dailyResults = profile.dailyResults, archivedSolo = profile.archivedSoloTotals)
             .filter { it.unlocked }.map { it.id }).distinct().sorted()
         return if (earned == profile.earnedAchievementIds) profile
             else profile.copy(earnedAchievementIds = earned)

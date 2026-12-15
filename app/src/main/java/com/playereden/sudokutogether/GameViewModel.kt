@@ -334,7 +334,7 @@ class GameViewModel internal constructor(
     fun toggleFeaturedAchievement(id: String) {
         if (settingsLocked || _state.value.page == Page.PLAY) return
         val state = _state.value
-        val earned = Achievements.progress(state.profile.records, state.profile.earnedAchievementIds, state.profile.dailyResults)
+        val earned = Achievements.progress(state.profile.records, state.profile.earnedAchievementIds, state.profile.dailyResults, state.profile.archivedSoloTotals)
             .filter { it.unlocked }.map { it.id }.toSet()
         val selected = state.featuredAchievementIds.filter { it in earned }.distinct()
         if (id !in earned) return

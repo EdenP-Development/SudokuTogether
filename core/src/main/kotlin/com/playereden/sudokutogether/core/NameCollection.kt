@@ -226,7 +226,7 @@ object NameCollection {
         words.filter { it.slot == slot && (it.achievementId == null || it.achievementId in earnedIds) }
 
     fun earnedIds(profile: LocalPlayerData): Set<String> =
-        Achievements.progress(profile.records, profile.earnedAchievementIds, profile.dailyResults).filter { it.unlocked }.map { it.id }.toSet()
+        Achievements.progress(profile.records, profile.earnedAchievementIds, profile.dailyResults, profile.archivedSoloTotals).filter { it.unlocked }.map { it.id }.toSet()
 
     fun display(selection: PlayerNameSelection): String? {
         val first = byId[selection.firstId]?.takeIf { it.slot == NameSlot.FIRST } ?: return null

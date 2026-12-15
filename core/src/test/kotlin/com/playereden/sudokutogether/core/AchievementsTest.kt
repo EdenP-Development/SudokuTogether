@@ -91,4 +91,17 @@ class AchievementsTest {
             Achievements.preserveEarned(earned.copy(records = emptyList())).earnedAchievementIds)
         assertEquals(0, progress.getValue("first-grid").current)
     }
+
+    @Test fun archivedSoloCountsContributeWithoutInventingCleanOrSpeedCredit() {
+        val old = (1..249).map { rec("old-$it", SOLO, "SOLVED", 900000).copy(difficulty = "MEDIUM", assisted = true) }
+        val archive = LifetimeStatistics.summarize(old)
+        val last = rec("new", SOLO, "SOLVED", 900000).copy(difficulty = "MEDIUM", assisted = true)
+        val profile = LocalPlayerData(records = listOf(last), archivedSoloTotals = archive)
+        val milestones = Achievements.progress(profile.records, archivedSolo = archive).associateBy { it.id }
+        assertEquals(250, milestones.getValue("solo-250").current)
+        assertTrue(milestones.getValue("medium-250").unlocked)
+        assertEquals(0, milestones.getValue("clean-5").current)
+        assertFalse(milestones.getValue("quick-thinker").unlocked)
+        assertTrue("medium-250" in Achievements.preserveEarned(profile).earnedAchievementIds)
+    }
 }
