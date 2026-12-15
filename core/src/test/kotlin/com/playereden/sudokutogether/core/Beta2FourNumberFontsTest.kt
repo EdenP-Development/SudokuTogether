@@ -13,14 +13,14 @@ class Beta2FourNumberFontsTest {
         "soft_print" to 45, "tall_print" to 75
     )
 
-    @Test fun nineDistinctFontIdsPreserveOriginalFiveAndReach79Cosmetics() {
+    @Test fun nineDistinctFontIdsPreserveOriginalFiveInExpandedCatalog() {
         assertEquals(listOf("clear", "serif", "mono", "rounded", "pencil",
             "typewriter", "editorial", "soft_print", "tall_print"),
             Cosmetics.fonts.map { it.id })
         val catalog = Cosmetics.portraits + Cosmetics.emblems + Cosmetics.boards +
             Cosmetics.inks + Cosmetics.fonts
-        assertEquals(85, catalog.size)
-        assertEquals(85, catalog.map { it.id }.toSet().size)
+        assertEquals(101, catalog.size)
+        assertEquals(101, catalog.map { it.id }.toSet().size)
         assertEquals("Starter", Cosmetics.fonts.first { it.id == "clear" }.requirement)
         assertEquals("Complete 2 co-op puzzles",
             Cosmetics.fonts.first { it.id == "mono" }.requirement)
