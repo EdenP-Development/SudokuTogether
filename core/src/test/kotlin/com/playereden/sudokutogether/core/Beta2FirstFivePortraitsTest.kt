@@ -21,9 +21,9 @@ class Beta2FirstFivePortraitsTest {
         assertFalse(Cosmetics.valid(Appearance(portrait = "farm_unknown")))
     }
 
-    @Test fun farmCowIsStarterAndHistoricalFinishUnlocksRemainAvailable() {
-        assertTrue(Cosmetics.allowed("farm_cow", emptyList()))
+    @Test fun farmCowIsEarnedAndHistoricalFinishUnlocksRemainAvailable() {
         val targets = mapOf(
+            "farm_cow" to 2,
             "farm_chicken" to 7,
             "ocean_sea_turtle" to 12,
             "woodland_raccoon" to 24,

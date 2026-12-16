@@ -7,7 +7,7 @@ class V1ContentExpansionTest {
     private val targets = linkedMapOf(
         "farm_duck" to 3, "farm_goat" to 14, "farm_horse" to 32,
         "farm_corn" to 44, "farm_tractor" to 72, "farm_barn_lantern" to 110,
-        "space_astronaut" to 0, "space_rocket" to 1, "space_moon" to 5,
+        "space_astronaut" to 3, "space_rocket" to 1, "space_moon" to 5,
         "space_alien" to 12, "space_ringed_planet" to 22, "space_satellite" to 35,
         "space_rover" to 55, "space_telescope" to 80, "space_comet" to 120,
         "space_galaxy" to 200

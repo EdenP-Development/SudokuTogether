@@ -26,7 +26,7 @@ class Beta2GardenThemeIconsTest {
         assertEquals(all.size, all.toSet().size)
         assertTrue(all.containsAll(newGarden.keys))
         val original = mapOf(
-            "garden_honeybee" to "Starter",
+            "garden_honeybee" to "Complete 2 puzzles",
             "garden_ladybug" to "Complete 4 puzzles",
             "garden_butterfly" to "Complete 10 puzzles",
             "garden_dragonfly" to "Complete 20 puzzles",

@@ -21,12 +21,14 @@ class Beta2FarmThemeIconsTest {
         val ids = Cosmetics.portraits.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(ids.containsAll(newFarm.keys))
-        assertEquals("Starter", Cosmetics.farmPortraits.first { it.id == "farm_cow" }.requirement)
+        assertEquals("Complete 2 puzzles", Cosmetics.farmPortraits.first { it.id == "farm_cow" }.requirement)
         assertEquals("Complete 7 puzzles",
             Cosmetics.farmPortraits.first { it.id == "farm_chicken" }.requirement)
         assertEquals(101, ids.size + Cosmetics.emblems.size +
             Cosmetics.boards.size + Cosmetics.inks.size + Cosmetics.fonts.size)
-        assertTrue(Cosmetics.allowed("farm_cow", emptyList()))
+        assertFalse(Cosmetics.allowed("farm_cow", emptyList()))
+        assertFalse(Cosmetics.allowed("farm_cow", listOf(solo(1))))
+        assertTrue(Cosmetics.allowed("farm_cow", (1..2).map(::solo)))
     }
 
     @Test fun farmOriginalFinishThresholdsRemainValidWithoutForcingMultiplayer() {

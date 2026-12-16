@@ -12,7 +12,8 @@ class CompletionHighlightsTest {
         assertTrue("First Grid" in earned.achievements)
         assertTrue("Rabbit" in earned.cosmetics)
         assertTrue("First Sprout" in earned.cosmetics)
-        assertFalse("Owl is already available at the start", "Owl" in earned.cosmetics)
+        assertTrue("Owl is earned on the first finish", "Owl" in earned.cosmetics)
+        assertFalse("Fox requires two finishes", "Fox" in earned.cosmetics)
         assertFalse("Steady Hand" in earned.achievements)
     }
 
