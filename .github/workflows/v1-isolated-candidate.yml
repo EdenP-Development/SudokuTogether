@@ -14,7 +14,7 @@ jobs:
   audit:
     if: github.ref == 'refs/heads/feat/beta5-longevity'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -329,6 +329,41 @@ jobs:
           python scripts/package_footprint.py app/build/outputs/apk/release/app-release-unsigned.apk --output release-audit/apk-footprint.json
           ./gradlew :app:bundleRelease -PgridmatesPermanentIdentityStaging=true -PgridmatesBeta3AudioCandidate=true -PgridmatesBeta3ProductionParity=true -PgridmatesMedia3MaintenanceCandidate=true -PgridmatesV1IsolatedCandidate=true --no-daemon --max-workers=2 --console=plain
           python scripts/package_footprint.py app/build/outputs/bundle/release/app-release.aab --output release-audit/aab-footprint.json
+      - name: Prepare ephemeral emulator-only candidate
+        run: |
+          set -euo pipefail
+          test -z "${SUDOKU_SIGNING_FILE:-}"
+          test -z "${GRIDMATES_BETA_SIGNING_FILE:-}"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/aapt" dump badging "$apk" | grep -F "package: name='com.playereden.gridmates.sudoku.qa.v1rc1'"
+          keydir=$(mktemp -d)
+          trap 'rm -rf "$keydir"' EXIT
+          keytool -genkeypair -keystore "$keydir/qa.jks" -storepass android -keypass android -alias qa -keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Ephemeral runtime QA'
+          "$tools/zipalign" -P 16 -f 4 "$apk" "$keydir/aligned.apk"
+          "$tools/apksigner" sign --ks "$keydir/qa.jks" --ks-key-alias qa --ks-pass pass:android --key-pass pass:android --out "$RUNNER_TEMP/runtime-qa.apk" "$keydir/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/runtime-qa.apk" > release-audit/runtime-qa-signature.txt
+          sha256sum "$RUNNER_TEMP/runtime-qa.apk" > release-audit/runtime-qa-apk.sha256
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Measure isolated release-shaped runtime
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          script: |
+            adb -s emulator-5554 install "$RUNNER_TEMP/runtime-qa.apk"
+            python scripts/runtime_footprint.py --serial emulator-5554 --output release-audit/runtime --repeats 5 --settle 15
+            cat release-audit/runtime/report.json
+      - name: Remove ephemeral emulator APK
+        if: always()
+        run: rm -f "$RUNNER_TEMP/runtime-qa.apk"
       - name: Retain audit evidence only
         if: always()
         uses: actions/upload-artifact@v4

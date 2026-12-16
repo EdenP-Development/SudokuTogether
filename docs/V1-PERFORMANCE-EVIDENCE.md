@@ -7,3 +7,6 @@ ADB collector restricted to isolated RC1 QA identity, explicit device serial, ne
 
 ## RC07C validation
 Branch-only Python 3.12 CI compiles both collectors, executes synthetic fixture tests and retains test log/source SHA. No Android build, signing, device access or production deployment in this gate. Actual package/device measurement remains separate. CI result pending.
+
+## RC07E/F package receipt and emulator runtime gate
+481222e run49712792380 succeeded; unsigned APK 61063446 bytes; DEX raw26053400 compressed9236042; images33963066, audio15367394, fonts compressed1817029. AAB built; exact total retained in JSON not independently extracted. Evidence artifact16961050839 568250 bytes provider SHA256 1f4b5a2585386900d6bc3c3e9080e5ce1acd0e461a7401b04632b5749a62f78f. Retain minification configuration pending measured need. RC07F adds ephemeral signing only for CI emulator install, API36 x86_64 4096M configured RAM, five process-cold launches, 15s settle foreground/background. Signed APK not uploaded; no production keys or publication. Actual runtime results pending. Emulator results are not physical devices or Play vitals. Lite deferred post-V1; feature restrictions and channel strategy not final.

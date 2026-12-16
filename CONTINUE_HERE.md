@@ -1,3 +1,6 @@
+## V1-RC-07F — Runtime emulator evidence gate
+Successful unsigned package screening49712792380 preserved in performance evidence document. Added ephemeral emulator-only signing and five startup/foreground/background samples. No downloadable APK or public signing. CI pending; physical acceptance remains open. Lite post-V1, not in current scope.
+
 ## V1-RC-07D — Unsigned package measurement gate
 RC06G a6721fc Android49710082142 and integrated49710082148 both successful; performance branch eea5dd9 tooling49712111178 successful. Imported validated collectors and added unsigned APK/AAB footprint evidence to existing screening workflow. Removed disposable signing/upload step from this measurement run to avoid same-package new-key confusion; previous RC1 historical artifact unaffected. Actual package measurements pending; runtime collector still unexecuted on device. No public signing, distribution or identity decision. Balance automated gates recovered; physical acceptance remains open.
 
