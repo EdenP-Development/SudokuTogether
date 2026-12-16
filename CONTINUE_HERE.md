@@ -1,3 +1,6 @@
+## V1-RC-07G — Emulator baseline and fresh Daily decade gate
+Runtime49714135130 passed; median launch499ms, foreground PSS range64062–65281KiB, background62380–63057KiB. See performance evidence. Added focused workflow reusing the existing 3653-date versioned hybrid audit, forcing test execution and retaining CSV/XML/source evidence. No runtime or puzzle generation changes. Await exact-head decade results; physical and signing acceptance still open.
+
 ## V1-RC-07F — Runtime emulator evidence gate
 Successful unsigned package screening49712792380 preserved in performance evidence document. Added ephemeral emulator-only signing and five startup/foreground/background samples. No downloadable APK or public signing. CI pending; physical acceptance remains open. Lite post-V1, not in current scope.
 
