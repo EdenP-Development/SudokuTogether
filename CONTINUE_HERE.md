@@ -1,3 +1,6 @@
+## RC08G — Native text result sharing
+RC08F b9291e1 quality49762438773 and integrated49762438791 passed. Add optional ACTION_SEND text/plain chooser on personal completion summary only when matching completed saved progress exists; include grade/time/moves/assistance/hints/checks, no name, digits, room, score, rank or network. No auto share, new permissions, provider or backend. Image export, verified landing link, LAN result sharing, chooser/device acceptance remain pending. ESIP reviewed hub a28f9e3d78282ca246bb1b7ebb9720572d8faee4; compare since 679ce9f shows artwork inventory and ECO toolchain/security advisory work. Read relevant consolidation notes: preserve active V1 branch, signing custody open, no promotion of pilot toolchain, no workflow retirement mid-development. Exact-head CI pending. No production signing/publication.
+
 ## RC08F — Collection artwork in completion booklet
 RC08E 70bc4ec quality49758900809 and integrated49758900801 passed. Reuse existing collection swatch for uniquely matched cosmetic reward labels; unknown or ambiguous labels retain text only, no guessed artwork. Achievement/name word presentation unchanged. Added native rendering test; exact-head verification pending. ESIP session initialization reread; continue active V1 branch, preserve existing builds. No publication.
 

@@ -39,6 +39,7 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithTag("finish_reward_summary").assertExists()
         compose.onNodeWithTag("finish_new_rewards").assertDoesNotExist()
         compose.onNodeWithTag("finish_next_puzzle").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithTag("finish_share_result").assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText("Records").assertIsDisplayed()
         compose.onNodeWithTag("finish_rewards_expand").assertIsDisplayed().performClick()
         compose.onNodeWithTag("finish_new_rewards").assertExists()
