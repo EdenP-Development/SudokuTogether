@@ -1,0 +1,3 @@
+# V1-RC-07A performance evidence staging
+
+Base a6721fc. Independent branch to avoid superseding integrated run 49710082148. Quality run 49710082142 passed. Static APK/AAB inventory reports exact archive size, hash, raw/compressed DEX, image, audio, font, native and other entries, largest resources. Synthetic tests included; actual candidate measurement and CI integration pending. No production signing, runtime changes or publication. Archive image bytes are not decoded bitmap memory; measure PSS/RSS and startup separately on isolated devices. Do not infer Play compliance from this report. Merge only after integrated acceptance and review.
