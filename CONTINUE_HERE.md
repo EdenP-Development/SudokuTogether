@@ -1,3 +1,6 @@
+## V1-RC-06D — Alternate reward matrix
+Source enumeration and exhaustive regression added for 32 alternate routes and all five portrait album completion boundaries; no runtime changes. See docs/V1-ALTERNATE-REWARD-AUDIT.md. CI pending, prior quality superseded. No release authorization.
+
 ## V1-RC-06C — Appearance matrix coverage
 Reviewed existing rendering and contrast tests; added 990-combination exhaustive JVM matrix, preserving runtime and saved styles. See docs/V1-APPEARANCE-MATRIX-AUDIT.md. CI and physical glyph/readability acceptance pending. RC06B workflows in progress at inspection; RC06A superseded/cancelled. No release authorization.
 
