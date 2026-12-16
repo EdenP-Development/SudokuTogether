@@ -34,12 +34,22 @@ class FinishAndDailyPresentationUiTest {
 
     @Test fun savedSoloFinishListsEarnedMilestonesAndKeepsNewPuzzle() {
         compose.setContent { SudokuTogetherTheme { SudokuApp(finishedState(), polishActions(), {}) } }
+        compose.onNodeWithTag("finish_overlay").assertIsDisplayed()
         compose.onNodeWithText("Puzzle completed").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("finish_new_rewards").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("finish_reward_summary").assertExists()
+        compose.onNodeWithTag("finish_new_rewards").assertDoesNotExist()
+        compose.onNodeWithTag("finish_next_puzzle").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithText("Records").assertIsDisplayed()
+        compose.onNodeWithTag("finish_rewards_expand").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("finish_new_rewards").assertExists()
         compose.onNodeWithText("Achievement · First Grid").assertExists()
         compose.onNodeWithTag("finish_name_words").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("New puzzle").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Records").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Results").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("finish_next_puzzle").assertIsDisplayed()
+        compose.onNodeWithText("Review grid").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("finish_overlay").assertDoesNotExist()
+        compose.onNodeWithTag("finish_reopen").performScrollTo().performClick()
+        compose.onNodeWithTag("finish_overlay").assertIsDisplayed()
     }
 
     @Test fun completionRewardPanelExpandsAndCollapsesWithoutLosingRewards() {
@@ -67,7 +77,8 @@ class FinishAndDailyPresentationUiTest {
         compose.setContent { SudokuTogetherTheme { SudokuApp(finishedState(newlyEarned = false), polishActions(), {}) } }
         compose.onNodeWithText("Puzzle completed").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("finish_new_rewards").assertDoesNotExist()
-        compose.onNodeWithText("New puzzle").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("finish_rewards_expand").assertDoesNotExist()
+        compose.onNodeWithTag("finish_next_puzzle").assertIsDisplayed()
     }
 
     @Test fun finishedDailyShowsActualCompletedDaysAndBackHome() {
@@ -75,7 +86,7 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithText("Daily challenge complete").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("finish_daily_total").performScrollTo()
             .assertTextContains("1 daily puzzle completed", substring = true)
-        compose.onNodeWithText("Back home").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("finish_next_puzzle").assertIsDisplayed().assertTextContains("Back home")
     }
 
     @Test fun upcomingEventDoesNotLockOriginalDaily() {

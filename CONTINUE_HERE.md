@@ -1,3 +1,6 @@
+## RC08D — Native completion booklet interaction coverage
+314037e quality49749617744 passed; integrated49749617750 ran all178, 175 passed, three stale finish assertions failed (scrolling fixed actions and expecting rewards on first page). Updated tests to require visible fixed controls, conditional second page, rewards retained, return to summary, dismiss and reopen, no historical rewards navigation and Daily back-home visibility. No runtime changes; exact-head rerun pending. Sharing/illustrated rewards pending. No publication.
+
 ## RC08C — Completion overlay scroll indicator crash correction
 RC08B 6e09586 quality49747744441 passed; integrated49747744382 aborted after 40/178 with IllegalArgumentException current must not be NaN in reopenedFinishDoesNotPresentHistoricalUnlocksAsNew. Overlay scroll progress previously read changing maxValue inside deferred progress lambda; capture extent and finite clamped fraction during composition, suppress zero/unmeasured bounds. Exact-head native rerun required; remaining assertions and share work pending. No reward or save changes, no new signing.
 
