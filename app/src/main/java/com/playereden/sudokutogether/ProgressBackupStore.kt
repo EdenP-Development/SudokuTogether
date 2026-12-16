@@ -43,7 +43,8 @@ internal class ProgressBackupStore(
             val previous = player.current()
             val snapshot = RecoverySnapshot(JOURNAL_SCHEMA, previous.playerId, BackupProgress(previous), preferencesSnapshot())
             val next = Achievements.preserveEarned(
-                Cosmetics.preserveEarned(preview.progress.forInstallation(previous.playerId)))
+                Cosmetics.preserveEarned(Cosmetics.preserveFormerStarterSelection(
+                    preview.progress.forInstallation(previous.playerId), preview.settings.appearance.ink, preview.settings.appearance.portrait)))
             val importedName = preview.settings.name
             val normalizedName = NameCollection.normalizedProfileName(importedName, next)
             val newSettings = preview.settings.copy(

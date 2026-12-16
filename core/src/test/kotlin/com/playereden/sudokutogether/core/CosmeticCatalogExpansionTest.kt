@@ -37,7 +37,7 @@ class CosmeticCatalogExpansionTest {
 
         assertEquals(4, Cosmetics.completedPuzzles(records))
         val bulk = Cosmetics.progressAll(records)
-        assertEquals(CosmeticProgress(0, 0), bulk["woodland_owl"])
+        assertEquals(CosmeticProgress(4, 1), bulk["woodland_owl"])
         assertEquals(CosmeticProgress(4, 1), bulk["woodland_rabbit"])
         assertEquals(CosmeticProgress(4, 4), bulk["garden_ladybug"])
         assertEquals(CosmeticProgress(1, 1), bulk["serif"]) // 1 solo

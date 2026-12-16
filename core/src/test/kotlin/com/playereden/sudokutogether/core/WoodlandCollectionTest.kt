@@ -22,11 +22,11 @@ class WoodlandCollectionTest {
         assertEquals("", old.portrait);assertEquals("leaf", old.emblem);assertTrue(Cosmetics.valid(old))
         assertEquals(listOf("tile", "leaf", "duo", "flash", "star", "laurel"), Cosmetics.emblems.map { it.id }.take(6))
     }
-    @Test fun expandedWoodlandRetainsTwoStarterChoicesAndVisibleMilestones() {
+    @Test fun expandedWoodlandRequiresEarnedChoicesAndVisibleMilestones() {
         val woodland = Cosmetics.portraits.filter { it.id.startsWith("woodland_") }
         assertEquals(17, woodland.size)
         assertEquals(17, woodland.map { it.id }.toSet().size)
-        assertEquals(setOf("woodland_owl", "woodland_fox"), woodland.filter { Cosmetics.allowed(it.id, emptyList()) }.map { it.id }.toSet())
+        assertTrue(woodland.none { Cosmetics.allowed(it.id, emptyList()) })
         assertFalse(Cosmetics.allowed("woodland_rabbit", emptyList()))
         assertTrue(Cosmetics.allowed("woodland_rabbit", listOf(record("first", assisted = true))))
     }

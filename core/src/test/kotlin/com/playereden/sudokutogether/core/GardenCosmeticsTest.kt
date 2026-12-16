@@ -8,10 +8,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GardenCosmeticsTest {
-    @Test fun aFreshProfileCanUseTheHoneybeeAndLagoonInk() {
+    @Test fun honeybeeAndLagoonInkRequireTwoFinishes() {
         val style = Appearance(ink = "lagoon", portrait = "garden_honeybee")
         assertTrue(Cosmetics.valid(style))
-        assertEquals(style, Cosmetics.accessible(style, emptyList()))
+        assertEquals(Appearance(), Cosmetics.accessible(style, emptyList()))
+        val records = List(2) { GameRecord("starter-$it", SOLO, "SOLVED", "puzzle", 1000, 1, 1000) }
+        assertEquals(style, Cosmetics.accessible(style, records))
     }
 
     @Test fun existingCoopFinishesCountOnceTowardTheNewStyles() {

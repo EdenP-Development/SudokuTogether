@@ -7,14 +7,15 @@ class OceanCollectionTest {
     private fun record(id: String, mode: String = SOLO, result: String = "SOLVED") =
         GameRecord(id, mode, result, "puzzle", 1000, 1, 1000, assisted = mode == SOLO)
 
-    @Test fun octopusIsTheOnlyOceanStarter() {
+    @Test fun octopusIsTheFirstEarnableOceanPortrait() {
         val ocean = Cosmetics.portraits.filter { it.id.startsWith("ocean_") }
         assertEquals(listOf("Octopus", "Sea Turtle", "Harbor Seal", "Hermit Crab", "Seahorse", "Manta Ray", "Dolphin", "Jellyfish", "Seashell", "Narwhal", "Clownfish"), ocean.map { it.name })
-        assertEquals(listOf("ocean_octopus"), ocean.filter { Cosmetics.allowed(it.id, emptyList()) }.map { it.id })
-        assertEquals("Starter", ocean.first().requirement)
+        assertTrue(ocean.none { Cosmetics.allowed(it.id, emptyList()) })
+        assertEquals("Complete 3 puzzles", ocean.first().requirement)
         val look = Appearance(portrait = "ocean_octopus")
         assertTrue(Cosmetics.valid(look))
-        assertEquals(look, Cosmetics.accessible(look, emptyList()))
+        assertEquals(Appearance(), Cosmetics.accessible(look, emptyList()))
+        assertEquals(look, Cosmetics.accessible(look, List(3) { record("first-$it") }))
     }
 
     @Test fun eachOceanMilestoneUsesExistingQualifyingFinishes() {

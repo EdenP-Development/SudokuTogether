@@ -39,7 +39,7 @@ class EarnedCosmeticRetentionTest {
     @Test fun ownedCosmeticsCannotBeEquippedInTheWrongCategory() {
         val wrong = Appearance(ink = "woodland_owl", board = "rose", font = "linen",
             emblem = "serif", portrait = "leaf")
-        val owned = listOf("rose", "linen", "serif", "leaf")
+        val owned = listOf("rose", "linen", "serif", "leaf", "woodland_owl")
         val resolved = Cosmetics.accessible(wrong, emptyList(), owned)
         assertEquals(Appearance(), resolved)
         assertTrue(Cosmetics.valid(resolved))
@@ -52,7 +52,7 @@ class EarnedCosmeticRetentionTest {
         val fresh = LocalPlayerData(playerId = "new-player")
         assertEquals(fresh, Cosmetics.preserveEarned(fresh))
         assertTrue(Cosmetics.allowed("forest", emptyList()))
-        assertTrue(Cosmetics.allowed("woodland_owl", emptyList()))
+        assertFalse(Cosmetics.allowed("woodland_owl", emptyList()))
     }
 
     @Test fun archivedSoloMilestonesRemainEligibleAndVisible() {

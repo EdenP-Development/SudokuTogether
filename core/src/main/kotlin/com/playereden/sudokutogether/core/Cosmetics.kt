@@ -103,7 +103,7 @@ object Cosmetics {
     }
 
     private val woodlandEntries = linkedMapOf(
-        "owl" to 0, "fox" to 0, "rabbit" to 1, "bear" to 2,
+        "owl" to 1, "fox" to 2, "rabbit" to 1, "bear" to 2,
         "badger" to 3, "hedgehog" to 4, "robin" to 5, "deer" to 6,
         "squirrel" to 8, "otter" to 10, "tortoise" to 12, "cat" to 15,
         "chipmunk" to 16, "raccoon" to 24, "beaver" to 39,
@@ -112,7 +112,7 @@ object Cosmetics {
         CatalogEntry("woodland_$animal", animal.replaceFirstChar { it.uppercase() }, count, Milestone.FINISH)
     }
     private val oceanEntries = listOf(
-        CatalogEntry("ocean_octopus", "Octopus", 0, Milestone.FINISH),
+        CatalogEntry("ocean_octopus", "Octopus", 3, Milestone.FINISH),
         CatalogEntry("ocean_sea_turtle", "Sea Turtle", 12, Milestone.FINISH),
         CatalogEntry("ocean_seal", "Harbor Seal", 18, Milestone.FINISH),
         CatalogEntry("ocean_hermit_crab", "Hermit Crab", 25, Milestone.FINISH),
@@ -125,7 +125,7 @@ object Cosmetics {
         CatalogEntry("ocean_clownfish", "Clownfish", 95, Milestone.FINISH)
     )
     private val gardenEntries = listOf(
-        CatalogEntry("garden_honeybee", "Honeybee", 0, Milestone.FINISH),
+        CatalogEntry("garden_honeybee", "Honeybee", 2, Milestone.FINISH),
         CatalogEntry("garden_ladybug", "Ladybug", 4, Milestone.FINISH),
         CatalogEntry("garden_butterfly", "Butterfly", 10, Milestone.FINISH),
         // Mix flowers into the first Garden row instead of showing only bugs.
@@ -137,7 +137,7 @@ object Cosmetics {
         CatalogEntry("garden_potted_tulip", "Potted Tulip", 100, Milestone.FINISH)
     )
     private val farmEntries = listOf(
-        CatalogEntry("farm_cow", "Cow", 0, Milestone.FINISH),
+        CatalogEntry("farm_cow", "Cow", 2, Milestone.FINISH),
         CatalogEntry("farm_chicken", "Chicken", 7, Milestone.FINISH),
         // Mixed Farm life: two animals, a crop and a rustic item.
         CatalogEntry("farm_sheep", "Sheep", 20, Milestone.FINISH),
@@ -152,7 +152,7 @@ object Cosmetics {
         CatalogEntry("farm_barn_lantern", "Barn Lantern", 110, Milestone.FINISH)
     ).sortedBy { it.target }
     private val spaceEntries = listOf(
-        CatalogEntry("space_astronaut", "Little Astronaut", 0, Milestone.FINISH),
+        CatalogEntry("space_astronaut", "Little Astronaut", 3, Milestone.FINISH),
         CatalogEntry("space_rocket", "Rocket", 1, Milestone.FINISH),
         CatalogEntry("space_moon", "Moon", 5, Milestone.FINISH),
         CatalogEntry("space_alien", "Alien Friend", 12, Milestone.FINISH),
@@ -171,7 +171,7 @@ object Cosmetics {
         CatalogEntry("amber", "Amber", 3),
         CatalogEntry("rose", "Rose", 5),
         CatalogEntry("violet", "Violet", 2, Milestone.RACE),
-        CatalogEntry("lagoon", "Lagoon"),
+        CatalogEntry("lagoon", "Lagoon", 2, Milestone.FINISH),
         CatalogEntry("clay", "Clay", 4, Milestone.FINISH),
         CatalogEntry("slate", "Slate", 10, Milestone.FINISH),
         // Beta 1.2 color candidates, both available without multiplayer.
@@ -244,6 +244,16 @@ object Cosmetics {
 
     /** Ownership survives record retention and later tuning of unlock thresholds. */
     val knownIds: Set<String> get() = entries.keys + GiftCosmetics.ids
+
+    // Legacy free items were not recorded as earned. Preserve only actual selected
+    // legacy styles, not every formerly free item on a fresh profile.
+    fun preserveFormerStarterSelection(profile: LocalPlayerData, ink: String, portrait: String): LocalPlayerData {
+        val selected = listOfNotNull(ink.takeIf { it == "lagoon" },
+            portrait.takeIf { it in setOf("woodland_owl", "woodland_fox", "ocean_octopus",
+                "garden_honeybee", "farm_cow", "space_astronaut") })
+        val owned = (profile.ownedCosmeticIds + selected).distinct().sorted()
+        return if (owned == profile.ownedCosmeticIds) profile else profile.copy(ownedCosmeticIds = owned)
+    }
 
     fun preserveEarned(profile: LocalPlayerData): LocalPlayerData {
         val counts = totals(profile.records, profile.dailyResults, profile.dailyCollection.size, profile.archivedSoloTotals)

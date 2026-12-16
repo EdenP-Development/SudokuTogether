@@ -162,6 +162,17 @@ class GameViewModel internal constructor(
             false
         }
         startupPhase("restore recovery checked")
+        // Actual persisted selections are evidence of formerly free styles.
+        // Never modify a blocked/unreadable save or grant all old starters.
+        if (!_progressBackup.value.recoveryRequired && localPlayer.canSave) {
+            val existing = localPlayer.current()
+            val preserved = Cosmetics.preserveFormerStarterSelection(existing,
+                preferences.getString("cosmeticInk", "forest") ?: "forest",
+                preferences.getString("cosmeticPortrait", "") ?: "")
+            if (preserved != existing) localPlayer.update { data ->
+                data.copy(ownedCosmeticIds = (data.ownedCosmeticIds + preserved.ownedCosmeticIds).distinct())
+            }
+        }
         val profile = localPlayer.current()
         val hosted = hostStore.load(); val raced = raceStore.load(); val joined = guestStore.load()
         startupPhase("sessions loaded")
