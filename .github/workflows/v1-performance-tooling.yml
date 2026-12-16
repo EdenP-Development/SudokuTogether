@@ -1,0 +1,38 @@
+name: V1 performance tooling validation
+on:
+  push:
+    branches: [qa/v1-performance-evidence]
+    paths:
+      - 'scripts/*footprint.py'
+      - '.github/workflows/v1-performance-tooling.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tooling:
+    if: github.ref == 'refs/heads/qa/v1-performance-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile tooling
+        run: python -m py_compile scripts/package_footprint.py scripts/runtime_footprint.py
+      - name: Exercise synthetic archive and diagnostic parser tests
+        run: |
+          set -o pipefail
+          mkdir -p performance-tooling-evidence
+          python -m unittest discover -s scripts -p 'test_*footprint.py' -v 2>&1 | tee performance-tooling-evidence/tests.txt
+          git rev-parse HEAD > performance-tooling-evidence/source-commit.txt
+      - name: Preserve tooling evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: V1-performance-tooling-validation
+          path: performance-tooling-evidence/
+          if-no-files-found: warn
+          retention-days: 14
