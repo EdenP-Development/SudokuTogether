@@ -1,3 +1,6 @@
+## V1-RC-06B — Cosmetic pacing source audit
+Enumerated 101 regular cosmetics, six annual, four gift; verified assisted Easy source curve 4/10/17/22 at 0/1/2/3, 39 at10, 95 at500. Expanded pacing fixture to every first-ten finish and 200. See docs/V1-COSMETIC-PACING-AUDIT.md. No threshold changes. RC06A Android49705955250 running at inspection; new tests not yet executed. Alternate routes, physical migration, visual compatibility and release gates pending.
+
 ## V1-RC-06A — Regression expectation repair
 RC05 Android run49700047987: 332 core tests, 325 passed, 6 failed, 1 skipped. Inspected six failing methods and updated obsolete free-starter assertions to owner-approved thresholds; added Cow before/at boundary and Owl/Fox completion announcement checks. No runtime changes. Full rerun pending; native and startup workflows also failed on RC05 and require independent verification. Balance, migration device proof, performance and production gates remain open.
 
