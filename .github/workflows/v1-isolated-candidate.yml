@@ -1,4 +1,4 @@
-name: V1 isolated cumulative candidate screening
+name: V1 unsigned package performance screening
 on:
   push:
     branches: [feat/beta5-longevity]
@@ -322,58 +322,13 @@ jobs:
         run: |
           stat -c '%s' app/build/outputs/apk/release/app-release-unsigned.apk > release-audit/unsigned-apk-bytes.txt
           cat release-audit/unsigned-apk-bytes.txt
-      - name: Produce disposable isolated QA APK after successful screening
+      - name: Measure release package footprint without production signing
         run: |
           set -euo pipefail
-          tools="$ANDROID_HOME/build-tools/35.0.0"
-          input=app/build/outputs/apk/release/app-release-unsigned.apk
-          mkdir -p owner-qa
-          output=owner-qa/GridMates-Sudoku-V1-RC1-QA.apk
-          "$tools/aapt" dump badging "$input" | grep -F "package: name='com.playereden.gridmates.sudoku.qa.v1rc1' versionCode='37' versionName='1.0.0-rc.1-qa'"
-          test -z "${SUDOKU_SIGNING_FILE:-}"
-          test -z "${GRIDMATES_BETA_SIGNING_FILE:-}"
-          keydir=$(mktemp -d)
-          trap 'rm -rf "$keydir"' EXIT
-          keytool -genkeypair -keystore "$keydir/disposable.jks" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=Disposable GridMates V1 QA'
-          "$tools/zipalign" -P 16 -f 4 "$input" "$keydir/aligned.apk"
-          "$tools/apksigner" sign --ks "$keydir/disposable.jks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "$output" "$keydir/aligned.apk"
-          "$tools/apksigner" verify --verbose --print-certs "$output" > owner-qa/signature.txt
-          "$tools/zipalign" -c -P 16 4 "$output"
-          "$tools/aapt" dump badging "$output" > owner-qa/badging.txt
-          grep -F "package: name='com.playereden.gridmates.sudoku.qa.v1rc1' versionCode='37' versionName='1.0.0-rc.1-qa'" owner-qa/badging.txt
-          python - <<'PY'
-          import hashlib, zipfile, re, json
-          from pathlib import Path
-          signature = re.compile(r'META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|RSA|DSA|EC))', re.I)
-          assert all(signature.fullmatch(n) for n in ('META-INF/MANIFEST.MF','META-INF/ANDROIDD.SF','META-INF/ANDROIDD.RSA'))
-          assert not any(signature.fullmatch(n) for n in ('classes.dex','META-INF/LICENSE.txt','assets/soundtrack/track_01.m4a'))
-          def inventory(path):
-              with zipfile.ZipFile(path) as z:
-                  assert z.testzip() is None
-                  entries = [e for e in z.infolist() if not e.is_dir()]
-                  assert len(entries) == len({e.filename for e in entries}), 'Duplicate ZIP entries'
-                  return {e.filename: (hashlib.sha256(z.read(e)).hexdigest(), e.compress_type)
-                          for e in entries if not signature.fullmatch(e.filename)}
-          before = inventory('app/build/outputs/apk/release/app-release-unsigned.apk')
-          after = inventory('owner-qa/GridMates-Sudoku-V1-RC1-QA.apk')
-          report = dict(missing=sorted(before.keys()-after.keys()), added=sorted(after.keys()-before.keys()),
-                        changed=sorted(n for n in before.keys() & after.keys() if before[n] != after[n]),
-                        unsigned_entries=len(before), signed_entries=len(after))
-          Path('release-audit/signed-payload-parity.json').write_text(json.dumps(report, indent=2))
-          print('SIGNED_PAYLOAD_PARITY', json.dumps(report))
-          assert before == after, 'Signed payload differs; inspect parity receipt'
-          PY
-          git rev-parse HEAD > owner-qa/source-commit.txt
-          (cd owner-qa && sha256sum GridMates-Sudoku-V1-RC1-QA.apk > SHA256SUMS.txt)
-          cp release-audit/unsigned-apk.sha256 owner-qa/
-          printf '%s\n' 'Internal one-time isolated QA only. Temporary signer is discarded; no install-over guarantee for later QA builds. Do not uninstall or clear existing apps. Back up noncritical progress. Not a public or production update. See docs/V1-PHYSICAL-ACCEPTANCE.md.' > owner-qa/QA-NOTES.txt
-      - name: Retain installable isolated QA candidate
-        uses: actions/upload-artifact@v4
-        with:
-          name: GridMates-Sudoku-V1-RC1-QA
-          path: owner-qa/
-          if-no-files-found: error
-          retention-days: 14
+          python -m unittest discover -s scripts -p 'test_*footprint.py' -v
+          python scripts/package_footprint.py app/build/outputs/apk/release/app-release-unsigned.apk --output release-audit/apk-footprint.json
+          ./gradlew :app:bundleRelease -PgridmatesPermanentIdentityStaging=true -PgridmatesBeta3AudioCandidate=true -PgridmatesBeta3ProductionParity=true -PgridmatesMedia3MaintenanceCandidate=true -PgridmatesV1IsolatedCandidate=true --no-daemon --max-workers=2 --console=plain
+          python scripts/package_footprint.py app/build/outputs/bundle/release/app-release.aab --output release-audit/aab-footprint.json
       - name: Retain audit evidence only
         if: always()
         uses: actions/upload-artifact@v4
