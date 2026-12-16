@@ -48,4 +48,29 @@ class DailyCollectionTest {
             listOf(DailyCollectionEntry("01-02","2027-01-02"),DailyCollectionEntry("01-02","2028-01-02"))
         )) assertTrue(runCatching { DailyCollection.validate(entries) }.isFailure)
     }
+
+    @Test fun missedSlotsCanBeRecoveredAcrossYearsWithoutResettingOwnership() {
+        val missed = setOf("01-01", "06-15", "12-31")
+        var entries = emptyList<DailyCollectionEntry>()
+        val start = LocalDate.of(2027, 1, 1)
+        repeat(365) { i ->
+            val date = start.plusDays(i.toLong()).toString()
+            if (DailyCollection.slot(date) !in missed)
+                entries = DailyCollection.award(entries, result(date), date, activation, DailySchedule.HYBRID)
+        }
+        assertEquals(362, entries.size)
+        assertEquals(365, DailyRewards.next(entries)?.requiredSlots)
+        val original = entries
+        for (slot in missed.sorted()) {
+            val date = "2028-$slot"
+            entries = DailyCollection.award(entries, result(date, true), date, activation, DailySchedule.HYBRID)
+        }
+        assertEquals(365, entries.size)
+        assertTrue(entries.containsAll(original))
+        assertEquals(6, DailyRewards.earned(entries).size)
+        assertNull(DailyRewards.next(entries))
+        val profile = Cosmetics.preserveEarned(LocalPlayerData(dailyCollection = entries))
+        assertTrue(profile.ownedCosmeticIds.containsAll(DailyRewards.catalog.map { it.id }))
+        assertEquals(entries, DailyCollection.merge(entries, original))
+    }
 }

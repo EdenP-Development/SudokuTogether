@@ -1,3 +1,6 @@
+## V1-RC-06E — Daily longevity audit
+Reviewed deterministic schedule and annual eligibility; added cross-year missed-slot recovery test. Existing opt-in 3653-date audit and finite Hard generation budget need evidence reconciliation; physical latency pending. See docs/V1-DAILY-LONGEVITY-AUDIT.md. No runtime changes or publication. CI pending; allow cumulative run to finish before another push.
+
 ## V1-RC-06D — Alternate reward matrix
 Source enumeration and exhaustive regression added for 32 alternate routes and all five portrait album completion boundaries; no runtime changes. See docs/V1-ALTERNATE-REWARD-AUDIT.md. CI pending, prior quality superseded. No release authorization.
 
