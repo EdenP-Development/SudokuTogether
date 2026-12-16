@@ -1,3 +1,6 @@
+## V1-RC-06C — Appearance matrix coverage
+Reviewed existing rendering and contrast tests; added 990-combination exhaustive JVM matrix, preserving runtime and saved styles. See docs/V1-APPEARANCE-MATRIX-AUDIT.md. CI and physical glyph/readability acceptance pending. RC06B workflows in progress at inspection; RC06A superseded/cancelled. No release authorization.
+
 ## V1-RC-06B — Cosmetic pacing source audit
 Enumerated 101 regular cosmetics, six annual, four gift; verified assisted Easy source curve 4/10/17/22 at 0/1/2/3, 39 at10, 95 at500. Expanded pacing fixture to every first-ten finish and 200. See docs/V1-COSMETIC-PACING-AUDIT.md. No threshold changes. RC06A Android49705955250 running at inspection; new tests not yet executed. Alternate routes, physical migration, visual compatibility and release gates pending.
 
