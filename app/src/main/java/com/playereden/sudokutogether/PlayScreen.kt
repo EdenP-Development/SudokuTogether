@@ -580,8 +580,13 @@ import kotlinx.coroutines.delay
                             }
                         }
                     }
-                    if (scroll.maxValue > 0) LinearProgressIndicator(progress = { scroll.value.toFloat() / scroll.maxValue },
-                        modifier = Modifier.fillMaxWidth().height(3.dp))
+                    // Scroll bounds can change between composition and draw (including zero).
+                    val scrollExtent = scroll.maxValue
+                    if (scrollExtent in 1 until Int.MAX_VALUE) {
+                        val scrollFraction = (scroll.value.toFloat() / scrollExtent.toFloat()).coerceIn(0f, 1f)
+                        LinearProgressIndicator(progress = { scrollFraction },
+                            modifier = Modifier.fillMaxWidth().height(3.dp))
+                    }
                     if (showRewards) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             TextButton(onClick = { rewardsPage = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Results") }
