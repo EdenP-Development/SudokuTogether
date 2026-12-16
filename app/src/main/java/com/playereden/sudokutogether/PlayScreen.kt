@@ -61,6 +61,7 @@ import kotlinx.coroutines.delay
     val snapshot = state.snapshot
     val completionGuard = remember { CompletionCueGuard() }
     val roundId = snapshot?.let { "${it.sessionId}:${it.epoch}" }
+    var personalResultOpen by rememberSaveable(roundId) { mutableStateOf(true) }
     LaunchedEffect(roundId, snapshot?.completed) {
         val newlyCompleted = completionGuard.observe(roundId, snapshot?.completed == true)
         if (newlyCompleted && snapshot != null && (snapshot.mode != VERSUS || snapshot.winner == state.role)) {
@@ -102,7 +103,7 @@ import kotlinx.coroutines.delay
                 if (snapshot == null) OpeningPuzzle(Modifier.fillMaxWidth().height(160.dp))
                 else {
                     PlayBoardPane(state, actions, new,
-                        Modifier.fillMaxWidth(), roomStatus = true, scrollable = false, feedback = ::tick)
+                        Modifier.fillMaxWidth(), roomStatus = true, scrollable = false, feedback = ::tick, reopenResult = { personalResultOpen = true })
                     if (!snapshot.completed) SudokuInputDock(snapshot, state, actions, ::tick)
                 }
             }
@@ -146,11 +147,11 @@ import kotlinx.coroutines.delay
                         Box(Modifier.weight(1f).fillMaxWidth(),
                             contentAlignment = Alignment.Center) {
                             PlayBoardPane(state, actions, new,
-                                Modifier.fillMaxWidth(), roomStatus = true, scrollable = false, feedback = ::tick)
+                                Modifier.fillMaxWidth(), roomStatus = true, scrollable = false, feedback = ::tick, reopenResult = { personalResultOpen = true })
                         }
                     } else {
                         PlayBoardPane(state, actions, new,
-                            Modifier.weight(1f).fillMaxWidth(), roomStatus = true, feedback = ::tick)
+                            Modifier.weight(1f).fillMaxWidth(), roomStatus = true, feedback = ::tick, reopenResult = { personalResultOpen = true })
                     }
                     if (!snapshot.completed) SudokuInputDock(snapshot, state, actions, ::tick)
                 }
@@ -159,6 +160,9 @@ import kotlinx.coroutines.delay
         if (previewVisible && preview != null && !chatOpen && !state.chatVisible && !state.communicationMuted && state.appForeground && state.role != SOLO) {
             IncomingChatPreview(state, preview, Modifier.align(Alignment.TopCenter).padding(top = 54.dp, start = 12.dp, end = 12.dp))
         }
+    }
+    if (snapshot?.completed == true && state.role == SOLO) {
+        if (personalResultOpen) PersonalCompletionOverlay(state, actions, new) { personalResultOpen = false }
     }
     if (details && state.role != SOLO) AlertDialog(onDismissRequest = { details = false },
         title = { Text("Game details") }, text = {
@@ -276,7 +280,7 @@ import kotlinx.coroutines.delay
 }
 
 @Composable private fun PlayBoardPane(state: GameUiState, actions: GameActions, new: () -> Unit,
-    modifier: Modifier, roomStatus: Boolean, scrollable: Boolean = true, feedback: (PuzzleCue) -> Unit = {}) {
+    modifier: Modifier, roomStatus: Boolean, scrollable: Boolean = true, feedback: (PuzzleCue) -> Unit = {}, reopenResult: () -> Unit = {}) {
     val snapshot = state.snapshot ?: return
     BoxWithConstraints(modifier) {
         val viewportHeight = if (maxHeight.value.isFinite()) maxHeight else maxWidth + 160.dp
@@ -298,9 +302,14 @@ import kotlinx.coroutines.delay
                 else Arrangement.spacedBy(8.dp)) {
             if (snapshot.completed) {
                 if (race != null) VersusResults(state, race, { actions.rematch(race.epoch) }) { actions.showJoin(true) }
-                else PuzzleFinishCard(state, actions, new)
+                else if (state.role != SOLO) PuzzleFinishCard(state, actions, new)
             }
             PlayGridViewport(state, actions, new, roomStatus, viewportHeight - 8.dp, feedback)
+            if (snapshot.completed && state.role == SOLO) {
+                TextButton(onClick = reopenResult, modifier = Modifier.heightIn(min = 48.dp).testTag("finish_reopen")) {
+                    Text("View results")
+                }
+            }
             if (snapshot.mode == COOP && snapshot.completed && snapshot.guestName != null) {
                 GamePanel(Modifier.widthIn(max = 460.dp).fillMaxWidth()) {
                     SectionTitle("A board solved together")
@@ -508,6 +517,90 @@ import kotlinx.coroutines.delay
             GameIcon(symbol, if (enabled) Forest else Muted.copy(alpha = .45f), Modifier.size(17.dp))
             Text(label, modifier = if (description != null) Modifier.clearAndSetSemantics {} else Modifier,
                 fontSize = 11.sp, lineHeight = 14.sp, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/** Personal result booklet: only its content area scrolls; navigation stays outside it. */
+@Composable private fun PersonalCompletionOverlay(state: GameUiState, actions: GameActions, new: () -> Unit, close: () -> Unit) {
+    val snapshot = state.snapshot ?: return
+    val finished = state.finishedSolo?.takeIf { it.id == snapshot.sessionId }
+        ?: (if (state.dailyDate == null) state.profile.activeSolo
+            else state.profile.dailyProgress.firstOrNull { it.date == state.dailyDate }?.solo)
+    val result = finished?.takeIf { it.id == snapshot.sessionId && it.completed }
+    val earned = state.completionRewards.takeIf { state.completionRewardRecordId == snapshot.sessionId && it.hasNewRewards }
+    var rewardsPage by rememberSaveable(snapshot.sessionId) { mutableStateOf(false) }
+    val showRewards = rewardsPage && earned != null
+    androidx.compose.ui.window.Dialog(onDismissRequest = { if (showRewards) rewardsPage = false else close() },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        BoxWithConstraints(Modifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.Center) {
+            val dialogHeight = maxHeight
+            Surface(Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(max = dialogHeight)
+                .testTag("finish_overlay"), shape = RoundedCornerShape(22.dp), color = Paper) {
+                Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (earned != null) Eyebrow(if (showRewards) "PAGE 2 OF 2" else "PAGE 1 OF 2")
+                    val scroll = key(showRewards) { rememberScrollState() }
+                    Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(scroll),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        if (showRewards && earned != null) {
+                            SectionTitle("Your rewards")
+                            Surface(Modifier.fillMaxWidth().testTag("finish_new_rewards"), color = GoldTint,
+                                shape = RoundedCornerShape(12.dp)) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    earned.achievements.forEach { Text("Achievement · $it", color = Forest) }
+                                    earned.cosmetics.forEach { Text("Collection unlock · $it", color = Forest) }
+                                    if (earned.nameWords.isNotEmpty()) Column(Modifier.testTag("finish_name_words"),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text("${earned.nameWords.size} name words collected", fontWeight = FontWeight.SemiBold, color = Forest)
+                                        earned.nameWords.forEach { Text(it.label, color = Ink) }
+                                    }
+                                }
+                            }
+                        } else {
+                            GameIcon(GameSymbol.TROPHY, Forest, Modifier.size(36.dp))
+                            Text(if (state.dailyDate != null) "Daily challenge complete" else "Puzzle completed",
+                                color = Forest, fontSize = 22.sp, fontFamily = FontFamily.Serif,
+                                fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                            if (result != null) {
+                                Text("Time  " + formatElapsed(result.elapsedMs) + "   ·   " + difficultyName(result.puzzle.difficulty),
+                                    color = Forest, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                                Text("${result.moves} moves · " + if (result.assisted) "Assisted" else "Unassisted", color = Ink)
+                                if (result.hintsUsed > 0) Text("${result.hintsUsed} Coach hint" + (if (result.hintsUsed == 1) "" else "s") + " used", color = Muted)
+                                if (result.checksUsed > 0) Text("${if (result.checksUsed == 9999) "9999+" else result.checksUsed} entry check" + (if (result.checksUsed == 1) "" else "s") + " used", color = Muted)
+                            }
+                            if (earned != null) Text("${earned.achievements.size} achievements · ${earned.cosmetics.size} collection items · ${earned.nameWords.size} name words",
+                                color = Forest, textAlign = TextAlign.Center, modifier = Modifier.testTag("finish_reward_summary"))
+                            if (state.dailyDate != null) {
+                                val days = DailyChallenge.completedDays(state.profile.records)
+                                if (days > 0) Text("$days daily puzzle" + (if (days == 1) " completed" else "s completed"),
+                                    color = Forest, modifier = Modifier.testTag("finish_daily_total"))
+                                Text(if (state.dailyDate == state.todayDate) "New puzzle tomorrow." else "Today's puzzle is on Home.", color = Muted)
+                            }
+                        }
+                    }
+                    if (scroll.maxValue > 0) LinearProgressIndicator(progress = { scroll.value.toFloat() / scroll.maxValue },
+                        modifier = Modifier.fillMaxWidth().height(3.dp))
+                    if (showRewards) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            TextButton(onClick = { rewardsPage = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Results") }
+                            TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp)) { Text("Done") }
+                        }
+                    } else {
+                        Button(onClick = if (state.dailyDate != null) actions.home else new, enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("finish_next_puzzle")) {
+                            Text(if (state.dailyDate != null) "Back home" else if (state.busy) "Opening puzzle…" else "New puzzle")
+                        }
+                        if (earned != null) TextButton(onClick = { rewardsPage = true },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("finish_rewards_expand")) { Text("View rewards") }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            TextButton(onClick = actions.profile, modifier = Modifier.heightIn(min = 48.dp)) { Text("Records") }
+                            TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp)) { Text("Review grid") }
+                        }
+                    }
+                }
+            }
         }
     }
 }
