@@ -121,7 +121,7 @@ class Beta3VisualCaptureTest {
 
     @Test fun expandedFarmAndSpaceAlbums() {
         compose.setContent { SudokuTogetherTheme {
-            SudokuApp(GameUiState(page = Page.PROFILE), polishActions(), {})
+            SudokuApp(GameUiState(page = Page.PROFILE, profile = LocalPlayerData(records = List(3) { GameRecord("visual-earned-$it", COOP, "SOLVED", "p-$it", 1000, 1, 1000) })), polishActions(), {})
         } }
         compose.onNodeWithTag("nav_collection").performClick()
         compose.onNodeWithTag("collection_album_FARM").performScrollTo().performClick()

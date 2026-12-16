@@ -1,3 +1,6 @@
+## V1-RC-06G — Integrated regression and player guidance correction
+659c1e4 Android quality49707325243 passed; integrated49707325215 168/178, ten failures tied to former starter fixtures. Logs revealed actual stale profile copy advertising six free portraits; changed to earned Owl guidance. Revised UI fixtures for fresh totals, earned filter and astronaut, retained rabbit ownership, and real store seeded two completions for style persistence. No thresholds changed. Artifact16959125458 6109464 bytes provider SHA256 0ecb55d7fd8dbd90610debeb650b41e6ce3dac162d0fff9f2edf4f2e4c9d79a4. New exact-head CI required; performance gate deferred until interface acceptance. Achievement/name source audit: 47 achievements, 189 words, 63 per slot, 10 free per slot, 159 earned, no duplicate IDs or slot labels, all gates valid, 254016 names including optional middle, max37 chars. No release authorization.
+
 ## V1-RC-06E — Daily longevity audit
 Reviewed deterministic schedule and annual eligibility; added cross-year missed-slot recovery test. Existing opt-in 3653-date audit and finite Hard generation budget need evidence reconciliation; physical latency pending. See docs/V1-DAILY-LONGEVITY-AUDIT.md. No runtime changes or publication. CI pending; allow cumulative run to finish before another push.
 

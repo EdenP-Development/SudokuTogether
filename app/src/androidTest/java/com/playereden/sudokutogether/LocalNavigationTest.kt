@@ -59,7 +59,10 @@ class LocalNavigationTest {
         launch(); instrumentation.runOnMainSync { model.solo(false); model.home() }; queue.first()
         assertNull(saved().activeSolo); assertEquals(Page.HOME, model.state.value.page)
     }
-    @Test fun equippedStarterStyleSurvivesNavigationAndFreshViewModel() {
+    @Test fun equippedEarnedStyleSurvivesNavigationAndFreshViewModel() {
+        LocalPlayerStore(File(root, "local-player.json")).update { profile ->
+            profile.copy(records = List(2) { GameRecord("style-earned-$it", COOP, "SOLVED", "p-$it", 1000, 1, 1000) })
+        }
         val app = FixtureApplication(instrumentation.targetContext, root)
         instrumentation.runOnMainSync { model = GameViewModel(app, queue) }
         queue.first()
