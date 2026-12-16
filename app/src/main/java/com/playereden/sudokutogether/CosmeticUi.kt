@@ -524,6 +524,21 @@ private val allCollectionItems = iconItems + boardItems + inkItems + fontItems
     }
 }
 
+/** Use the same artwork as the collection, never infer a different item from an ambiguous label. */
+@Composable internal fun CompletionCosmeticReward(title: String) {
+    val item = allCollectionItems.singleOrNull { it.cosmetic.name == title }
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (item != null) CosmeticSwatch(item, item.group.withItem(Appearance(), item.id),
+            Modifier.size(64.dp).testTag("finish_reward_art_" + item.id))
+        Column(Modifier.weight(1f)) {
+            Text("Collection unlock · $title", color = Forest)
+            if (item != null) Text(item.previewLabel, color = Muted, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
 @Composable private fun CosmeticSwatch(item: CollectionItem, look: Appearance, modifier: Modifier) {
     when (item.group) {
         CosmeticGroup.EMBLEM, CosmeticGroup.PORTRAIT -> AnimalPortrait(look, modifier.clearAndSetSemantics {})

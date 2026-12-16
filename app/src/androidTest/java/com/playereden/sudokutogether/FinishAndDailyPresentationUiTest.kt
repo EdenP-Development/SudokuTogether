@@ -52,6 +52,17 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithTag("finish_overlay").assertIsDisplayed()
     }
 
+    @Test fun completionRewardUsesCatalogArtworkAndPreservesUnknownLabel() {
+        compose.setContent { SudokuTogetherTheme {
+            androidx.compose.foundation.layout.Column {
+                CompletionCosmeticReward("Rocket")
+                CompletionCosmeticReward("Unrecognized reward")
+            }
+        } }
+        compose.onNodeWithText("Collection unlock · Rocket").assertIsDisplayed()
+        compose.onNodeWithText("Collection unlock · Unrecognized reward").assertIsDisplayed()
+    }
+
     @Test fun completionRewardPanelExpandsAndCollapsesWithoutLosingRewards() {
         val state = finishedState().copy(completionRewards = CompletionHighlights(
             achievements = listOf("First Grid", "Second milestone", "Third milestone"),

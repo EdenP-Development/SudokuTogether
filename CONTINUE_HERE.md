@@ -1,3 +1,6 @@
+## RC08F — Collection artwork in completion booklet
+RC08E 70bc4ec quality49758900809 and integrated49758900801 passed. Reuse existing collection swatch for uniquely matched cosmetic reward labels; unknown or ambiguous labels retain text only, no guessed artwork. Achievement/name word presentation unchanged. Added native rendering test; exact-head verification pending. ESIP session initialization reread; continue active V1 branch, preserve existing builds. No publication.
+
 ## RC08E — Stable completion page layout
 RC08D dd6e480 quality49754128973 passed; integrated49754129083 completed178, 177 passed, one LayoutNode.onChildRemoved NPE in savedSoloFinishListsEarnedMilestonesAndKeepsNewPuzzle. Exact failing interaction not printed; hypothesis unstable page scroll composition and indicator insertion/removal. Keep summary/reward scroll states at stable positions; replace animated Material progress semantics with simple finite visual track in fixed layout slot. Keep all RC08D interaction assertions intact. Root cause not established, rerun needed. No save/reward changes or signing.
 

@@ -553,7 +553,7 @@ import kotlinx.coroutines.delay
                                 shape = RoundedCornerShape(12.dp)) {
                                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     earned.achievements.forEach { Text("Achievement · $it", color = Forest) }
-                                    earned.cosmetics.forEach { Text("Collection unlock · $it", color = Forest) }
+                                    earned.cosmetics.forEach { CompletionCosmeticReward(it) }
                                     if (earned.nameWords.isNotEmpty()) Column(Modifier.testTag("finish_name_words"),
                                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text("${earned.nameWords.size} name words collected", fontWeight = FontWeight.SemiBold, color = Forest)
