@@ -82,6 +82,10 @@ if (media3MaintenanceCandidate) require(beta3ProductionParity && permanentIdenti
 val v1IsolatedCandidate = providers.gradleProperty("gridmatesV1IsolatedCandidate").orNull?.let {
     require(it == "true"); true
 } ?: false
+val v1PhysicalCandidate = providers.gradleProperty("gridmatesV1PhysicalCandidate").orNull?.let {
+    require(it == "true"); true
+} ?: false
+require(!v1PhysicalCandidate || v1IsolatedCandidate)
 if (v1IsolatedCandidate) {
     require(media3MaintenanceCandidate && permanentIdentityStaging && beta3ProductionParity && !signedBeta)
     require(System.getenv("SUDOKU_SIGNING_FILE").isNullOrBlank())
@@ -506,8 +510,8 @@ android {
     namespace = "com.playereden.sudokutogether"
     compileSdk = 36
     defaultConfig {
-        applicationId = if (v1IsolatedCandidate) "com.playereden.gridmates.sudoku.qa.v1rc1" else if (permanentIdentityStaging || signedBeta) "com.playereden.gridmates.sudoku.beta" else "com.playereden.sudokutogether"
-        minSdk = 26; targetSdk = 36; versionCode = if (v1IsolatedCandidate) 37 else if (media3MaintenanceCandidate) 36 else if (beta4UpgradeCandidate) 35 else if (beta3UpgradeCandidate) 32 else (qaVersion ?: 31); versionName = if (v1IsolatedCandidate) "1.0.0-rc.1-qa" else if (media3MaintenanceCandidate) "1.0.0-beta.4.1" else if (beta4UpgradeCandidate) "1.0.0-beta.4" else if (beta3UpgradeCandidate) "1.0.0-beta.3" else "1.0.0-beta.2"
+        applicationId = if (v1PhysicalCandidate) "com.playereden.gridmates.sudoku.qa.v1rc2" else if (v1IsolatedCandidate) "com.playereden.gridmates.sudoku.qa.v1rc1" else if (permanentIdentityStaging || signedBeta) "com.playereden.gridmates.sudoku.beta" else "com.playereden.sudokutogether"
+        minSdk = 26; targetSdk = 36; versionCode = if (v1PhysicalCandidate) 38 else if (v1IsolatedCandidate) 37 else if (media3MaintenanceCandidate) 36 else if (beta4UpgradeCandidate) 35 else if (beta3UpgradeCandidate) 32 else (qaVersion ?: 31); versionName = if (v1PhysicalCandidate) "1.0.0-rc.2-qa" else if (v1IsolatedCandidate) "1.0.0-rc.1-qa" else if (media3MaintenanceCandidate) "1.0.0-beta.4.1" else if (beta4UpgradeCandidate) "1.0.0-beta.4" else if (beta3UpgradeCandidate) "1.0.0-beta.3" else "1.0.0-beta.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "BETA3_AUDIO_CANDIDATE", beta3AudioCandidate.toString())
         buildConfigField("boolean", "BETA3_FULL_QA", beta3FullQa.toString())
@@ -604,8 +608,8 @@ android {
         }
         release {
             if (v1IsolatedCandidate) {
-                resValue("string", "app_name", "GridMates Sudoku V1 QA")
-                resValue("string", "launcher_name", "Sudoku V1 QA")
+                resValue("string", "app_name", if (v1PhysicalCandidate) "GridMates Sudoku RC2 QA" else "GridMates Sudoku V1 QA")
+                resValue("string", "launcher_name", if (v1PhysicalCandidate) "Sudoku RC2 QA" else "Sudoku V1 QA")
             }
             // Production displays accepted art, but never the comparison dialog.
             resValue("bool", "gridmates_insignia_art_enabled", (beta2ApprovedArt || beta3ProductionParity).toString())

@@ -1,3 +1,6 @@
+## RC08A cumulative owner QA candidate
+RC07G decade audit passed. New opt-in RC2 identity com.playereden.gridmates.sudoku.qa.v1rc2 build38 1.0.0-rc.2-qa; old RC1 and public Build36 untouched. Dedicated workflow verifies release payload and signs with temporary QA key, retains owner artifact only after gates. CI pending. No production signing or publication. Do not reinstall another run over RC2; signer is disposable. Physical acceptance checklist applies except P01/P15 require separate channel candidate.
+
 ## V1-RC-07G — Emulator baseline and fresh Daily decade gate
 Runtime49714135130 passed; median launch499ms, foreground PSS range64062–65281KiB, background62380–63057KiB. See performance evidence. Added focused workflow reusing the existing 3653-date versioned hybrid audit, forcing test execution and retaining CSV/XML/source evidence. No runtime or puzzle generation changes. Await exact-head decade results; physical and signing acceptance still open.
 
