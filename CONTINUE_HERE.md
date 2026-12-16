@@ -1,3 +1,6 @@
+## RC08E — Stable completion page layout
+RC08D dd6e480 quality49754128973 passed; integrated49754129083 completed178, 177 passed, one LayoutNode.onChildRemoved NPE in savedSoloFinishListsEarnedMilestonesAndKeepsNewPuzzle. Exact failing interaction not printed; hypothesis unstable page scroll composition and indicator insertion/removal. Keep summary/reward scroll states at stable positions; replace animated Material progress semantics with simple finite visual track in fixed layout slot. Keep all RC08D interaction assertions intact. Root cause not established, rerun needed. No save/reward changes or signing.
+
 ## RC08D — Native completion booklet interaction coverage
 314037e quality49749617744 passed; integrated49749617750 ran all178, 175 passed, three stale finish assertions failed (scrolling fixed actions and expecting rewards on first page). Updated tests to require visible fixed controls, conditional second page, rewards retained, return to summary, dismiss and reopen, no historical rewards navigation and Daily back-home visibility. No runtime changes; exact-head rerun pending. Sharing/illustrated rewards pending. No publication.
 

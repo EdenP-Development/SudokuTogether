@@ -540,7 +540,10 @@ import kotlinx.coroutines.delay
                 Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (earned != null) Eyebrow(if (showRewards) "PAGE 2 OF 2" else "PAGE 1 OF 2")
-                    val scroll = key(showRewards) { rememberScrollState() }
+                    // Keep both scroll states at stable composition positions when paging.
+                    val summaryScroll = rememberScrollState()
+                    val rewardsScroll = rememberScrollState()
+                    val scroll = if (showRewards) rewardsScroll else summaryScroll
                     Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(scroll),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -582,10 +585,14 @@ import kotlinx.coroutines.delay
                     }
                     // Scroll bounds can change between composition and draw (including zero).
                     val scrollExtent = scroll.maxValue
-                    if (scrollExtent in 1 until Int.MAX_VALUE) {
-                        val scrollFraction = (scroll.value.toFloat() / scrollExtent.toFloat()).coerceIn(0f, 1f)
-                        LinearProgressIndicator(progress = { scrollFraction },
-                            modifier = Modifier.fillMaxWidth().height(3.dp))
+                    // Stable layout slot, including when the active page does not scroll.
+                    val measuredScroll = scrollExtent in 1 until Int.MAX_VALUE
+                    val scrollFraction = if (measuredScroll)
+                        (scroll.value.toFloat() / scrollExtent.toFloat()).coerceIn(0f, 1f) else 0f
+                    Box(Modifier.fillMaxWidth().height(3.dp)) {
+                        if (measuredScroll) Box(Modifier.fillMaxSize().clip(RoundedCornerShape(2.dp)).background(Rule)) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(scrollFraction).background(Forest))
+                        }
                     }
                     if (showRewards) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
