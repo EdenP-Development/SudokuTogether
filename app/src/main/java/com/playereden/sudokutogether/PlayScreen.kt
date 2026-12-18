@@ -529,20 +529,14 @@ import kotlinx.coroutines.delay
             else state.profile.dailyProgress.firstOrNull { it.date == state.dailyDate }?.solo)
     val result = finished?.takeIf { it.id == snapshot.sessionId && it.completed }
     val earned = state.completionRewards.takeIf { state.completionRewardRecordId == snapshot.sessionId && it.hasNewRewards }
-    val shareContext = LocalContext.current
-    var shareUnavailable by remember(snapshot.sessionId) { mutableStateOf(false) }
-    val shareText = result?.let { saved ->
-        listOf(
-            "GridMates: Sudoku — " + if (state.dailyDate != null) "Daily challenge complete" else "Puzzle completed",
-            difficultyName(saved.puzzle.difficulty) + " · " + formatElapsed(saved.elapsedMs),
-            "${saved.moves} moves · " + if (saved.assisted) "Assisted" else "Unassisted",
-            "Hints: ${saved.hintsUsed} · Checks: ${saved.checksUsed}",
-            "Offline, self-reported result",
-            "Good puzzles. Good company."
-        ).joinToString("\n")
-    }
+    val shareData = ResultCardData.from(result, snapshot.sessionId, state.dailyDate != null)
+    var shareOpen by remember(snapshot.sessionId) { mutableStateOf(false) }
     var rewardsPage by rememberSaveable(snapshot.sessionId) { mutableStateOf(false) }
     val showRewards = rewardsPage && earned != null
+    if (shareOpen && shareData != null) {
+        ResultCardPreview(shareData) { shareOpen = false }
+        return
+    }
     androidx.compose.ui.window.Dialog(onDismissRequest = { if (showRewards) rewardsPage = false else close() },
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.Center) {
@@ -616,18 +610,10 @@ import kotlinx.coroutines.delay
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("finish_next_puzzle")) {
                             Text(if (state.dailyDate != null) "Back home" else if (state.busy) "Opening puzzle…" else "New puzzle")
                         }
-                        if (shareText != null) TextButton(onClick = {
-                            val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(android.content.Intent.EXTRA_TEXT, shareText)
-                            }
-                            shareUnavailable = runCatching {
-                                shareContext.startActivity(android.content.Intent.createChooser(intent, "Share result"))
-                            }.isFailure
-                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("finish_share_result")) {
+                        if (shareData != null) TextButton(onClick = { shareOpen = true },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("finish_share_result")) {
                             Text("Share result")
                         }
-                        if (shareUnavailable) Text("Sharing is unavailable on this device.", color = Muted)
                         if (earned != null) TextButton(onClick = { rewardsPage = true },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("finish_rewards_expand")) { Text("View rewards") }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

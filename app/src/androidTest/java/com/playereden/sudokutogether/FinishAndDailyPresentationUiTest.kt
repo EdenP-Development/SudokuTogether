@@ -53,6 +53,89 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithTag("finish_overlay").assertIsDisplayed()
     }
 
+    @Test fun soloPreviewIsOptionalAndCancelPreservesCompletion() {
+        compose.setContent { SudokuTogetherTheme { SudokuApp(finishedState(), polishActions(), {}) } }
+        compose.onNodeWithTag("result_card_preview").assertDoesNotExist()
+        compose.onNodeWithTag("finish_share_result").performClick()
+        compose.onNodeWithTag("result_card_preview").assertExists()
+        compose.waitUntil(timeoutMillis = 10000) {
+            compose.onAllNodesWithTag("result_card_image").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("result_card_share_image").assertIsEnabled()
+        compose.onNodeWithTag("result_card_cancel").performClick()
+        compose.onNodeWithTag("result_card_preview").assertDoesNotExist()
+        compose.onNodeWithTag("finish_next_puzzle").assertIsDisplayed()
+        compose.onNodeWithTag("finish_rewards_expand").assertIsDisplayed()
+    }
+
+    @Test fun mismatchedSavedResultCannotBeSharedFromFinish() {
+        val state = finishedState()
+        compose.setContent { SudokuTogetherTheme {
+            SudokuApp(state.copy(finishedSolo = state.finishedSolo!!.copy(id = "another-session")), polishActions(), {})
+        } }
+        compose.onNodeWithTag("finish_overlay").assertIsDisplayed()
+        compose.onNodeWithTag("finish_share_result").assertDoesNotExist()
+    }
+
+    @Test fun dailyPreviewAndMismatchedProgressPrivacy() {
+        val state = finishedState(daily = true)
+        val saved = state.finishedSolo!!
+        val data = ResultCardData.from(saved, saved.id, true)!!
+        org.junit.Assert.assertTrue(data.text().contains("Daily challenge complete"))
+        org.junit.Assert.assertFalse(data.text().contains(saved.id))
+        org.junit.Assert.assertFalse(data.text().contains("2026-11-17"))
+        org.junit.Assert.assertNull(ResultCardData.from(saved, "another-session", true))
+        org.junit.Assert.assertNull(ResultCardData.from(saved.copy(finishedAtMs = null), saved.id, true))
+        val assisted = ResultCardData.from(saved.copy(hintsUsed = 2, checksUsed = 1), saved.id, true)!!
+        org.junit.Assert.assertTrue(assisted.text().contains("Assisted"))
+        org.junit.Assert.assertTrue(assisted.text().contains("Hints: 2 · Checks: 1"))
+        val unknown = ResultCardData.from(saved.copy(puzzle = saved.puzzle.copy(difficulty = "private-value")), saved.id, true)!!
+        org.junit.Assert.assertEquals("Unrated", unknown.difficulty)
+        org.junit.Assert.assertFalse(unknown.text().contains("private-value"))
+        compose.setContent { SudokuTogetherTheme { SudokuApp(state, polishActions(), {}) } }
+        compose.onNodeWithTag("finish_share_result").performClick()
+        compose.onNodeWithTag("result_card_preview").assertExists()
+        compose.onNodeWithTag("result_card_cancel").performClick()
+        compose.onNodeWithTag("finish_next_puzzle").assertTextContains("Back home")
+    }
+
+    @Test fun resultPngUsesOnlyDedicatedReadGrantAndDecodesAtFullSize() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val saved = finishedState().finishedSolo!!
+        val data = ResultCardData.from(saved, saved.id, false)!!
+        val bitmap = ResultCardExport.render(context, data)
+        val intent = ResultCardExport.imageIntent(context, bitmap)
+        val uri = intent.clipData!!.getItemAt(0).uri
+        try {
+            org.junit.Assert.assertEquals("image/png", intent.type)
+            org.junit.Assert.assertEquals(android.content.Intent.ACTION_SEND, intent.action)
+            org.junit.Assert.assertEquals("content", uri.scheme)
+            org.junit.Assert.assertEquals(context.packageName + ".resultcards", uri.authority)
+            org.junit.Assert.assertEquals(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION, intent.flags)
+            org.junit.Assert.assertEquals(uri, intent.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM))
+            org.junit.Assert.assertNull(intent.getStringExtra(android.content.Intent.EXTRA_TEXT))
+            org.junit.Assert.assertEquals("image/png", context.contentResolver.getType(uri))
+            val provider = context.packageManager.resolveContentProvider(uri.authority!!, 0)!!
+            org.junit.Assert.assertFalse(provider.exported)
+            org.junit.Assert.assertTrue(provider.grantUriPermissions)
+            val decoded = context.contentResolver.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it) }!!
+            org.junit.Assert.assertEquals(1080, decoded.width)
+            org.junit.Assert.assertEquals(1350, decoded.height)
+            org.junit.Assert.assertTrue(bitmap.sameAs(decoded))
+            decoded.recycle()
+            val outside = java.io.File.createTempFile("outside-", ".png", context.cacheDir)
+            try {
+                val rejected = runCatching {
+                    androidx.core.content.FileProvider.getUriForFile(context, ResultCardExport.authority(context), outside)
+                }
+                org.junit.Assert.assertTrue(rejected.exceptionOrNull() is IllegalArgumentException)
+            } finally { outside.delete() }
+        } finally {
+            bitmap.recycle()
+            context.contentResolver.delete(uri, null, null)
+        }
+    }
+
     @Test fun completionRewardUsesCatalogArtworkAndPreservesUnknownLabel() {
         compose.setContent { SudokuTogetherTheme {
             androidx.compose.foundation.layout.Column {
