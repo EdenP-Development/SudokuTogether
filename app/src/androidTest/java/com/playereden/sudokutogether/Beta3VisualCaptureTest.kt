@@ -23,7 +23,11 @@ class Beta3VisualCaptureTest {
         automation.takeScreenshot()?.recycle()
         Thread.sleep(250)
         val bitmap = requireNotNull(automation.takeScreenshot())
-        val resolver = instrumentation.targetContext.contentResolver
+        saveCapture(name, bitmap)
+    }
+
+    private fun saveCapture(name: String, bitmap: Bitmap) {
+        val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
         val uri = requireNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
             ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, "$name.png")
@@ -42,6 +46,43 @@ class Beta3VisualCaptureTest {
             resolver.delete(uri, null, null)
             throw error
         } finally { bitmap.recycle() }
+    }
+
+    @Test fun resultCardVisualEvidence() {
+        // Synthetic completion only: no player names, real records or puzzle data.
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val puzzle = Puzzle("synthetic-card-puzzle", List(81) { 0 }, "HARD")
+        val saved = SoloProgress("synthetic-card", puzzle, List(81) { Cell() }, 100L,
+            elapsedMs = 866_000L, moves = 57, finishedAtMs = 866_100L)
+        val solo = ResultCardData.from(saved, saved.id, false)!!
+        val dailySaved = saved.copy(hintsUsed = 2, checksUsed = 1,
+            puzzle = puzzle.copy(difficulty = "MEDIUM"), elapsedMs = 402_000L)
+        val daily = ResultCardData.from(dailySaved, dailySaved.id, true)!!
+        saveCapture("25-solo-result-png", ResultCardExport.render(context, solo))
+        saveCapture("26-daily-result-png", ResultCardExport.render(context, daily))
+        val state = androidx.compose.runtime.mutableStateOf(GameUiState(page = Page.PLAY, role = SOLO,
+            snapshot = saved.snapshot(), finishedSolo = saved))
+        compose.setContent { SudokuTogetherTheme { SudokuApp(state.value, polishActions(), {}) } }
+        compose.onNodeWithTag("finish_share_result").assertIsDisplayed().performClick()
+        compose.waitUntil(timeoutMillis = 10000) {
+            compose.onAllNodesWithTag("result_card_image").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("result_card_share_image").assertIsDisplayed().assertIsEnabled()
+        capture("27-solo-result-preview")
+        compose.onNodeWithTag("result_card_cancel").performClick()
+        compose.onNodeWithTag("finish_next_puzzle").assertIsDisplayed()
+        compose.runOnIdle {
+            state.value = state.value.copy(snapshot = dailySaved.snapshot(), finishedSolo = dailySaved,
+                dailyDate = "2027-01-01", todayDate = "2027-01-01")
+        }
+        compose.onNodeWithTag("finish_share_result").performClick()
+        compose.waitUntil(timeoutMillis = 10000) {
+            compose.onAllNodesWithTag("result_card_image").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("result_card_share_image").assertIsDisplayed().assertIsEnabled()
+        capture("28-daily-result-preview")
+        compose.onNodeWithTag("result_card_cancel").performClick()
+        compose.onNodeWithTag("finish_next_puzzle").assertTextContains("Back home")
     }
 
     @Test fun home() {

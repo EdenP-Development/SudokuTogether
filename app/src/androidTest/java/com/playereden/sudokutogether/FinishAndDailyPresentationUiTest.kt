@@ -68,6 +68,24 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithTag("finish_rewards_expand").assertIsDisplayed()
     }
 
+    @Test fun resultPreviewAtTwoHundredPercentTextKeepsActionsReachable() {
+        val saved = finishedState().finishedSolo!!
+        val data = ResultCardData.from(saved, saved.id, false)!!
+        var cancelled = false
+        compose.setContent { SudokuTogetherTheme {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                ResultCardPreview(data) { cancelled = true }
+            }
+        } }
+        compose.waitUntil(timeoutMillis = 10000) {
+            compose.onAllNodesWithTag("result_card_image").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("result_card_share_image").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithTag("result_card_copy").performScrollTo().assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithTag("result_card_cancel").assertIsDisplayed().performClick()
+        compose.runOnIdle { org.junit.Assert.assertTrue(cancelled) }
+    }
+
     @Test fun mismatchedSavedResultCannotBeSharedFromFinish() {
         val state = finishedState()
         compose.setContent { SudokuTogetherTheme {
