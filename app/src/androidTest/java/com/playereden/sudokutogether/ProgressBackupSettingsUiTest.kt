@@ -4,6 +4,10 @@ import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasTestTag
@@ -85,7 +89,9 @@ class ProgressBackupSettingsUiTest {
         input.performScrollTo().assertIsDisplayed().assertIsEnabled()
         redeem.performScrollTo().assertIsNotEnabled()
         input.performScrollTo().performTextInput("UNKNOWNGIFT")
-        redeem.performScrollTo().assertIsEnabled().performClick()
+        input.assertTextContains("UNKNOWNGIFT")
+        settleGiftKeyboard()
+        redeem.performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         compose.waitUntil(30000) {
             model.giftMessage.value?.message == "That gift code isn't available." && !model.state.value.busy
         }
@@ -117,7 +123,9 @@ class ProgressBackupSettingsUiTest {
             val input = compose.onNodeWithTag("gift_code_input")
             val redeem = compose.onNodeWithTag("gift_redeem_button")
             input.performScrollTo().performTextInput("PIGEONLOVE")
-            redeem.performScrollTo().assertIsEnabled().performClick()
+            input.assertTextContains("PIGEONLOVE")
+            settleGiftKeyboard()
+            redeem.performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
             awaitGiftMessage(model, "Gift unlocked! Find it in your Collection.")
             compose.onNodeWithText("Gift unlocked! Find it in your Collection.").performScrollTo().assertIsDisplayed()
             val unlocked = model.state.value.profile
@@ -140,6 +148,25 @@ class ProgressBackupSettingsUiTest {
         }
     }
 
+    // A semantic node may be enabled while Android's keyboard is still moving
+    // the viewport. Explicitly dismiss it as a player would, then wait for real
+    // insets before the physical button interaction. Do not bypass redemption.
+    private fun settleGiftKeyboard() {
+        compose.waitForIdle()
+        compose.runOnUiThread {
+            val window = compose.activity.window
+            WindowCompat.getInsetsController(window, window.decorView)
+                .hide(WindowInsetsCompat.Type.ime())
+        }
+        compose.waitUntil(10000) {
+            compose.runOnUiThread {
+                val insets = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
+                insets != null && !insets.isVisible(WindowInsetsCompat.Type.ime())
+            }
+        }
+        compose.waitForIdle()
+    }
+
     private fun openSettings() {
         compose.waitUntil(30000) {
             compose.onAllNodes(hasTestTag("nav_settings") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
@@ -157,6 +184,7 @@ class ProgressBackupSettingsUiTest {
             val backup = model.progressBackup.value
             val gift = model.giftMessage.value
             throw AssertionError("QA stage timed out: $stage; busy=${state.busy}; " +
+                "page=${state.page}; localSaveBlocked=${state.localSaveBlocked}; backupWorking=${backup.working}; recoveryRequired=${backup.recoveryRequired}; " +
                 "backupMessagePresent=${backup.message != null}; previewPresent=${backup.preview != null}; " +
                 "giftFeedbackPresent=${gift != null}; giftSuccess=${gift?.success}; " +
                 "ownedGiftCount=${state.profile.ownedCosmeticIds.count { it in com.playereden.sudokutogether.core.GiftCosmetics.ids }}", failure)

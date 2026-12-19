@@ -2,7 +2,9 @@ name: V1 targeted gift and storage acceptance
 on:
   push:
     branches: [feat/beta5-longevity]
-    paths: ['.github/workflows/v1-targeted-acceptance.yml']
+    paths:
+      - '.github/workflows/v1-targeted-acceptance.yml'
+      - 'app/src/androidTest/java/com/playereden/sudokutogether/ProgressBackupSettingsUiTest.kt'
   workflow_dispatch:
 permissions:
   contents: read
