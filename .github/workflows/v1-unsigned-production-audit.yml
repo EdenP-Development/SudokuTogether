@@ -4,6 +4,10 @@ on:
     branches: [feat/beta5-longevity]
     paths:
       - '.github/workflows/v1-unsigned-production-audit.yml'
+      - 'scripts/audit_result_card_provider.py'
+      - 'scripts/test_audit_result_card_provider.py'
+      - 'app/src/main/AndroidManifest.xml'
+      - 'app/src/main/res/xml/result_card_paths.xml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +27,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install Pillow==11.3.0
+      - name: Test result-card provider audit
+        run: python -m unittest discover -s scripts -p test_audit_result_card_provider.py -v
       - name: Verify bundled Spudacus artwork
         run: echo '74773dbda822161f73a639f959e8bce5c6e0b333a94ebeb8ee27f620d4995d25  app/src/main/res/drawable-nodpi/spudacus_v1_full_transparent.png' | sha256sum -c -
       - name: Verify bundled GridMates artwork
@@ -251,6 +257,16 @@ jobs:
           assert 'androidx.core.content.FileProvider' not in manifest, 'Retired installer FileProvider still packaged'
           print('Release dependency and permission screening passed; manual manifest and traffic review still required.')
           PY
+      - name: Audit packaged result-card provider and cache confinement
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release-unsigned.apk
+          ANALYZER="$(command -v apkanalyzer || true)"
+          if [ -z "$ANALYZER" ]; then
+            ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          fi
+          test -x "$ANALYZER"
+          python scripts/audit_result_card_provider.py --apk "$APK" --apkanalyzer "$ANALYZER" --resources candidate-resources.txt --output release-audit --package com.playereden.gridmates.sudoku.beta
       - name: Collect exact runtime binary license evidence
         run: |
           ./gradlew :app:collectReleaseLicenseEvidence -PgridmatesPermanentIdentityStaging=true -PgridmatesBeta3AudioCandidate=true -PgridmatesBeta3ProductionParity=true -PgridmatesMedia3MaintenanceCandidate=true --no-daemon --max-workers=2 --console=plain
