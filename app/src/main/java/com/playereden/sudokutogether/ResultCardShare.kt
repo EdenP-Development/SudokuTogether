@@ -67,6 +67,7 @@ internal object ResultCardExport {
     const val WIDTH = 1080
     const val HEIGHT = 1350
     const val DIRECTORY = "result_cards"
+    const val GAME_PAGE_URL = "https://sir-spudacus.itch.io/gridmates-sudoku"
     fun authority(context: Context) = context.packageName + ".resultcards"
 
     fun render(context: Context, data: ResultCardData): Bitmap {
@@ -153,9 +154,12 @@ internal object ResultCardExport {
         }
     }
 
+    /** Only optional text sharing includes the verified public game page; no network request. */
+    fun shareText(data: ResultCardData) = data.text() + "\n\n" + GAME_PAGE_URL
+
     fun textIntent(data: ResultCardData) = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, data.text())
+        putExtra(Intent.EXTRA_TEXT, shareText(data))
     }
 }
 
@@ -181,12 +185,14 @@ internal object ResultCardExport {
                 else if (rendered == null) Text("Preparing result card…")
                 else Text("Image unavailable. You can still share or copy the text.")
                 Text("Only these result details are included. Nothing is posted automatically.")
+                Text("Shared or copied text also includes the game page:\n" + ResultCardExport.GAME_PAGE_URL,
+                    modifier = Modifier.testTag("result_card_text_link"))
                 if (error) Text("Sharing is unavailable. You can copy the text instead.")
                 TextButton(onClick = {
                     error = runCatching { context.startActivity(Intent.createChooser(ResultCardExport.textIntent(data), "Share result")) }.isFailure
                 }, enabled = !busy, modifier = Modifier.testTag("result_card_text")) { Text("Share text") }
                 TextButton(onClick = {
-                    clipboard.setText(AnnotatedString(data.text()))
+                    clipboard.setText(AnnotatedString(ResultCardExport.shareText(data)))
                     copied = true
                 }, enabled = !busy, modifier = Modifier.testTag("result_card_copy")) {
                     Text(if (copied) "Copied" else "Copy text")

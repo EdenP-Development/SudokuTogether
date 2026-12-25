@@ -81,6 +81,8 @@ class FinishAndDailyPresentationUiTest {
             compose.onAllNodesWithTag("result_card_image").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithTag("result_card_share_image").assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithTag("result_card_text_link").performScrollTo().assertIsDisplayed()
+            .assertTextContains("https://sir-spudacus.itch.io/gridmates-sudoku", substring = true)
         compose.onNodeWithTag("result_card_copy").performScrollTo().assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithTag("result_card_cancel").assertIsDisplayed().performClick()
         compose.runOnIdle { org.junit.Assert.assertTrue(cancelled) }
@@ -115,6 +117,34 @@ class FinishAndDailyPresentationUiTest {
         compose.onNodeWithTag("result_card_preview").assertExists()
         compose.onNodeWithTag("result_card_cancel").performClick()
         compose.onNodeWithTag("finish_next_puzzle").assertTextContains("Back home")
+    }
+
+    @Test fun resultTextSharesOnlyAnonymousResultAndVerifiedGamePage() {
+        val page = "https://sir-spudacus.itch.io/gridmates-sudoku"
+        for (daily in listOf(false, true)) {
+            val saved = finishedState(daily = daily).finishedSolo!!
+            val data = ResultCardData.from(saved, saved.id, daily)!!
+            val heading = if (daily) "Daily challenge complete" else "Puzzle completed"
+            val expected = listOf(
+                "GridMates: Sudoku — $heading",
+                "Easy · 00:02:00",
+                "3 moves · Unassisted",
+                "Hints: 0 · Checks: 0",
+                "Offline, self-reported result",
+                "Good puzzles. Good company.",
+                "",
+                page
+            ).joinToString("\n")
+            org.junit.Assert.assertEquals(expected, ResultCardExport.shareText(data))
+            org.junit.Assert.assertFalse(data.text().contains(page))
+            val intent = ResultCardExport.textIntent(data)
+            org.junit.Assert.assertEquals(android.content.Intent.ACTION_SEND, intent.action)
+            org.junit.Assert.assertEquals("text/plain", intent.type)
+            org.junit.Assert.assertEquals(expected, intent.getStringExtra(android.content.Intent.EXTRA_TEXT))
+            org.junit.Assert.assertEquals(0, intent.flags)
+            org.junit.Assert.assertNull(intent.clipData)
+            org.junit.Assert.assertFalse(intent.hasExtra(android.content.Intent.EXTRA_STREAM))
+        }
     }
 
     @Test fun resultPngUsesOnlyDedicatedReadGrantAndDecodesAtFullSize() {

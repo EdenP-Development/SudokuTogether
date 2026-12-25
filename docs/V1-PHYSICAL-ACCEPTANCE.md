@@ -25,6 +25,9 @@ All rows NOT RUN for V1. Use phone and available Fire tablet, recording each app
 | P14 | P2 | Visual evidence | Actual Home, puzzle, Collection, Daily/Coach and settings; approved assets, readable layout, sanitized captures |
 | P15 | P0 | Channel candidate acceptance | Exact signed artifact, permissions/dependencies/rights/privacy and actual prior-channel install-over; separate Play/Amazon delivery and signing checks; owner approval before publication |
 
+### RC08L — Personal result sharing extension (NOT RUN)
+For P03/P11/P14 on the cumulative candidate: finish Solo and Daily (assisted and unassisted), verify preview statistics and original result survive cancel; check 200% text and landscape access. In airplane mode generate the PNG and open the Android Sharesheet; send to a suitable installed local target or inspect the granted image without posting personal data. Verify correct 1080×1350 image, no puzzle digits or personal/room identifiers, no write grant and no unrelated files. Share/copy text explicitly, verify anonymous result and the exact public game page link; image has no link. Confirm no automatic share or network requirement; actual recipient handling may differ. Cancel/return and resume normal navigation. Record unavailable targets and tests as NOT RUN or justified N/A, not a pass. Do not share private test data or post publicly for this test. Multiplayer sharing stays deferred until real P09/P10 acceptance.
+
 ## Evidence entry
 ID / PASS, FAIL, BLOCKED, NOT RUN or justified N/A / exact source and APK digest / package, version, certificate / device and OS / actual steps, expected and observed / timing where applicable / sanitized evidence / issue or fix commit / rerun status.
 No critical security, data loss, rights or identity waiver. Other low-risk deferrals require explicit scoped owner disposition. Keep physical evidence distinct from automated results. No publication or sign-off from this template.
